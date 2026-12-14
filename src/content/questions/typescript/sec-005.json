@@ -98,7 +98,23 @@
         "ja": "Access-Control-Allow-Origin にリクエストの Origin をそのまま返し、Allow-Credentials も true にすると、攻撃者のサイトから被害者の Cookie を付けたリクエストを送り、そのレスポンスを読めてしまいます。許可したオリジンだけを返す allowlist が必要です。",
         "en": "Reflecting the request's Origin with Allow-Credentials true lets an attacker's site send requests with the victim's cookies and read the responses. Use an allowlist and only echo origins that match it."
       },
-      "correctedCode": "const allowed = new Set([\"https://app.example.com\"]);\nif (req.headers.origin && allowed.has(req.headers.origin)) {\n  res.setHeader(\"Access-Control-Allow-Origin\", req.headers.origin);\n}\nres.setHeader(\"Access-Control-Allow-Credentials\", \"true\");"
+      "correctedCode": "const allowed = new Set([\"https://app.example.com\"]);\nif (req.headers.origin && allowed.has(req.headers.origin)) {\n  res.setHeader(\"Access-Control-Allow-Origin\", req.headers.origin);\n}\nres.setHeader(\"Access-Control-Allow-Credentials\", \"true\");",
+      "references": [
+        {
+          "title": {
+            "ja": "MDN: クロスオリジンリソース共有 (CORS)",
+            "en": "MDN: Cross-Origin Resource Sharing (CORS)"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

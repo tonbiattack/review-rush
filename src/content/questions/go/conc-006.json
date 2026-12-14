@@ -1,6 +1,6 @@
 {
   "id": "conc-006",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
@@ -96,11 +96,60 @@
         "ja": "group.Wait() は Add より先に実行される可能性があり、カウンタが 0 のまま返って未完了の処理を残します。また Add と Wait の並行呼び出しは未定義動作です。Add は goroutine を起動する前に呼びます。",
         "en": "group.Wait() can run before Add, returning while the counter is zero and leaving work unfinished. Concurrent Add and Wait is undefined behaviour. Call Add before starting the goroutine."
       },
-      "correctedCode": "for _, item := range items {\n\tgroup.Add(1)\n\tgo func(item Item) {\n\t\tdefer group.Done()\n\t\tprocess(item)\n\t}(item)\n}\ngroup.Wait()"
+      "correctedCode": "for _, item := range items {\n\tgroup.Add(1)\n\tgo func(item Item) {\n\t\tdefer group.Done()\n\t\tprocess(item)\n\t}(item)\n}\ngroup.Wait()",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: sync.WaitGroup",
+            "en": "Go: sync.WaitGroup"
+          },
+          "url": "https://pkg.go.dev/sync#WaitGroup"
+        },
+        {
+          "title": {
+            "ja": "Go公式: データレース検出器",
+            "en": "Go: Data Race Detector"
+          },
+          "url": "https://go.dev/blog/race-detector"
+        },
+        {
+          "title": {
+            "ja": "Go公式: syncパッケージ",
+            "en": "Go: sync package"
+          },
+          "url": "https://pkg.go.dev/sync"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "ループ変数 item をクロージャが共有している（Go 1.21 以前）",
+        "en": "The closure captures the shared loop variable item (Go 1.21 and earlier)"
+      },
+      "note": {
+        "ja": "Go 1.21 以前では range の変数が 1 つを共有するため、全 goroutine が最後の要素を処理しうる。",
+        "en": "In Go 1.21 and earlier the range variable is shared, so every goroutine may process the last item."
+      },
+      "categories": [
+        "concurrency"
+      ],
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "workers",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }

@@ -128,7 +128,16 @@
         "ja": "課金はトランザクションの外で先に確定する。しかし Insert 失敗時はログを出して Commit し、Commit 失敗時も Refund せずに返すため、ユーザーは請求だけ受けて注文が存在しない。課金を確定させた以上、すべての失敗経路で返金する補償が必要。なお、正しい根拠は「課金がトランザクション外にあり補償がない」ことで、分離レベルの説明は原因ではない。",
         "en": "The charge is captured outside the transaction. When Insert fails the code logs and commits, and when commit fails it returns without refunding, so the customer is billed for an order that does not exist. Once a charge is captured, every failure path needs a refund. The cause is the missing compensation for a charge outside the transaction, not the isolation level."
       },
-      "correctedCode": "\tif err := tx.Commit(); err != nil {\n\t\t_ = s.gateway.Refund(ctx, charge.ID)\n\t\treturn orders.Order{}, fmt.Errorf(\"commit: %w\", err)\n\t}\n\t// Insert 失敗の分岐でも同様に Refund してからエラーを返す。"
+      "correctedCode": "\tif err := tx.Commit(); err != nil {\n\t\t_ = s.gateway.Refund(ctx, charge.ID)\n\t\treturn orders.Order{}, fmt.Errorf(\"commit: %w\", err)\n\t}\n\t// Insert 失敗の分岐でも同様に Refund してからエラーを返す。",
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -198,7 +207,23 @@
         "ja": "INSERT が失敗しても err を捨てて Commit するため、課金だけが残り注文行が存在しない状態が作れるうえ、ハンドラには成功が返る。エラーは即座に返し、BeginTx 直後の defer でロールバックさせる。",
         "en": "The error is discarded and the transaction still commits, leaving a charge without an order row while the handler reports success. Return the error immediately and let the deferred Rollback undo the transaction."
       },
-      "correctedCode": "\torder, err := s.orders.Insert(ctx, tx, req.CustomerID, req.Amount, charge.ID)\n\tif err != nil {\n\t\treturn orders.Order{}, fmt.Errorf(\"insert order: %w\", err)\n\t}"
+      "correctedCode": "\torder, err := s.orders.Insert(ctx, tx, req.CustomerID, req.Amount, charge.ID)\n\tif err != nil {\n\t\treturn orders.Order{}, fmt.Errorf(\"insert order: %w\", err)\n\t}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     },
     {
       "id": "f03",
@@ -268,7 +293,23 @@
         "ja": "内部エラーの文言をそのままクライアントへ返すと、テーブル名や接続情報などの実装詳細が漏れる。ユーザー向けには汎用メッセージを返し、調査に必要な詳細はサーバ側のログに残す。",
         "en": "Returning the raw error text exposes implementation details such as table names and connection information. Send a generic message to the user and keep the details in server-side logs."
       },
-      "correctedCode": "\tif err != nil {\n\t\tlog.Printf(\"place order: %v\", err)\n\t\thttp.Error(w, \"internal error\", http.StatusInternalServerError)\n\t\treturn\n\t}"
+      "correctedCode": "\tif err != nil {\n\t\tlog.Printf(\"place order: %v\", err)\n\t\thttp.Error(w, \"internal error\", http.StatusInternalServerError)\n\t\treturn\n\t}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     }
   ],
   "source": {

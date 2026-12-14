@@ -98,7 +98,23 @@
       "title": {
         "ja": "大きすぎるスナップショット",
         "en": "Oversized snapshot"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Vitest: スナップショット",
+            "en": "Vitest: Snapshot"
+          },
+          "url": "https://vitest.dev/guide/snapshot"
+        },
+        {
+          "title": {
+            "ja": "Vitest ガイド",
+            "en": "Vitest Guide"
+          },
+          "url": "https://vitest.dev/guide/"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -168,7 +184,23 @@
       "title": {
         "ja": "モックがテスト間に漏れる",
         "en": "Mock state leaks between tests"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "MSW: resetHandlers",
+            "en": "MSW: resetHandlers"
+          },
+          "url": "https://mswjs.io/docs/api/setup-server/reset-handlers"
+        },
+        {
+          "title": {
+            "ja": "Vitest ガイド",
+            "en": "Vitest Guide"
+          },
+          "url": "https://vitest.dev/guide/"
+        }
+      ]
     }
   ],
   "source": {

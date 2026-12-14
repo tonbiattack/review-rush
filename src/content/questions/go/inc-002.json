@@ -99,7 +99,23 @@
         "ja": "prefix を 1 文字間違えるだけで意図しない領域を消せます。削除対象の件数を表示し、--dry-run を既定にし、本番では明示的な確認を要求するのが運用ツールの最低条件です。実在の障害でも、単純なコマンドの誤入力が大規模障害の引き金になりました。",
         "en": "One wrong character in prefix deletes the wrong area. A destructive tool should print the target count, default to --dry-run, and require explicit confirmation in production. Real outages have been triggered by mistyping a simple operational command."
       },
-      "correctedCode": "func Purge(ctx context.Context, store *Store, prefix string) error {\n\tcount, err := store.CountPrefix(ctx, prefix)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif !*confirm || *dryRun {\n\t\tfmt.Printf(\"would delete %d objects under %q\\n\", count, prefix)\n\t\treturn nil\n\t}\n\treturn store.DeletePrefix(ctx, prefix)\n}"
+      "correctedCode": "func Purge(ctx context.Context, store *Store, prefix string) error {\n\tcount, err := store.CountPrefix(ctx, prefix)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif !*confirm || *dryRun {\n\t\tfmt.Printf(\"would delete %d objects under %q\\n\", count, prefix)\n\t\treturn nil\n\t}\n\treturn store.DeletePrefix(ctx, prefix)\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "AWS S3 障害 (2017年) のポストモーテム",
+            "en": "AWS S3 outage (2017): postmortem summary"
+          },
+          "url": "https://aws.amazon.com/message/41926/"
+        },
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     }
   ],
   "source": {

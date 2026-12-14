@@ -97,7 +97,30 @@
         "ja": "new Date() は実行のたびに変わるため、初回実行時の値がスナップショットに固定され、翌日以降は必ず失敗します。時間のテストは固定した日時を渡すか、fake timers で現在時刻を固定します。",
         "en": "new Date() changes on every run, so the first value is frozen into the snapshot and later runs fail. Pass a fixed date or freeze the clock with fake timers."
       },
-      "correctedCode": "test(\"formats a timestamp\", () => {\n  const date = new Date(\"2026-01-02T03:04:05Z\");\n  expect(formatStamp(date)).toBe(\"2026-01-02 03:04:05\");\n});"
+      "correctedCode": "test(\"formats a timestamp\", () => {\n  const date = new Date(\"2026-01-02T03:04:05Z\");\n  expect(formatStamp(date)).toBe(\"2026-01-02 03:04:05\");\n});",
+      "references": [
+        {
+          "title": {
+            "ja": "Vitest: スナップショット",
+            "en": "Vitest: Snapshot"
+          },
+          "url": "https://vitest.dev/guide/snapshot"
+        },
+        {
+          "title": {
+            "ja": "Vitest: 日時のモック",
+            "en": "Vitest: Mocking dates"
+          },
+          "url": "https://vitest.dev/guide/mocking#dates"
+        },
+        {
+          "title": {
+            "ja": "Vitest ガイド",
+            "en": "Vitest Guide"
+          },
+          "url": "https://vitest.dev/guide/"
+        }
+      ]
     }
   ],
   "source": {

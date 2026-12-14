@@ -96,7 +96,23 @@
         "ja": "クラス属性のリストはクラス定義時に 1 度だけ作られ、全インスタンスで共有されます。Cart() を 2 つ作ると片方の追加がもう片方にも現れ、カートが混ざります。__init__ でインスタンス属性として作ります。",
         "en": "The list is created once at class definition and shared by every instance. Two Carts see each other's items, mixing carts. Create it per instance in __init__."
       },
-      "correctedCode": "class Cart:\n    def __init__(self) -> None:\n        self.items: list[str] = []\n\n    def add(self, item: str) -> None:\n        self.items.append(item)"
+      "correctedCode": "class Cart:\n    def __init__(self) -> None:\n        self.items: list[str] = []\n\n    def add(self, item: str) -> None:\n        self.items.append(item)",
+      "references": [
+        {
+          "title": {
+            "ja": "Python公式: クラス変数とインスタンス変数",
+            "en": "Python: Class and instance variables"
+          },
+          "url": "https://docs.python.org/3/tutorial/classes.html#class-and-instance-variables"
+        },
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     }
   ],
   "source": {

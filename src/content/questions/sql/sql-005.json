@@ -96,7 +96,30 @@
         "ja": "OFFSET は先行行を読み飛ばすのではなく生成して破棄します。ページ番号が大きくなるほど走査とソートのコストが増え、最終ページほど遅くなります。",
         "en": "OFFSET generates and discards the preceding rows rather than skipping them. Larger page numbers cost more scanning and sorting, so the last pages are the slowest."
       },
-      "correctedCode": "SELECT id, title\nFROM articles\nWHERE tenant_id = 7\n  AND (published_at, id) < ('2026-01-01 00:00:00', 12345)\nORDER BY published_at DESC, id DESC\nLIMIT 20;"
+      "correctedCode": "SELECT id, title\nFROM articles\nWHERE tenant_id = 7\n  AND (published_at, id) < ('2026-01-01 00:00:00', 12345)\nORDER BY published_at DESC, id DESC\nLIMIT 20;",
+      "references": [
+        {
+          "title": {
+            "ja": "Use The Index, Luke!: No OFFSET",
+            "en": "Use The Index, Luke!: No OFFSET"
+          },
+          "url": "https://use-the-index-luke.com/no-offset"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: LIMIT and OFFSET",
+            "en": "PostgreSQL: LIMIT and OFFSET"
+          },
+          "url": "https://www.postgresql.org/docs/current/queries-limit.html"
+        },
+        {
+          "title": {
+            "ja": "Use The Index, Luke!: インデックスとページネーション",
+            "en": "Use The Index, Luke!"
+          },
+          "url": "https://use-the-index-luke.com/"
+        }
+      ]
     }
   ],
   "source": {

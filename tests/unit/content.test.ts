@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateQuestions } from '../../src/content/validate';
+import { validateQuestionSemantics, validateQuestions } from '../../src/content/validate';
 import type { Question } from '../../src/domain/types';
 
 const modules = import.meta.glob('../../src/content/questions/**/*.json', {
@@ -178,5 +178,105 @@ describe('validateQuestions の意味的チェック', () => {
     const reason = structuredClone(base);
     reason.findings[0].acceptedReasonIds = [reason.findings[0].correctReasonId, 'missing-reason'];
     expect(validateQuestions([reason]).issues.some((i) => i.code === 'accepted-reason-unknown')).toBe(true);
+  });
+
+  it('references の欠落・非 HTTPS・URL 重複をエラーにする', () => {
+    const missing = makeBase();
+    missing.findings[0].references = [];
+    expect(validateQuestions([missing]).issues.some((i) => i.code === 'schema')).toBe(true);
+    expect(validateQuestionSemantics(missing).some((i) => i.code === 'missing-references')).toBe(true);
+
+    const insecure = makeBase();
+    insecure.findings[0].references[0].url = 'http://example.com/reference';
+    expect(
+      validateQuestionSemantics(insecure).some((i) => i.code === 'invalid-reference-url'),
+    ).toBe(true);
+
+    const duplicate = makeBase();
+    duplicate.findings[0].references = [
+      duplicate.findings[0].references[0],
+      { ...duplicate.findings[0].references[0] },
+    ];
+    expect(
+      validateQuestionSemantics(duplicate).some((i) => i.code === 'duplicate-reference-url'),
+    ).toBe(true);
+  });
+
+  it('acceptedSeverities の不正をエラーにする', () => {
+    const missing = makeBase();
+    const finding = missing.findings[0];
+    const otherSeverity = finding.severity === 'low' ? 'critical' : 'low';
+    finding.acceptedSeverities = [otherSeverity as typeof finding.severity];
+    expect(
+      validateQuestions([missing]).issues.some((i) => i.code === 'accepted-severity-missing-correct'),
+    ).toBe(true);
+
+    const duplicate = makeBase();
+    duplicate.findings[0].acceptedSeverities = [
+      duplicate.findings[0].severity,
+      duplicate.findings[0].severity,
+    ];
+    expect(
+      validateQuestions([duplicate]).issues.some((i) => i.code === 'schema' && i.level === 'error'),
+    ).toBe(true);
+    expect(
+      validateQuestionSemantics(duplicate).some((i) => i.code === 'accepted-severity-duplicate'),
+    ).toBe(true);
+  });
+
+  it('acceptedFindings の不正をエラーにする', () => {
+    const clean = questions.find((q) => q.findings.length === 0);
+    if (!clean) throw new Error('clean question not found');
+    const cleanWithAlt = structuredClone(clean);
+    cleanWithAlt.acceptedFindings = [
+      {
+        id: 'alt01',
+        title: { ja: '別解', en: 'Alternative' },
+        note: { ja: '説明', en: 'Note' },
+        categories: ['business-logic'],
+        severity: 'medium',
+        anchors: [{ file: clean.files[0].id, side: 'file' }],
+        weight: 0.5,
+      },
+    ];
+    expect(validateQuestions([cleanWithAlt]).issues.some((i) => i.code === 'accepted-finding-on-clean')).toBe(
+      true,
+    );
+
+    const base = makeBase();
+    const alt = {
+      title: { ja: '別解', en: 'Alternative' },
+      note: { ja: '説明', en: 'Note' },
+      categories: ['business-logic' as const],
+      severity: 'medium' as const,
+      anchors: [{ file: base.files[0].id, side: 'new' as const, start: 10, end: 12 }],
+      weight: 0.5,
+    };
+    const duplicateIds = makeBase();
+    duplicateIds.acceptedFindings = [
+      { ...alt, id: 'alt01' },
+      { ...alt, id: 'alt01' },
+    ];
+    expect(
+      validateQuestions([duplicateIds]).issues.some((i) => i.code === 'duplicate-accepted-finding-id'),
+    ).toBe(true);
+
+    const badWeight = makeBase();
+    badWeight.acceptedFindings = [{ ...alt, id: 'alt01', weight: 0 }];
+    expect(
+      validateQuestionSemantics(badWeight).some((i) => i.code === 'accepted-finding-weight'),
+    ).toBe(true);
+
+    const emptyCategory = makeBase();
+    emptyCategory.acceptedFindings = [{ ...alt, id: 'alt01', categories: [] }];
+    expect(
+      validateQuestionSemantics(emptyCategory).some((i) => i.code === 'accepted-finding-empty-category'),
+    ).toBe(true);
+
+    const emptyText = makeBase();
+    emptyText.acceptedFindings = [{ ...alt, id: 'alt01', title: { ja: '', en: 'Alternative' } }];
+    expect(
+      validateQuestionSemantics(emptyText).some((i) => i.code === 'empty-accepted-finding'),
+    ).toBe(true);
   });
 });

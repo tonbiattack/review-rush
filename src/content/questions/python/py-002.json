@@ -98,7 +98,16 @@
         "ja": "fixture がモジュールレベルの dict をそのまま返すため、test_add が書き込んだ内容が test_empty に残ります。実行順や並列実行で結果が変わり、単体では通るのに全体では落ちるテストになります。",
         "en": "The fixture returns the module-level dict itself, so what test_add writes remains visible to test_empty. Results change with execution order or parallelism, producing tests that pass alone and fail together."
       },
-      "correctedCode": "@pytest.fixture\ndef cache():\n    value = {}\n    yield value\n    value.clear()"
+      "correctedCode": "@pytest.fixture\ndef cache():\n    value = {}\n    yield value\n    value.clear()",
+      "references": [
+        {
+          "title": {
+            "ja": "pytest: フィクスチャ",
+            "en": "pytest: Fixtures"
+          },
+          "url": "https://docs.pytest.org/en/stable/how-to/fixtures.html"
+        }
+      ]
     }
   ],
   "source": {

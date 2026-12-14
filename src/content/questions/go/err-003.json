@@ -96,7 +96,23 @@
       "title": {
         "ja": "障害を成功として返す",
         "en": "Failures reported as success"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -166,7 +182,23 @@
       "title": {
         "ja": "recover がバグを隠す",
         "en": "Recovery hides bugs"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: Defer, Panic, and Recover",
+            "en": "Go: Defer, Panic, and Recover"
+          },
+          "url": "https://go.dev/blog/defer-panic-and-recover"
+        },
+        {
+          "title": {
+            "ja": "Effective Go",
+            "en": "Effective Go"
+          },
+          "url": "https://go.dev/doc/effective_go"
+        }
+      ]
     }
   ],
   "source": {

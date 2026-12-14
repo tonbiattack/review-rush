@@ -128,7 +128,23 @@
         "ja": "DB を published に確定してからアップロードするため、アップロードが失敗すると「公開済みなのに HTML が無い」記事が残る。アップロードを先に成功させてから公開状態へ遷移させるか、pending の状態遷移と補償を入れる。",
         "en": "The DB is committed as published before the upload, so a failed upload leaves a published article with no HTML. Either upload first and then transition to published, or introduce a pending state with compensation."
       },
-      "correctedCode": "        article = await self.repo.get(article_id)\n        article[\"status\"] = \"pending\"\n        await self.repo.save(article)\n        url = await self.storage.upload(f\"articles/{article_id}.html\", body)\n        article[\"status\"] = \"published\"\n        await self.repo.save(article)\n        return url"
+      "correctedCode": "        article = await self.repo.get(article_id)\n        article[\"status\"] = \"pending\"\n        await self.repo.save(article)\n        url = await self.storage.upload(f\"articles/{article_id}.html\", body)\n        article[\"status\"] = \"published\"\n        await self.repo.save(article)\n        return url",
+      "references": [
+        {
+          "title": {
+            "ja": "microservices.io: Transactional Outbox",
+            "en": "microservices.io: Transactional Outbox"
+          },
+          "url": "https://microservices.io/patterns/data/transactional-outbox.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -202,7 +218,23 @@
         "ja": "メッセージを処理前に ack してしまうと、ここで例外が出てもブローカは配信済みと判断し再試行しない。さらに except で握りつぶすためエラーも観測できない。成功後に ack するか、失敗時に nack して再キューする。",
         "en": "Acking before processing lets the broker consider the message delivered even if publishing fails, so it is never retried; swallowing the exception hides the error as well. Ack only after success, or nack to requeue on failure."
       },
-      "correctedCode": "        try:\n            await self.service.publish(article_id, body)\n        except Exception:\n            message[\"nack\"](requeue=True)\n            raise\n        message[\"ack\"]()"
+      "correctedCode": "        try:\n            await self.service.publish(article_id, body)\n        except Exception:\n            message[\"nack\"](requeue=True)\n            raise\n        message[\"ack\"]()",
+      "references": [
+        {
+          "title": {
+            "ja": "RabbitMQ: Consumer Acknowledgements",
+            "en": "RabbitMQ: Consumer Acknowledgements"
+          },
+          "url": "https://www.rabbitmq.com/docs/confirms"
+        },
+        {
+          "title": {
+            "ja": "Python公式: エラーと例外",
+            "en": "Python: Errors and Exceptions"
+          },
+          "url": "https://docs.python.org/3/tutorial/errors.html"
+        }
+      ]
     },
     {
       "id": "f03",
@@ -272,7 +304,30 @@
         "ja": "httpx は既定でタイムアウトを設定していないため、ストレージが応答しないと put が無期限に待つ。ワーカーの並列数は有限なので、他のジョブも処理できなくなる。Timeout を明示して失敗として扱う。",
         "en": "httpx sets no default timeout, so an unresponsive storage leaves the put pending indefinitely. With a finite worker pool, other jobs stop as well. Set an explicit timeout so the call fails instead."
       },
-      "correctedCode": "async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:\n    response = await client.put(url, content=body)\n    response.raise_for_status()"
+      "correctedCode": "async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:\n    response = await client.put(url, content=body)\n    response.raise_for_status()",
+      "references": [
+        {
+          "title": {
+            "ja": "Requests: Timeouts",
+            "en": "Requests: Timeouts"
+          },
+          "url": "https://requests.readthedocs.io/en/latest/user/quickstart/#timeouts"
+        },
+        {
+          "title": {
+            "ja": "httpx: Timeouts",
+            "en": "httpx: Timeouts"
+          },
+          "url": "https://www.python-httpx.org/advanced/timeouts/"
+        },
+        {
+          "title": {
+            "ja": "Python公式: エラーと例外",
+            "en": "Python: Errors and Exceptions"
+          },
+          "url": "https://docs.python.org/3/tutorial/errors.html"
+        }
+      ]
     }
   ],
   "source": {

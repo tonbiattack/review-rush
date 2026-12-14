@@ -96,7 +96,23 @@
         "ja": "text/template は値をそのまま出力します。コメントに <script> を含めると全閲覧者のブラウザで実行される XSS になります。HTML には html/template を使うか、明示的にエスケープが必要です。",
         "en": "text/template writes values verbatim. A comment containing <script> executes in every visitor's browser: XSS. Use html/template for HTML, or escape explicitly."
       },
-      "correctedCode": "import \"html/template\"\n\nvar page = template.Must(template.New(\"page\").Parse(\n\t`<div class=\"comment\">{{.Comment}}</div>`,\n))"
+      "correctedCode": "import \"html/template\"\n\nvar page = template.Must(template.New(\"page\").Parse(\n\t`<div class=\"comment\">{{.Comment}}</div>`,\n))",
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: XSS対策チートシート",
+            "en": "OWASP: Cross Site Scripting Prevention Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

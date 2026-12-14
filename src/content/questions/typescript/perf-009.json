@@ -97,7 +97,23 @@
         "ja": "親が再レンダーするたびに配列のコピーと O(n log n) のソートが走ります。rows が数百件を超えると操作のたびに引っかかりを感じます。useMemo で rows が変わったときだけ計算します。",
         "en": "Every parent render copies the array and runs an O(n log n) sort. With hundreds of rows each interaction stutters. useMemo the computation so it runs only when rows changes."
       },
-      "correctedCode": "const ranked = useMemo(\n  () => [...rows].sort((a, b) => b.score - a.score),\n  [rows],\n);"
+      "correctedCode": "const ranked = useMemo(\n  () => [...rows].sort((a, b) => b.score - a.score),\n  [rows],\n);",
+      "references": [
+        {
+          "title": {
+            "ja": "React: useMemo",
+            "en": "React: useMemo"
+          },
+          "url": "https://react.dev/reference/react/useMemo"
+        },
+        {
+          "title": {
+            "ja": "MDN: Web パフォーマンス",
+            "en": "MDN: Web performance"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Performance"
+        }
+      ]
     }
   ],
   "source": {

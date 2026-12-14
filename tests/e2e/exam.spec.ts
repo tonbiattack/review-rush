@@ -123,7 +123,7 @@ test.describe('模擬試験', () => {
     });
     expect(attempt.mode).toBe('exam');
     expect(attempt.schemaVersion).toBe(2);
-    expect(attempt.scoringVersion).toBe('3.0.0-exam');
+    expect(attempt.scoringVersion).toBe('4.0.0-exam');
     const result = attempt.results.find(
       (r: { answer: { findings: unknown[] } }) => r.answer.findings.length > 0,
     );

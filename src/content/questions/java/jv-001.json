@@ -1,6 +1,6 @@
 {
   "id": "jv-001",
-  "version": 2,
+  "version": 3,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
@@ -94,10 +94,26 @@
       ],
       "correctFixId": "f-f01-1",
       "explanation": {
-        "ja": "email が SQL 文の一部として解釈されます。引用符と条件を混ぜた入力で全ユーザーの取得や更新が可能で、SQL インジェクションの典型例です。PreparedStatement のプレースホルダを使えば値は常にリテラルとして扱われます。",
-        "en": "email becomes part of the SQL statement. Input mixing quotes and conditions allows reading or modifying all users: a textbook SQL injection. With PreparedStatement placeholders the value is always treated as a literal."
+        "ja": "email が SQL 文の一部として解釈されます。引用符と条件を混ぜた入力で全ユーザーの情報が漏洩するおそれがあり、SQL インジェクションの典型例です。PreparedStatement のプレースホルダを使えば値は常にリテラルとして扱われます。",
+        "en": "email becomes part of the SQL statement. Input mixing quotes and conditions can expose every user row: a textbook SQL injection. With PreparedStatement placeholders the value is always treated as a literal."
       },
-      "correctedCode": "public List<String> findByEmail(String email) throws SQLException {\n    String sql = \"SELECT id FROM users WHERE email = ?\";\n    try (PreparedStatement statement = connection.prepareStatement(sql)) {\n        statement.setString(1, email);\n        try (ResultSet rows = statement.executeQuery()) {\n            List<String> ids = new ArrayList<>();\n            while (rows.next()) {\n                ids.add(rows.getString(\"id\"));\n            }\n            return ids;\n        }\n    }\n}"
+      "correctedCode": "public List<String> findByEmail(String email) throws SQLException {\n    String sql = \"SELECT id FROM users WHERE email = ?\";\n    try (PreparedStatement statement = connection.prepareStatement(sql)) {\n        statement.setString(1, email);\n        try (ResultSet rows = statement.executeQuery()) {\n            List<String> ids = new ArrayList<>();\n            while (rows.next()) {\n                ids.add(rows.getString(\"id\"));\n            }\n            return ids;\n        }\n    }\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: SQLインジェクション対策チートシート",
+            "en": "OWASP: SQL Injection Prevention Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

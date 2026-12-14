@@ -96,7 +96,23 @@
         "ja": "ライブラリの panic は呼び出し側で回復できず、HTTP ハンドラならリクエスト全体が 500 になります。設定ファイルの誤りは通常の運用上の入力なので、エラーとして返すべきです。panic はプログラムの不変条件違反に限定します。",
         "en": "A library panic cannot be recovered by callers; in an HTTP handler it fails the whole request. A bad config file is an ordinary operational input and should be returned as an error. Reserve panic for violated invariants."
       },
-      "correctedCode": "func Parse(input string) (Config, error) {\n\tcfg, err := decode(input)\n\tif err != nil {\n\t\treturn Config{}, fmt.Errorf(\"parse config: %w\", err)\n\t}\n\treturn cfg, nil\n}"
+      "correctedCode": "func Parse(input string) (Config, error) {\n\tcfg, err := decode(input)\n\tif err != nil {\n\t\treturn Config{}, fmt.Errorf(\"parse config: %w\", err)\n\t}\n\treturn cfg, nil\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     }
   ],
   "source": {

@@ -97,7 +97,30 @@
       "title": {
         "ja": "先頭追加で O(n²)",
         "en": "O(n²) prepends"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: SliceTricks",
+            "en": "Go: SliceTricks"
+          },
+          "url": "https://go.dev/wiki/SliceTricks"
+        },
+        {
+          "title": {
+            "ja": "Go公式: strings.Builder",
+            "en": "Go: strings.Builder"
+          },
+          "url": "https://pkg.go.dev/strings#Builder"
+        },
+        {
+          "title": {
+            "ja": "Go公式: プロファイリング",
+            "en": "Go: Profiling Go Programs"
+          },
+          "url": "https://go.dev/blog/pprof"
+        }
+      ]
     }
   ],
   "source": {

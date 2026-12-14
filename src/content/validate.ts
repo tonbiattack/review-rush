@@ -151,6 +151,32 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
         issue('error', 'unknown-fix', id, `${finding.id}: correctFixId ${finding.correctFixId} が選択肢にない`),
       );
     }
+    if (finding.acceptedSeverities) {
+      if (!finding.acceptedSeverities.includes(finding.severity)) {
+        issues.push(
+          issue(
+            'error',
+            'accepted-severity-missing-correct',
+            id,
+            `${finding.id}: acceptedSeverities に重大度 ${finding.severity} が含まれていない`,
+          ),
+        );
+      }
+      const seenSeverities = new Set<string>();
+      for (const severity of finding.acceptedSeverities) {
+        if (seenSeverities.has(severity)) {
+          issues.push(
+            issue(
+              'error',
+              'accepted-severity-duplicate',
+              id,
+              `${finding.id}: acceptedSeverities の ${severity} が重複`,
+            ),
+          );
+        }
+        seenSeverities.add(severity);
+      }
+    }
     checkAcceptedIds(
       issues,
       id,
@@ -263,7 +289,83 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
     if (finding.explanation.ja.trim() === '' || finding.explanation.en.trim() === '') {
       issues.push(issue('error', 'empty-explanation', id, `${finding.id}: explanation が空`));
     }
+
+    if (!finding.references || finding.references.length === 0) {
+      issues.push(
+        issue('error', 'missing-references', id, `${finding.id}: references が 1 件もない（根拠に辿れない）`),
+      );
+    } else {
+      const seenUrls = new Set<string>();
+      for (const reference of finding.references) {
+        if (!/^https:\/\//.test(reference.url)) {
+          issues.push(
+            issue('error', 'invalid-reference-url', id, `${finding.id}: 参照 URL が HTTPS でない: ${reference.url}`),
+          );
+        }
+        if (reference.title.ja.trim() === '' || reference.title.en.trim() === '') {
+          issues.push(
+            issue('error', 'empty-reference-title', id, `${finding.id}: 参照のタイトルが空: ${reference.url}`),
+          );
+        }
+        if (seenUrls.has(reference.url)) {
+          issues.push(
+            issue('error', 'duplicate-reference-url', id, `${finding.id}: 参照 URL が重複: ${reference.url}`),
+          );
+        }
+        seenUrls.add(reference.url);
+      }
+    }
   });
+
+  // 別解（誤指摘にしない許容指摘）
+  if (question.acceptedFindings) {
+    if (question.findings.length === 0) {
+      issues.push(
+        issue('error', 'accepted-finding-on-clean', id, '正常コードの問題に acceptedFindings は指定できない'),
+      );
+    }
+    const acceptedIds = new Set<string>();
+    for (const alternative of question.acceptedFindings) {
+      if (acceptedIds.has(alternative.id)) {
+        issues.push(
+          issue('error', 'duplicate-accepted-finding-id', id, `acceptedFindings の id が重複: ${alternative.id}`),
+        );
+      }
+      acceptedIds.add(alternative.id);
+      if (alternative.categories.length === 0) {
+        issues.push(
+          issue('error', 'accepted-finding-empty-category', id, `${alternative.id}: categories が空`),
+        );
+      }
+      if (!(alternative.weight > 0) || alternative.weight > 1) {
+        issues.push(
+          issue('error', 'accepted-finding-weight', id, `${alternative.id}: weight が (0, 1] の範囲外: ${alternative.weight}`),
+        );
+      }
+      for (const anchor of alternative.anchors) {
+        if (!isAnchorValid(anchor, question.files)) {
+          issues.push(
+            issue(
+              'error',
+              'invalid-anchor',
+              id,
+              `${alternative.id}: アンカーが範囲外または不正 (${anchor.file}/${anchor.side}/${anchor.start ?? '-'}-${anchor.end ?? '-'})`,
+            ),
+          );
+        }
+      }
+      if (
+        alternative.title.ja.trim() === '' ||
+        alternative.title.en.trim() === '' ||
+        alternative.note.ja.trim() === '' ||
+        alternative.note.en.trim() === ''
+      ) {
+        issues.push(
+          issue('error', 'empty-accepted-finding', id, `${alternative.id}: title/note に空がある`),
+        );
+      }
+    }
+  }
 
   // 出典（OSS・事故教材は出典とライセンスが必須）
   if (question.source.type !== 'original') {
@@ -509,6 +611,23 @@ export function checkScoringFixtures(question: Question): ValidationIssue[] {
       issues.push(issue('error', 'fixture-single-match', id, `${finding.id} 単独の TP が ${single.tpCount} (期待 1)`));
     }
 
+    // 重大度の幅（acceptedSeverities）：受理した重大度でも満点になること。
+    for (const severity of finding.acceptedSeverities ?? []) {
+      if (severity === finding.severity) continue;
+      const findings = perfectFindings.map((f, i) => (i === index ? { ...f, severity } : f));
+      const severityScore = scoreQuestion(question, makeAnswer(question, findings));
+      if (severityScore.score !== 100) {
+        issues.push(
+          issue(
+            'error',
+            'fixture-accepted-severity',
+            id,
+            `${finding.id}: acceptedSeverities の ${severity} で得点 ${severityScore.score} (期待 100)`,
+          ),
+        );
+      }
+    }
+
     // 別解として受理した選択肢でも満点になること。
     for (const [label, alternatives, field] of [
       ['acceptedReasonIds', finding.acceptedReasonIds, 'reasonId'],
@@ -533,6 +652,45 @@ export function checkScoringFixtures(question: Question): ValidationIssue[] {
       }
     }
   });
+
+  // 許容した別解（acceptedFindings）：誤指摘にならず部分点が付くこと。
+  for (const alternative of question.acceptedFindings ?? []) {
+    const anchor = alternative.anchors[0];
+    const category = alternative.categories[0];
+    const alternativeScore = scoreQuestion(
+      question,
+      makeAnswer(question, [
+        {
+          id: 'altfixture',
+          fileId: anchor.file,
+          side: anchor.side,
+          start: anchor.start,
+          end: anchor.end,
+          category,
+          severity: alternative.severity,
+          reasonId: 'x',
+          fixId: 'y',
+        },
+      ]),
+    );
+    // 模範指摘にも一致する配置なら、別解経路を単独で検証できないためスキップする。
+    if (alternativeScore.tpCount > 0) continue;
+    if (alternativeScore.fpCount !== 0) {
+      issues.push(
+        issue('error', 'fixture-accepted-finding-fp', id, `${alternative.id}: 妥当な別解が誤指摘 (FP=${alternativeScore.fpCount})`),
+      );
+    }
+    if ((alternativeScore.alternativeMatches?.length ?? 0) !== 1) {
+      issues.push(
+        issue('error', 'fixture-accepted-finding-missing', id, `${alternative.id}: 別解として受理されない`),
+      );
+    }
+    if (alternativeScore.score <= 0) {
+      issues.push(
+        issue('error', 'fixture-accepted-finding-score', id, `${alternative.id}: 別解得点が 0`),
+      );
+    }
+  }
 
   const duplicate = [...perfectFindings, { ...perfectFindings[0], id: 'dup' }];
   const dupScore = scoreQuestion(question, makeAnswer(question, duplicate));

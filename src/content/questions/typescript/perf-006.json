@@ -97,7 +97,23 @@
         "ja": "呼び出し側が <Orders options={{ page }} /> のようにオブジェクトリテラルを渡すと、レンダーのたびに参照が変わります。effect が毎回再実行され、setState が新しいレンダーを起こして無限ループになります。依存はプリミティブに分解するか、呼び出し側でメモ化します。",
         "en": "When the caller passes an object literal such as { page }, the reference changes on every render. The effect reruns, setState triggers another render and it loops forever. Depend on primitives, or memoize at the call site."
       },
-      "correctedCode": "const { page, status } = options;\n\nuseEffect(() => {\n  fetchOrders({ page, status }).then(setOrders).catch(console.error);\n}, [page, status]);"
+      "correctedCode": "const { page, status } = options;\n\nuseEffect(() => {\n  fetchOrders({ page, status }).then(setOrders).catch(console.error);\n}, [page, status]);",
+      "references": [
+        {
+          "title": {
+            "ja": "React: 依存配列の指定",
+            "en": "React: Specifying reactive dependencies"
+          },
+          "url": "https://react.dev/reference/react/useEffect#specifying-reactive-dependencies"
+        },
+        {
+          "title": {
+            "ja": "MDN: Web パフォーマンス",
+            "en": "MDN: Web performance"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Performance"
+        }
+      ]
     }
   ],
   "source": {

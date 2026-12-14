@@ -96,7 +96,16 @@
         "ja": "System.getenv は通常 SecurityException 程度しか投げず、ここでの catch はほぼ想定外のバグを隠すためだけに働きます。null が返ると呼び出し側で NPE になり、元の例外もスタックトレースも失われます。",
         "en": "System.getenv normally throws only SecurityException, so this catch mostly hides unexpected bugs. Returning null pushes an NPE onto callers while the original exception and its stack trace are lost."
       },
-      "correctedCode": "public static Optional<String> read(String key) {\n    return Optional.ofNullable(System.getenv(key));\n}"
+      "correctedCode": "public static Optional<String> read(String key) {\n    return Optional.ofNullable(System.getenv(key));\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Oracle: Java 例外チュートリアル",
+            "en": "Oracle: Java Exceptions Tutorial"
+          },
+          "url": "https://docs.oracle.com/javase/tutorial/essential/exceptions/"
+        }
+      ]
     }
   ],
   "source": {

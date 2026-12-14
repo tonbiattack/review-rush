@@ -96,7 +96,23 @@
         "ja": "スレッド 1 が A→B、スレッド 2 が B→A の順で取得すると、互いの保持ロックを待ち合って永久に進みません。全スレッドで同じ順序（常に A→B）にするか、単一のロックで両方を守るか、ロック不要な設計にします。",
         "en": "If thread 1 takes A then B while thread 2 takes B then A, each waits for the other's lock forever. Use one consistent order (always A then B), guard both with a single lock, or remove sharing."
       },
-      "correctedCode": "private final Object lock = new Object();\n\npublic void moveAToB() {\n    synchronized (lock) {\n        transfer();\n    }\n}\n\npublic void moveBToA() {\n    synchronized (lock) {\n        transfer();\n    }\n}"
+      "correctedCode": "private final Object lock = new Object();\n\npublic void moveAToB() {\n    synchronized (lock) {\n        transfer();\n    }\n}\n\npublic void moveBToA() {\n    synchronized (lock) {\n        transfer();\n    }\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Oracle: Java デッドロック",
+            "en": "Oracle: Java Deadlock"
+          },
+          "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/deadlock.html"
+        },
+        {
+          "title": {
+            "ja": "Oracle: Java 並行処理チュートリアル",
+            "en": "Oracle: Java Concurrency Tutorial"
+          },
+          "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/"
+        }
+      ]
     }
   ],
   "source": {

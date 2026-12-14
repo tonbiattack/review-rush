@@ -99,7 +99,23 @@
       "title": {
         "ja": "再試行が二重課金を起こす",
         "en": "Retries can double-charge"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Stripe: 冪等性キー",
+            "en": "Stripe: Idempotent requests"
+          },
+          "url": "https://docs.stripe.com/api/idempotent_requests"
+        },
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -169,7 +185,23 @@
       "title": {
         "ja": "レスポンスボディを閉じていない",
         "en": "Response body is not closed"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     },
     {
       "id": "f03",
@@ -239,7 +271,23 @@
       "title": {
         "ja": "失敗レスポンスを成功扱い",
         "en": "Failed responses look successful"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     }
   ],
   "source": {

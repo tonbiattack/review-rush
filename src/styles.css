@@ -2032,3 +2032,58 @@ details summary {
     padding-right: 0;
   }
 }
+
+.match-item--alternative {
+  border-left: 3px solid var(--accent-strong);
+}
+
+.references {
+  margin-top: 0.6rem;
+}
+
+.references h5 {
+  margin: 0 0 0.3rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reference-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.86rem;
+}
+
+.reference-list li + li {
+  margin-top: 0.2rem;
+}
+
+.reference-list a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.scoring-page {
+  max-width: 760px;
+}
+
+.scoring-section {
+  margin-top: 1.6rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--border);
+}
+
+.scoring-section h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+}
+
+.scoring-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}

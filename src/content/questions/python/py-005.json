@@ -96,7 +96,23 @@
         "ja": "name はそのまま SQL 文字列に連結されます。入力に引用符と条件を混ぜると全件取得や破壊的クエリが可能になり、SQL インジェクションになります。AI が生成したコードでよく見られるパターンです。",
         "en": "name is concatenated straight into the SQL string. Mixing quotes and conditions into the input allows reading or destroying rows: a SQL injection. This pattern is common in AI-generated code."
       },
-      "correctedCode": "def find_user(cursor, name: str):\n    cursor.execute(\"SELECT id FROM users WHERE name = %s\", (name,))\n    return cursor.fetchone()"
+      "correctedCode": "def find_user(cursor, name: str):\n    cursor.execute(\"SELECT id FROM users WHERE name = %s\", (name,))\n    return cursor.fetchone()",
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: SQLインジェクション対策チートシート",
+            "en": "OWASP: SQL Injection Prevention Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

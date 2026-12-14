@@ -1,6 +1,6 @@
 {
   "id": "biz-001",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -71,8 +71,8 @@
         {
           "id": "f-f01-1",
           "text": {
-            "ja": "顧客のロケーションで翌月 1 日を計算する",
-            "en": "Compute the first of next month in the customer location"
+            "ja": "顧客のタイムゾーンを引数で受け取り、そのロケーションで翌月 1 日を計算する",
+            "en": "Accept the customer time zone as an argument and compute the first of next month in that location"
           }
         },
         {
@@ -95,11 +95,27 @@
         "ja": "JST の顧客では UTC 月初が 9 時間ずれ、前日 15 時になる。請求書の期日は顧客のタイムゾーンで決める必要がある。time.Date は月が 13 になっても正規化するので、月跨ぎ自体は問題ない。",
         "en": "For a JST customer the UTC month start is 15:00 the previous day. Due dates must be computed in the customer zone. time.Date normalizes month 13, so the month rollover itself is fine."
       },
-      "correctedCode": "loc := inv.DueAt.Location(); return time.Date(now.In(loc).Year(), now.In(loc).Month()+1, 1, 0, 0, 0, 0, loc)",
+      "correctedCode": "func NextDue(inv Invoice, now time.Time, loc *time.Location) time.Time {\n\tnow = now.In(loc)\n\treturn time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, loc)\n}",
       "title": {
         "ja": "期日が顧客のタイムゾーンとずれる",
         "en": "Due date ignores the customer zone"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: time パッケージ",
+            "en": "Go: time package"
+          },
+          "url": "https://pkg.go.dev/time"
+        },
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -169,11 +185,60 @@
       "title": {
         "ja": "割引が切り捨てでずれる",
         "en": "Discount truncation"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Floating Point Guide: 基本",
+            "en": "Floating Point Guide: Basic"
+          },
+          "url": "https://floating-point-gui.de/basic/"
+        },
+        {
+          "title": {
+            "ja": "Go公式: math/big",
+            "en": "Go: math/big"
+          },
+          "url": "https://pkg.go.dev/math/big"
+        },
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "percent の範囲を検証しておらず、100 を超えると請求額が負になる",
+        "en": "Percent is not range-checked; above 100 yields a negative charge"
+      },
+      "note": {
+        "ja": "ApplyDiscount は percent をそのまま使い、0〜100 の検証がない。percent=150 では amount*(100-150)/100 が負になり、割引ではなく負の請求額を返す。",
+        "en": "ApplyDiscount uses percent without validating it. At percent=150 the formula amount*(100-150)/100 turns negative, producing a negative charge instead of a discount."
+      },
+      "categories": [
+        "business-logic"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "billing",
+          "side": "new",
+          "start": 16,
+          "end": 16
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }

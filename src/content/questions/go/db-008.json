@@ -96,7 +96,30 @@
         "ja": "database/sql の Rows は明示的に Close するか、全行を読み切るまで接続を占有します。Scan エラーで途中 return すると閉じられず、繰り返すうちに接続プールが枯渇してタイムアウトします。",
         "en": "database/sql Rows holds a connection until Close or full exhaustion. Returning early on a Scan error leaves it open, and repeated calls exhaust the pool until requests time out."
       },
-      "correctedCode": "rows, err := db.QueryContext(ctx, \"SELECT name FROM users\")\nif err != nil {\n\treturn nil, err\n}\ndefer rows.Close()"
+      "correctedCode": "rows, err := db.QueryContext(ctx, \"SELECT name FROM users\")\nif err != nil {\n\treturn nil, err\n}\ndefer rows.Close()",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: database/sql.Rows",
+            "en": "Go: database/sql.Rows"
+          },
+          "url": "https://pkg.go.dev/database/sql#Rows"
+        },
+        {
+          "title": {
+            "ja": "Go公式: database/sql",
+            "en": "Go: database/sql package"
+          },
+          "url": "https://pkg.go.dev/database/sql"
+        },
+        {
+          "title": {
+            "ja": "Go公式: データベースアクセス",
+            "en": "Go: Accessing databases"
+          },
+          "url": "https://go.dev/doc/database/"
+        }
+      ]
     }
   ],
   "source": {

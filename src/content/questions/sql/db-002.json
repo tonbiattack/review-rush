@@ -98,7 +98,30 @@
       "title": {
         "ja": "旧コード稼働中に列を削除",
         "en": "Dropping a column in use"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Martin Fowler: ParallelChange",
+            "en": "Martin Fowler: ParallelChange"
+          },
+          "url": "https://martinfowler.com/bliki/ParallelChange.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: ALTER TABLE",
+            "en": "PostgreSQL: ALTER TABLE"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-altertable.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL ドキュメント",
+            "en": "PostgreSQL Documentation"
+          },
+          "url": "https://www.postgresql.org/docs/current/"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -168,7 +191,23 @@
       "title": {
         "ja": "低カーディナリティのインデックス",
         "en": "Low-cardinality index"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: 部分インデックス",
+            "en": "PostgreSQL: Partial Indexes"
+          },
+          "url": "https://www.postgresql.org/docs/current/indexes-partial.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL ドキュメント",
+            "en": "PostgreSQL Documentation"
+          },
+          "url": "https://www.postgresql.org/docs/current/"
+        }
+      ]
     }
   ],
   "source": {

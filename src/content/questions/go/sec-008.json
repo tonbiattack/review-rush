@@ -96,7 +96,30 @@
         "ja": "ユーザー入力の URL をそのまま取得すると、クラウドのメタデータエンドポイント（169.254.169.254）や社内サービスにも到達できます。また http.Get はタイムアウトを指定せず、リダイレクトも無制限です。スキームとホストの許可リスト、プライベート IP の拒否、タイムアウト付きクライアントが必要です。",
         "en": "Fetching a user-supplied URL reaches cloud metadata endpoints (169.254.169.254) and internal services. http.Get also sets no timeout and follows redirects without limit. Use a scheme/host allowlist, reject private IPs, and a client with a timeout."
       },
-      "correctedCode": "func Fetch(ctx context.Context, rawURL string) ([]byte, error) {\n\tu, err := url.Parse(rawURL)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif u.Scheme != \"https\" || !allowedHosts[u.Host] {\n\t\treturn nil, fmt.Errorf(\"url not allowed\")\n\t}\n\tclient := &http.Client{Timeout: 5 * time.Second}\n\treq, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)\n\t...\n}"
+      "correctedCode": "func Fetch(ctx context.Context, rawURL string) ([]byte, error) {\n\tu, err := url.Parse(rawURL)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif u.Scheme != \"https\" || !allowedHosts[u.Host] {\n\t\treturn nil, fmt.Errorf(\"url not allowed\")\n\t}\n\tclient := &http.Client{Timeout: 5 * time.Second}\n\treq, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)\n\t...\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: SSRF対策チートシート",
+            "en": "OWASP: Server Side Request Forgery Prevention Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP: 未検証リダイレクトの防止",
+            "en": "OWASP: Unvalidated Redirects and Forwards"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

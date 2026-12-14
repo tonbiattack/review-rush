@@ -96,7 +96,23 @@
         "ja": "time.After は呼び出しごとにタイマーを作り、発火するまで GC に回収されません。高頻度のループではタイマーとチャネルが溜まり、GC 負荷が増えます。time.NewTicker を 1 つ作って再利用します。",
         "en": "time.After allocates a timer per call and it cannot be collected until it fires. In a fast loop timers and channels accumulate and GC load grows. Create one time.NewTicker and reuse it."
       },
-      "correctedCode": "ticker := time.NewTicker(time.Second)\ndefer ticker.Stop()\nfor {\n\tselect {\n\tcase <-ctx.Done():\n\t\treturn\n\tcase <-ticker.C:\n\t\tcheck()\n\t}\n}"
+      "correctedCode": "ticker := time.NewTicker(time.Second)\ndefer ticker.Stop()\nfor {\n\tselect {\n\tcase <-ctx.Done():\n\t\treturn\n\tcase <-ticker.C:\n\t\tcheck()\n\t}\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: time.After",
+            "en": "Go: time.After"
+          },
+          "url": "https://pkg.go.dev/time#After"
+        },
+        {
+          "title": {
+            "ja": "Go公式: プロファイリング",
+            "en": "Go: Profiling Go Programs"
+          },
+          "url": "https://go.dev/blog/pprof"
+        }
+      ]
     }
   ],
   "source": {

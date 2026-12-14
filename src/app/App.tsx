@@ -4,6 +4,7 @@ import { HistoryPage } from '../features/history/HistoryPage';
 import { QuestionListPage } from '../features/list/QuestionListPage';
 import { PracticePage } from '../features/practice/PracticePage';
 import { ResultsPage } from '../features/results/ResultsPage';
+import { ScoringPage } from '../features/scoring/ScoringPage';
 import { useI18n } from '../i18n/I18nProvider';
 import { loadSettings, saveSettings, type ThemePreference } from '../lib/storage';
 import { navigate, routeHref, useRoute, type Route } from './router';
@@ -26,6 +27,8 @@ function renderRoute(route: Route) {
       return <ExamPage />;
     case 'history':
       return <HistoryPage />;
+    case 'scoring':
+      return <ScoringPage />;
     case 'notFound':
       return <NotFoundPage />;
   }
@@ -74,6 +77,7 @@ export function App() {
     { name: 'list' as const, label: t('nav.list'), href: routeHref({ name: 'list' }) },
     { name: 'exam' as const, label: t('nav.exam'), href: routeHref({ name: 'exam' }) },
     { name: 'history' as const, label: t('nav.history'), href: routeHref({ name: 'history' }) },
+    { name: 'scoring' as const, label: t('nav.scoring'), href: routeHref({ name: 'scoring' }) },
   ];
 
   return (

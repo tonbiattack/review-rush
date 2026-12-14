@@ -98,7 +98,37 @@
         "ja": "2 つのプライマリが分断されると、両方に別の更新が入り、復旧時にどちらが正しいか決められません。Promise.all は片方の失敗を待つだけで、片系だけ成功した状態の補償もしません。単一の書き込み先を決めるか、バージョン・時刻・優先順位による決定的な解決規則と再送の仕組みが必要です。",
         "en": "When the two primaries split, each takes a different update and recovery has no rule for which wins. Promise.all waits on one failure but never compensates for a half-applied write. Pick a single writer, or add a deterministic resolution rule (version, timestamp, priority) plus a replay mechanism."
       },
-      "correctedCode": "export async function saveUser(user: User, primary: Db, replica: Db): Promise<void> {\n  await primary.write(user);\n  void replica.replicate(user).catch((error) => {\n    logger.warn(\"replica lag\", { error });\n  });\n}"
+      "correctedCode": "export async function saveUser(user: User, primary: Db, replica: Db): Promise<void> {\n  await primary.write(user);\n  void replica.replicate(user).catch((error) => {\n    logger.warn(\"replica lag\", { error });\n  });\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Amazon: Dynamo ペーパー",
+            "en": "Amazon: Dynamo paper"
+          },
+          "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+        },
+        {
+          "title": {
+            "ja": "GitHub ネットワーク分断障害 (2018年10月21日) の分析",
+            "en": "GitHub October 21, 2018 incident analysis"
+          },
+          "url": "https://github.blog/2018-10-30-oct21-post-incident-analysis/"
+        },
+        {
+          "title": {
+            "ja": "MDN: イベントループ",
+            "en": "MDN: Event loop"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop"
+        },
+        {
+          "title": {
+            "ja": "MDN: Promise の使い方",
+            "en": "MDN: Using promises"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises"
+        }
+      ]
     }
   ],
   "source": {

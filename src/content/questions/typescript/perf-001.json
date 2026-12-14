@@ -98,7 +98,23 @@
       "title": {
         "ja": "ネストした線形探索",
         "en": "Nested linear scans"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "MDN: Map",
+            "en": "MDN: Map"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+        },
+        {
+          "title": {
+            "ja": "MDN: Web パフォーマンス",
+            "en": "MDN: Web performance"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Performance"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -168,7 +184,23 @@
       "title": {
         "ja": "filter を map の中で呼ぶ",
         "en": "filter called inside map"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "MDN: Array.prototype.filter",
+            "en": "MDN: Array.prototype.filter"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter"
+        },
+        {
+          "title": {
+            "ja": "MDN: Web パフォーマンス",
+            "en": "MDN: Web performance"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Performance"
+        }
+      ]
     }
   ],
   "source": {

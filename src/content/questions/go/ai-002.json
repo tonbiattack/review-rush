@@ -1,6 +1,6 @@
 {
   "id": "ai-002",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -98,7 +98,16 @@
       "title": {
         "ja": "エラーを成功として返す",
         "en": "Errors reported as success"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -168,7 +177,23 @@
       "title": {
         "ja": "部分書き込みを成功扱い",
         "en": "Partial writes treated as success"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: io.Copy",
+            "en": "Go: io.Copy"
+          },
+          "url": "https://pkg.go.dev/io#Copy"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     },
     {
       "id": "f03",
@@ -231,14 +256,30 @@
       ],
       "correctFixId": "f-f03-1",
       "explanation": {
-        "ja": "上限が無いと、認証済みの利用者でも数 GB のアップロードでサービスを圧迫できる。MaxBytesReader でボディ全体を制限する。",
-        "en": "Without a cap, even an authenticated user can stress the service with multi-GB uploads. Cap the entire body with MaxBytesReader."
+        "ja": "上限が無いと、認証済みの利用者でも数 GB のアップロードでサービスを圧迫できる。MaxBytesReader でボディ全体を制限する。 MaxBytesReader は ResponseWriter を受け取るため、この関数ではなく呼び出し元のハンドラで設定する。",
+        "en": "Without a cap, even an authenticated user can stress the service with multi-GB uploads. Cap the entire body with MaxBytesReader. MaxBytesReader takes a ResponseWriter, so it is set in the calling handler rather than inside this function."
       },
-      "correctedCode": "r.Body = http.MaxBytesReader(w, r.Body, 10<<20)",
+      "correctedCode": "// ハンドラ側で r.Body = http.MaxBytesReader(w, r.Body, 10<<20) を設定してから呼び出す\nfile, _, err := r.FormFile(\"file\")",
       "title": {
         "ja": "アップロードサイズが無制限",
         "en": "Unlimited upload size"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: http.MaxBytesReader",
+            "en": "Go: http.MaxBytesReader"
+          },
+          "url": "https://pkg.go.dev/net/http#MaxBytesReader"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

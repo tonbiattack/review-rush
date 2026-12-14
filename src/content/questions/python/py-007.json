@@ -96,7 +96,23 @@
         "ja": "デフォルト引数は関数定義時に一度だけ評価されます。引数を省略した呼び出しはすべて同じリストを共有し、2 回目以降の結果に以前の要素が残ります。テストの実行順で結果が変わる典型的なバグです。",
         "en": "Default arguments are evaluated once at definition time. Every call that omits the argument shares the same list, so later results contain earlier items: a classic order-dependent bug."
       },
-      "correctedCode": "def add_item(item: str, items: list[str] | None = None) -> list[str]:\n    values = list(items) if items is not None else []\n    values.append(item)\n    return values"
+      "correctedCode": "def add_item(item: str, items: list[str] | None = None) -> list[str]:\n    values = list(items) if items is not None else []\n    values.append(item)\n    return values",
+      "references": [
+        {
+          "title": {
+            "ja": "Python公式FAQ: デフォルト引数",
+            "en": "Python FAQ: Default argument values"
+          },
+          "url": "https://docs.python.org/3/faq/programming.html#why-are-default-values-shared-between-objects"
+        },
+        {
+          "title": {
+            "ja": "PEP 8 スタイルガイド",
+            "en": "PEP 8 Style Guide"
+          },
+          "url": "https://peps.python.org/pep-0008/"
+        }
+      ]
     }
   ],
   "source": {

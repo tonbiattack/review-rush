@@ -1,6 +1,6 @@
 {
   "id": "err-004",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -96,11 +96,53 @@
         "ja": "fmt.Errorf に %w を使わないと元のエラーは文字列に埋め込まれるだけで、ラップされません。呼び出し側の errors.Is(err, ErrNotFound) や errors.As は false になり、原因に応じた分岐ができません。",
         "en": "Without %w the original error is only embedded as text and is not wrapped. Callers see errors.Is(err, ErrNotFound) and errors.As return false, so they cannot branch on the cause."
       },
-      "correctedCode": "if err != nil {\n\treturn \"\", fmt.Errorf(\"load failed: %w\", err)\n}"
+      "correctedCode": "if err != nil {\n\treturn \"\", fmt.Errorf(\"load failed: %w\", err)\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        },
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "受け取った ctx を使わず、キャンセルを伝播できない",
+        "en": "The ctx parameter is accepted but never used, so cancellation cannot propagate"
+      },
+      "note": {
+        "ja": "Load は ctx を受け取るが内部で使っていない。呼び出し側はキャンセル可能に見えるが実際には伝播しない。",
+        "en": "Load accepts ctx but never uses it, so callers cannot propagate cancellation despite the signature."
+      },
+      "categories": [
+        "design"
+      ],
+      "severity": "low",
+      "anchors": [
+        {
+          "file": "store",
+          "side": "new",
+          "start": 11,
+          "end": 11
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }

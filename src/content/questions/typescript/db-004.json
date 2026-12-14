@@ -96,7 +96,30 @@
       "title": {
         "ja": "ユーザーごとに投稿クエリ",
         "en": "One post query per user"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: データベースアクセス",
+            "en": "Go: Accessing databases"
+          },
+          "url": "https://go.dev/doc/database/"
+        },
+        {
+          "title": {
+            "ja": "Prisma: リレーションの読み込み",
+            "en": "Prisma: Relation loading"
+          },
+          "url": "https://www.prisma.io/docs/orm/prisma-client/queries/relation-loading"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: トランザクションの分離レベル",
+            "en": "PostgreSQL: Transaction Isolation"
+          },
+          "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -166,7 +189,23 @@
       "title": {
         "ja": "全件取得で上限が無い",
         "en": "Unbounded fetch"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Prisma: ページネーション",
+            "en": "Prisma: Pagination"
+          },
+          "url": "https://www.prisma.io/docs/orm/prisma-client/queries/pagination"
+        },
+        {
+          "title": {
+            "ja": "MDN: Web パフォーマンス",
+            "en": "MDN: Web performance"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/Performance"
+        }
+      ]
     }
   ],
   "source": {

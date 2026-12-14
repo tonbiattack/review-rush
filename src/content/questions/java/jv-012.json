@@ -1,6 +1,6 @@
 {
   "id": "jv-012",
-  "version": 3,
+  "version": 4,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
@@ -37,7 +37,7 @@
           "file": "parse",
           "side": "new",
           "start": 5,
-          "end": 5
+          "end": 6
         }
       ],
       "title": {
@@ -96,7 +96,16 @@
         "ja": "null を返すと呼び出し側は intValue() で NullPointerException を起こすまで失敗に気づけません。スタックトレースを標準エラーへ出すだけでは監視にも乗りません。失敗を型で表す（例外を投げ直す、Optional を返す）べきです。",
         "en": "A null return hides the failure until the caller hits a NullPointerException on unboxing. Printing to stderr does not reach monitoring. Express failure in the type: rethrow or return Optional."
       },
-      "correctedCode": "public OptionalInt parse(String input) {\n    try {\n        return OptionalInt.of(Integer.parseInt(input));\n    } catch (NumberFormatException e) {\n        return OptionalInt.empty();\n    }\n}"
+      "correctedCode": "public OptionalInt parse(String input) {\n    try {\n        return OptionalInt.of(Integer.parseInt(input));\n    } catch (NumberFormatException e) {\n        return OptionalInt.empty();\n    }\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Oracle: Java 例外チュートリアル",
+            "en": "Oracle: Java Exceptions Tutorial"
+          },
+          "url": "https://docs.oracle.com/javase/tutorial/essential/exceptions/"
+        }
+      ]
     }
   ],
   "source": {

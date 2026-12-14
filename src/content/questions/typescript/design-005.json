@@ -96,7 +96,23 @@
         "ja": "load() を await せずに呼んでいるため、インスタンス生成直後は rows が空です。DB エラーも unhandled rejection になり、呼び出し側は失敗を検知できません。非同期初期化は static ファクトリ（Repository.create）に分けます。",
         "en": "load() is not awaited, so rows is empty right after construction. A database error becomes an unhandled rejection that callers cannot see. Move async initialization into a static factory such as Repository.create."
       },
-      "correctedCode": "export class Repository {\n  private constructor(private readonly rows: Row[]) {}\n\n  static async create(db: Pool): Promise<Repository> {\n    const rows = await db.query(\"SELECT * FROM rows\");\n    return new Repository(rows);\n  }\n}"
+      "correctedCode": "export class Repository {\n  private constructor(private readonly rows: Row[]) {}\n\n  static async create(db: Pool): Promise<Repository> {\n    const rows = await db.query(\"SELECT * FROM rows\");\n    return new Repository(rows);\n  }\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "MDN: async function",
+            "en": "MDN: async function"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function"
+        },
+        {
+          "title": {
+            "ja": "TypeScript Handbook",
+            "en": "TypeScript Handbook"
+          },
+          "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+        }
+      ]
     }
   ],
   "source": {

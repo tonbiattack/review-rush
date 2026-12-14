@@ -97,7 +97,23 @@
       "title": {
         "ja": "設定がテスト・ローテーションを妨げる",
         "en": "Config blocks tests and rotation"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Martin Fowler: Dependency Injection",
+            "en": "Martin Fowler: Dependency Injection"
+          },
+          "url": "https://martinfowler.com/articles/injection.html"
+        },
+        {
+          "title": {
+            "ja": "TypeScript Handbook",
+            "en": "TypeScript Handbook"
+          },
+          "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -167,7 +183,23 @@
       "title": {
         "ja": "タイムアウトが無い",
         "en": "No timeout"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "MDN: AbortSignal.timeout",
+            "en": "MDN: AbortSignal.timeout"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static"
+        },
+        {
+          "title": {
+            "ja": "MDN: エラーハンドリング",
+            "en": "MDN: Error handling"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling"
+        }
+      ]
     }
   ],
   "source": {

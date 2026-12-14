@@ -96,7 +96,30 @@
         "ja": "チャネルを閉じた後に送信すると panic: send on closed channel になります。close は送信側の完了を伝える操作なので、全値を送り終えた後に 1 回だけ行います。",
         "en": "Sending after close panics with \"send on closed channel\". close signals that the sender finished, so it happens once, after all values are sent."
       },
-      "correctedCode": "func Broadcast(ch chan<- int, values []int) {\n\tdefer close(ch)\n\tfor _, value := range values {\n\t\tch <- value\n\t}\n}"
+      "correctedCode": "func Broadcast(ch chan<- int, values []int) {\n\tdefer close(ch)\n\tfor _, value := range values {\n\t\tch <- value\n\t}\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go言語仕様: close",
+            "en": "Go Spec: Close"
+          },
+          "url": "https://go.dev/ref/spec#Close"
+        },
+        {
+          "title": {
+            "ja": "Go公式: データレース検出器",
+            "en": "Go: Data Race Detector"
+          },
+          "url": "https://go.dev/blog/race-detector"
+        },
+        {
+          "title": {
+            "ja": "Go公式: syncパッケージ",
+            "en": "Go: sync package"
+          },
+          "url": "https://pkg.go.dev/sync"
+        }
+      ]
     }
   ],
   "source": {

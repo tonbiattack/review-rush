@@ -96,7 +96,30 @@
         "ja": "LEFT JOIN で注文が無いユーザーは o.* が NULL になります。その後に WHERE o.status = 'paid' を評価すると NULL = 'paid' は UNKNOWN となり、注文の無いユーザーも支払い済みでないユーザーも除外されます。右表の条件は ON 句に書きます。",
         "en": "For users without orders, o.* is NULL. WHERE o.status = 'paid' then evaluates NULL = 'paid' to UNKNOWN, dropping users with no orders and users without paid orders alike. Put right-table conditions in the ON clause."
       },
-      "correctedCode": "SELECT u.id, u.name, o.total\nFROM users u\nLEFT JOIN orders o\n  ON o.user_id = u.id\n AND o.status = 'paid';"
+      "correctedCode": "SELECT u.id, u.name, o.total\nFROM users u\nLEFT JOIN orders o\n  ON o.user_id = u.id\n AND o.status = 'paid';",
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: NOT IN",
+            "en": "PostgreSQL: NOT IN"
+          },
+          "url": "https://www.postgresql.org/docs/current/functions-comparisons.html#FUNCTIONS-COMPARISONS-NOTIN"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: FROM 句と JOIN",
+            "en": "PostgreSQL: Joined Tables"
+          },
+          "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL ドキュメント",
+            "en": "PostgreSQL Documentation"
+          },
+          "url": "https://www.postgresql.org/docs/current/"
+        }
+      ]
     }
   ],
   "source": {

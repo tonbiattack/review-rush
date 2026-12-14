@@ -96,7 +96,30 @@
         "ja": "値レシーバのメソッドは呼び出し時に構造体全体（sync.Mutex を含む）をコピーします。ロックしているのはコピーなので、c.n++ はコピーだけを変更し、元のカウンタは増えません。コピーされた Mutex は同じロックを保護しないため排他制御も壊れます。ポインタレシーバにします。",
         "en": "A value receiver copies the whole struct, including sync.Mutex, on every call. Locking the copy protects nothing shared, and c.n++ only mutates the copy, so increments vanish. The copied mutex also breaks mutual exclusion. Use pointer receivers."
       },
-      "correctedCode": "func (c *Counter) Inc() {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tc.n++\n}\n\nfunc (c *Counter) Value() int {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\treturn c.n\n}"
+      "correctedCode": "func (c *Counter) Inc() {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tc.n++\n}\n\nfunc (c *Counter) Value() int {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\treturn c.n\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: sync.Mutex",
+            "en": "Go: sync.Mutex"
+          },
+          "url": "https://pkg.go.dev/sync#Mutex"
+        },
+        {
+          "title": {
+            "ja": "Go公式: データレース検出器",
+            "en": "Go: Data Race Detector"
+          },
+          "url": "https://go.dev/blog/race-detector"
+        },
+        {
+          "title": {
+            "ja": "Go公式: syncパッケージ",
+            "en": "Go: sync package"
+          },
+          "url": "https://pkg.go.dev/sync"
+        }
+      ]
     }
   ],
   "source": {

@@ -102,7 +102,16 @@
         "ja": "Commit が成功した直後に必ず Refund しているため、正常に成立した注文まで返金され、注文と決済の台帳が常に食い違う。返金は「注文を永続化できなかった」分岐にだけ置く。",
         "en": "Refund runs right after a successful commit, so every placed order is refunded and the order and payment ledgers always disagree. Keep refunds on the failure paths where the order could not be persisted."
       },
-      "correctedCode": "\tif err := tx.Commit(); err != nil {\n\t\t_ = s.gateway.Refund(ctx, charge.ID)\n\t\treturn fmt.Errorf(\"commit: %w\", err)\n\t}\n\n\t// 成功した注文は返金しない。\n\treturn nil"
+      "correctedCode": "\tif err := tx.Commit(); err != nil {\n\t\t_ = s.gateway.Refund(ctx, charge.ID)\n\t\treturn fmt.Errorf(\"commit: %w\", err)\n\t}\n\n\t// 成功した注文は返金しない。\n\treturn nil",
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -172,7 +181,23 @@
         "ja": "INSERT が失敗しても err を捨てて Commit するため、課金だけが残り注文行が存在しない状態が作れる。エラーは即座に返し、BeginTx 直後の defer でロールバックさせる。",
         "en": "The error is discarded and the transaction still commits, which leaves a charge without an order row. Return the error immediately and let a deferred Rollback undo the transaction."
       },
-      "correctedCode": "\tif _, err := tx.ExecContext(ctx,\n\t\t\"INSERT INTO orders (id, customer_id, total, charge_id) VALUES (?, ?, ?, NULL)\",\n\t\torder.ID, order.CustomerID, order.Total); err != nil {\n\t\treturn fmt.Errorf(\"insert order: %w\", err)\n\t}"
+      "correctedCode": "\tif _, err := tx.ExecContext(ctx,\n\t\t\"INSERT INTO orders (id, customer_id, total, charge_id) VALUES (?, ?, ?, NULL)\",\n\t\torder.ID, order.CustomerID, order.Total); err != nil {\n\t\treturn fmt.Errorf(\"insert order: %w\", err)\n\t}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     },
     {
       "id": "f03",
@@ -242,7 +267,23 @@
         "ja": "課金はトランザクションの外で先に確定する。その後に INSERT や Commit が失敗しても返金しないため、ユーザーは請求だけ受ける。課金を確定させた以上、失敗経路すべてで Refund する補償が必要。",
         "en": "The charge is captured outside the transaction. If the insert or commit then fails, nothing refunds it, so the customer is billed for an order that does not exist. Once the charge is captured, every failure path needs a refund."
       },
-      "correctedCode": "\tif err := tx.Commit(); err != nil {\n\t\t_ = s.gateway.Refund(ctx, charge.ID)\n\t\treturn fmt.Errorf(\"commit: %w\", err)\n\t}\n\t// INSERT / UPDATE の失敗分岐でも同じように Refund する。"
+      "correctedCode": "\tif err := tx.Commit(); err != nil {\n\t\t_ = s.gateway.Refund(ctx, charge.ID)\n\t\treturn fmt.Errorf(\"commit: %w\", err)\n\t}\n\t// INSERT / UPDATE の失敗分岐でも同じように Refund する。",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: database/sql",
+            "en": "Go: database/sql package"
+          },
+          "url": "https://pkg.go.dev/database/sql"
+        },
+        {
+          "title": {
+            "ja": "Go公式: データベースアクセス",
+            "en": "Go: Accessing databases"
+          },
+          "url": "https://go.dev/doc/database/"
+        }
+      ]
     },
     {
       "id": "f04",
@@ -312,7 +353,23 @@
         "ja": "BeginTx の後に return する分岐が複数あるが、Rollback が 1 つもない。エラーで抜けるたびにトランザクションと接続が解放されず、コネクションプールを枯渇させる。defer で 1 度だけ登録するのが定石。",
         "en": "Several branches return after BeginTx but none roll back. Each error leaks a transaction and its connection until the pool is exhausted. Register one deferred Rollback instead."
       },
-      "correctedCode": "\ttx, err := s.db.BeginTx(ctx, nil)\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer func() { _ = tx.Rollback() }() // Commit 後は ErrTxDone で無害"
+      "correctedCode": "\ttx, err := s.db.BeginTx(ctx, nil)\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer func() { _ = tx.Rollback() }() // Commit 後は ErrTxDone で無害",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     }
   ],
   "source": {

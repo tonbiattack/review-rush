@@ -1,6 +1,6 @@
 {
   "id": "conc-002",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
@@ -97,7 +97,44 @@
       "title": {
         "ja": "読み取りごとに goroutine が増える",
         "en": "A goroutine per read"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: Pipelines and cancellation",
+            "en": "Go: Pipelines and cancellation"
+          },
+          "url": "https://go.dev/blog/pipelines"
+        },
+        {
+          "title": {
+            "ja": "Go公式: context パッケージ",
+            "en": "Go: context package"
+          },
+          "url": "https://pkg.go.dev/context"
+        },
+        {
+          "title": {
+            "ja": "Go公式: time.AfterFunc",
+            "en": "Go: time.AfterFunc"
+          },
+          "url": "https://pkg.go.dev/time#AfterFunc"
+        },
+        {
+          "title": {
+            "ja": "Go公式: データレース検出器",
+            "en": "Go: Data Race Detector"
+          },
+          "url": "https://go.dev/blog/race-detector"
+        },
+        {
+          "title": {
+            "ja": "Go公式: syncパッケージ",
+            "en": "Go: sync package"
+          },
+          "url": "https://pkg.go.dev/sync"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -167,11 +204,77 @@
       "title": {
         "ja": "TTL が延び続ける",
         "en": "The TTL keeps sliding"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: time.AfterFunc",
+            "en": "Go: time.AfterFunc"
+          },
+          "url": "https://pkg.go.dev/time#AfterFunc"
+        },
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "遅延削除が、後から書き直された新しい値を消す",
+        "en": "The delayed delete removes a value that was rewritten meanwhile"
+      },
+      "note": {
+        "ja": "delete はキー単位で無条件のため、Get の 1 分後に Set された新しい値も削除してしまう。",
+        "en": "The delete is unconditional per key, so it also removes a newer value written by Set after the Get."
+      },
+      "categories": [
+        "concurrency"
+      ],
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 26,
+          "end": 26
+        }
+      ],
+      "weight": 0.5
+    },
+    {
+      "id": "alt02",
+      "title": {
+        "ja": "data マップが未初期化で Set が panic する",
+        "en": "data is never initialized, so Set panics"
+      },
+      "note": {
+        "ja": "ファイル内に make もコンストラクタもなく、Set の代入で nil map への書き込みになり panic する。",
+        "en": "There is no make or constructor, so the assignment in Set writes to a nil map and panics."
+      },
+      "categories": [
+        "design"
+      ],
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 15,
+          "end": 15
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }
