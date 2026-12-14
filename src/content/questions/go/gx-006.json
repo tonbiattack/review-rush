@@ -1,0 +1,37 @@
+{
+  "id": "gx-006",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "normal",
+    "rwmutex",
+    "cache"
+  ],
+  "title": {
+    "ja": "RWMutex で守られたキャッシュ（正常例）",
+    "en": "A cache guarded by RWMutex (clean example)"
+  },
+  "context": {
+    "ja": "並行アクセスされるキーバリューキャッシュ。",
+    "en": "A key-value cache accessed concurrently."
+  },
+  "requirements": {
+    "ja": "読み取りは並行、書き込みは排他で競合しない。",
+    "en": "Reads run concurrently; writes are exclusive."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "cache",
+      "path": "internal/cache/cache.go",
+      "after": "type Cache struct {\n\tmu   sync.RWMutex\n\tdata map[string]string\n}\n\nfunc (c *Cache) Get(key string) (string, bool) {\n\tc.mu.RLock()\n\tdefer c.mu.RUnlock()\n\tvalue, ok := c.data[key]\n\treturn value, ok\n}\n\nfunc (c *Cache) Set(key, value string) {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tc.data[key] = value\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

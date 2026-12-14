@@ -1,0 +1,108 @@
+{
+  "id": "ts-012",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": [
+    "validation",
+    "number",
+    "query-param"
+  ],
+  "title": {
+    "ja": "Number にそのまま変換するクエリパラメータ",
+    "en": "A query parameter converted with Number"
+  },
+  "context": {
+    "ja": "一覧 API の limit を読む関数。",
+    "en": "A function reading limit for a list API."
+  },
+  "requirements": {
+    "ja": "未指定・不正値・負数を安全な既定値に丸める。",
+    "en": "Coerce missing, invalid and negative values to safe defaults."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "parse-limit",
+      "path": "src/api/parse-limit.ts",
+      "after": "export function parseLimit(request: Request): number {\n  return Number(request.url.searchParams.get(\"limit\"));\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "design",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "parse-limit",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "Number(null) は 0、Number(\"abc\") は NaN",
+        "en": "Number(null) is 0 and Number(\"abc\") is NaN"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "未指定・不正値の扱いが無く、0 や NaN がそのまま下流へ流れる",
+            "en": "Missing and invalid values are not handled, so 0 or NaN flows downstream"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "Number が文字列を厳密に変換する",
+            "en": "Number converts strings strictly"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "searchParams が空を返す",
+            "en": "searchParams returns empty"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "既定値・範囲・整数であることを検証してから使う",
+            "en": "Validate presence, integer-ness and a range before use"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "Number.isFinite で確認する",
+            "en": "Check with Number.isFinite"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "parseInt を使う",
+            "en": "Use parseInt"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "パラメータ未指定では get が null、Number(null) は 0 になります。不正文字列は NaN になり、そのままの値で LIMIT NaN を組み立てると DB エラーになります。上限・下限と既定値を明示する必要があります。",
+        "en": "A missing parameter yields null, and Number(null) is 0. An invalid string yields NaN, which breaks LIMIT NaN downstream. Define defaults and clamp the range explicitly."
+      },
+      "correctedCode": "export function parseLimit(request: Request): number {\n  const raw = request.url.searchParams.get(\"limit\");\n  if (raw === null) return 20;\n  const limit = Number.parseInt(raw, 10);\n  if (!Number.isInteger(limit) || limit < 1) return 20;\n  return Math.min(limit, 100);\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
