@@ -1,31 +1,31 @@
 {
   "id": "sec-005",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
-    "jwt",
-    "verification",
-    "auth"
+    "cors",
+    "credentials",
+    "browser-security"
   ],
   "title": {
-    "ja": "検証せずデコードした JWT",
-    "en": "Decoding a JWT without verifying it"
+    "ja": "任意のオリジンを反射する CORS 設定",
+    "en": "CORS that reflects any origin"
   },
   "context": {
-    "ja": "Authorization ヘッダのトークンから現在のユーザーを取り出す関数。",
-    "en": "A function that reads the current user from an Authorization token."
+    "ja": "Express アプリで認証付きのクロスオリジン API を提供している。",
+    "en": "An Express app serving an authenticated cross-origin API."
   },
   "requirements": {
-    "ja": "改ざん・期限切れ・別鍵で署名されたトークンを受け付けない。",
-    "en": "Reject tampered, expired and differently-signed tokens."
+    "ja": "許可したオリジンだけが認証付きでレスポンスを読める。",
+    "en": "Only allowed origins can read responses with credentials."
   },
   "files": [
     {
       "before": "",
-      "id": "auth",
-      "path": "src/auth/current-user.ts",
-      "after": "import jwt from \"jsonwebtoken\";\n\nexport function currentUser(token: string): User {\n  const payload = jwt.decode(token) as User | null;\n  if (!payload) {\n    throw new Error(\"invalid token\");\n  }\n  return payload;\n}",
+      "id": "cors",
+      "path": "src/http/cors.ts",
+      "after": "import type { NextFunction, Request, Response } from \"express\";\n\nexport function cors(req: Request, res: Response, next: NextFunction) {\n  const origin = req.headers.origin ?? \"*\";\n  res.setHeader(\"Access-Control-Allow-Origin\", origin);\n  res.setHeader(\"Access-Control-Allow-Credentials\", \"true\");\n  next();\n}",
       "language": "typescript"
     }
   ],
@@ -33,39 +33,39 @@
     {
       "id": "f01",
       "category": "security",
-      "severity": "critical",
+      "severity": "high",
       "anchors": [
         {
-          "file": "auth",
+          "file": "cors",
           "side": "new",
-          "start": 4,
-          "end": 4
+          "start": 5,
+          "end": 6
         }
       ],
       "title": {
-        "ja": "decode は署名を検証しない",
-        "en": "decode does not verify the signature"
+        "ja": "Origin を検証せず反射している",
+        "en": "The Origin header is reflected without validation"
       },
       "reasonOptions": [
         {
           "id": "r1",
           "text": {
-            "ja": "decode を使っており署名・期限を検証していない",
-            "en": "It uses decode and never verifies signature or expiry"
+            "ja": "Origin を検証せずそのまま反射し、Credentials も許可している",
+            "en": "It reflects any Origin unchecked while also allowing credentials"
           }
         },
         {
           "id": "r2",
           "text": {
-            "ja": "User 型へのキャストが危険",
-            "en": "Casting to User is unsafe"
+            "ja": "Access-Control-Allow-Origin に * を設定しているため、認証情報が漏れる",
+            "en": "It sets Access-Control-Allow-Origin to *, leaking credentials"
           }
         },
         {
           "id": "r3",
           "text": {
-            "ja": "jsonwebtoken の依存が古い",
-            "en": "The jsonwebtoken dependency is old"
+            "ja": "next() を呼んでいないためリクエストが進まない",
+            "en": "It never calls next(), so requests stall"
           }
         }
       ],
@@ -74,31 +74,31 @@
         {
           "id": "f1",
           "text": {
-            "ja": "jwt.verify(token, secret, { algorithms: [\"HS256\"] }) を使い、結果をスキーマ検証する",
-            "en": "Use jwt.verify(token, secret, { algorithms: [\"HS256\"] }) and validate the result with a schema"
+            "ja": "許可するオリジンの allowlist と照合し、一致したときだけヘッダを付ける",
+            "en": "Compare Origin against an explicit allowlist and set headers only on match"
           }
         },
         {
           "id": "f2",
           "text": {
-            "ja": "decode の前に文字列長をチェックする",
-            "en": "Check the string length before decoding"
+            "ja": "Access-Control-Allow-Origin を * に固定する",
+            "en": "Always set Access-Control-Allow-Origin to *"
           }
         },
         {
           "id": "f3",
           "text": {
-            "ja": "Bearer を削除する",
-            "en": "Strip the Bearer prefix"
+            "ja": "Access-Control-Allow-Credentials を削除するだけにする",
+            "en": "Only remove Access-Control-Allow-Credentials"
           }
         }
       ],
       "correctFixId": "f1",
       "explanation": {
-        "ja": "jwt.decode は Base64URL を復号するだけで、署名・有効期限・発行者を検証しません。任意の payload を書き換えたトークンで他人になりすませます。検証には verify と許可アルゴリズムの指定が必要です。",
-        "en": "jwt.decode merely base64url-decodes the token and does not check signature, expiry or issuer. Anyone can forge a payload and impersonate another user. Verification requires verify with an explicit algorithms allowlist."
+        "ja": "Access-Control-Allow-Origin にリクエストの Origin をそのまま返し、Allow-Credentials も true にすると、攻撃者のサイトから被害者の Cookie を付けたリクエストを送り、そのレスポンスを読めてしまいます。許可したオリジンだけを返す allowlist が必要です。",
+        "en": "Reflecting the request's Origin with Allow-Credentials true lets an attacker's site send requests with the victim's cookies and read the responses. Use an allowlist and only echo origins that match it."
       },
-      "correctedCode": "const payload = jwt.verify(token, secret, { algorithms: [\"HS256\"] });\nreturn userSchema.parse(payload);"
+      "correctedCode": "const allowed = new Set([\"https://app.example.com\"]);\nif (req.headers.origin && allowed.has(req.headers.origin)) {\n  res.setHeader(\"Access-Control-Allow-Origin\", req.headers.origin);\n}\nres.setHeader(\"Access-Control-Allow-Credentials\", \"true\");"
     }
   ],
   "source": {

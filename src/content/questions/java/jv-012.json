@@ -1,6 +1,6 @@
 {
   "id": "jv-012",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
@@ -8,8 +8,8 @@
     "null"
   ],
   "title": {
-    "ja": "例外を握りつぶして null を返す",
-    "en": "Swallowing the exception and returning null"
+    "ja": "数値変換の失敗を握りつぶして null を返す",
+    "en": "Swallowing a number parse failure and returning null"
   },
   "context": {
     "ja": "入力文字列を数値に変換する処理。",

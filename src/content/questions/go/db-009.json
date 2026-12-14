@@ -1,70 +1,72 @@
 {
   "id": "db-009",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "n+1",
-    "batch-query"
+    "rows",
+    "err-check",
+    "database",
+    "sql"
   ],
   "title": {
-    "ja": "ループ内のクエリ（N+1）",
-    "en": "A query inside a loop (N+1)"
+    "ja": "rows.Err を確認せず部分結果を返す",
+    "en": "Returning partial rows without checking rows.Err"
   },
   "context": {
-    "ja": "指定ユーザー群の注文をまとめて取得する関数。",
-    "en": "A function loading orders for a set of users."
+    "ja": "指定ユーザー群の注文を 1 回のクエリで取得する関数。",
+    "en": "A function loading orders for a set of users with one query."
   },
   "requirements": {
-    "ja": "ユーザー数に比例してクエリが増えない。",
-    "en": "Query count must not grow with the number of users."
+    "ja": "反復中にドライバのエラーが起きた場合は部分結果を返さずエラーにする。",
+    "en": "If the driver fails mid-iteration, return an error instead of partial results."
   },
   "files": [
     {
       "before": "",
       "id": "load-orders",
       "path": "internal/orders/load.go",
-      "after": "func LoadOrders(ctx context.Context, db *sql.DB, userIDs []int64) ([]Order, error) {\n\tvar orders []Order\n\tfor _, userID := range userIDs {\n\t\trows, err := db.QueryContext(ctx, \"SELECT id, user_id, total FROM orders WHERE user_id = $1\", userID)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tfor rows.Next() {\n\t\t\tvar order Order\n\t\t\tif err := rows.Scan(&order.ID, &order.UserID, &order.Total); err != nil {\n\t\t\t\treturn nil, err\n\t\t\t}\n\t\t\torders = append(orders, order)\n\t\t}\n\t}\n\treturn orders, nil\n}",
+      "after": "package orders\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"fmt\"\n\t\"strings\"\n)\n\nfunc LoadOrders(ctx context.Context, db *sql.DB, userIDs []int64) ([]Order, error) {\n\tif len(userIDs) == 0 {\n\t\treturn nil, nil\n\t}\n\tplaceholders := make([]string, len(userIDs))\n\targs := make([]any, len(userIDs))\n\tfor i, id := range userIDs {\n\t\tplaceholders[i] = fmt.Sprintf(\"$%d\", i+1)\n\t\targs[i] = id\n\t}\n\tquery := \"SELECT id, user_id, total FROM orders WHERE user_id IN (\" + strings.Join(placeholders, \",\") + \")\"\n\trows, err := db.QueryContext(ctx, query, args...)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tdefer rows.Close()\n\n\tvar orders []Order\n\tfor rows.Next() {\n\t\tvar order Order\n\t\tif err := rows.Scan(&order.ID, &order.UserID, &order.Total); err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\torders = append(orders, order)\n\t}\n\treturn orders, nil\n}",
       "language": "go"
     }
   ],
   "findings": [
     {
       "id": "f01",
-      "category": "performance",
+      "category": "error-handling",
       "severity": "medium",
       "anchors": [
         {
           "file": "load-orders",
           "side": "new",
-          "start": 3,
-          "end": 3
+          "start": 28,
+          "end": 35
         }
       ],
       "title": {
-        "ja": "N+1 クエリになっている",
-        "en": "This is an N+1 query"
+        "ja": "rows.Err を確認せず部分結果を返す",
+        "en": "Partial rows are returned without checking rows.Err"
       },
       "reasonOptions": [
         {
           "id": "r1",
           "text": {
-            "ja": "ユーザー数だけクエリを発行しており N+1 になっている",
-            "en": "It issues one query per user: N+1"
+            "ja": "rows.Next() が false になった理由を rows.Err() で確認していない",
+            "en": "It never calls rows.Err() to see why rows.Next() became false"
           }
         },
         {
           "id": "r2",
           "text": {
-            "ja": "rows を閉じていない",
-            "en": "rows is not closed"
+            "ja": "rows.Close を defer していない",
+            "en": "It does not defer rows.Close()"
           }
         },
         {
           "id": "r3",
           "text": {
-            "ja": "Scan が遅い",
-            "en": "Scan is slow"
+            "ja": "プレースホルダを組み立てると SQL インジェクションになる",
+            "en": "Building placeholders creates a SQL injection"
           }
         }
       ],
@@ -73,31 +75,31 @@
         {
           "id": "f1",
           "text": {
-            "ja": "WHERE user_id = ANY($1) で 1 回にまとめる",
-            "en": "Batch it with WHERE user_id = ANY($1)"
+            "ja": "ループ後に if err := rows.Err(); err != nil { return nil, err } を追加する",
+            "en": "After the loop add if err := rows.Err(); err != nil { return nil, err }"
           }
         },
         {
           "id": "f2",
           "text": {
-            "ja": "並列にクエリを投げる",
-            "en": "Run the queries in parallel"
+            "ja": "rows.Next の代わりに rows.Scan を直接呼ぶ",
+            "en": "Call rows.Scan directly instead of rows.Next"
           }
         },
         {
           "id": "f3",
           "text": {
-            "ja": "キャッシュする",
-            "en": "Cache the result"
+            "ja": "defer rows.Close を削除する",
+            "en": "Remove defer rows.Close()"
           }
         }
       ],
       "correctFixId": "f1",
       "explanation": {
-        "ja": "ユーザー 1000 人なら 1000 回クエリを発行します。ネットワーク往復とプランニングのコストが積み上がり、1 リクエストで数百 ms かかります。WHERE user_id = ANY($1) で 1 回にまとめるか、JOIN で取得します。",
-        "en": "A thousand users means a thousand queries, multiplying round trips and planning cost into hundreds of milliseconds per request. Batch with WHERE user_id = ANY($1), or JOIN."
+        "ja": "rows.Next() は反復の終了だけでなく、ドライバのエラー（接続断など）でも false を返します。ループ終了後に rows.Err() を確認しないと、読み取れた分だけを nil エラーで返してしまい、呼び出し側は全件取得できたと誤認します。",
+        "en": "rows.Next() returns false both at end of iteration and on driver errors such as a dropped connection. Without checking rows.Err() after the loop, the function returns a partial slice with a nil error, and callers mistake it for a complete result."
       },
-      "correctedCode": "rows, err := db.QueryContext(ctx,\n\t\"SELECT id, user_id, total FROM orders WHERE user_id = ANY($1)\",\n\tpq.Array(userIDs),\n)\nif err != nil {\n\treturn nil, err\n}\ndefer rows.Close()"
+      "correctedCode": "for rows.Next() {\n\t// ...scan and append...\n}\nif err := rows.Err(); err != nil {\n\treturn nil, err\n}\nreturn orders, nil"
     }
   ],
   "source": {

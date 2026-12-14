@@ -1,30 +1,32 @@
 {
   "id": "perf-008",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
-    "goroutine-leak",
-    "channel"
+    "mutex",
+    "copy",
+    "receiver",
+    "sync"
   ],
   "title": {
-    "ja": "読み手のいないゴルーチン",
-    "en": "A goroutine nobody reads from"
+    "ja": "値レシーバで Mutex ごとコピーされる",
+    "en": "Value receivers copy the Counter along with its mutex"
   },
   "context": {
-    "ja": "通知を非同期に送る関数。呼び出し側はチャネルを読み取らない。",
-    "en": "A function sending a notification asynchronously; callers never read the channel."
+    "ja": "goroutine から並行に更新するカウンタ。",
+    "en": "A counter updated concurrently from goroutines."
   },
   "requirements": {
-    "ja": "呼び出しが増えてもゴルーチンが溜まらない。",
-    "en": "Goroutines must not accumulate as calls grow."
+    "ja": "複数の goroutine から安全に加算でき、加算結果が失われない。",
+    "en": "Safely increment from multiple goroutines without losing updates."
   },
   "files": [
     {
       "before": "",
-      "id": "notify",
-      "path": "internal/notify/notify.go",
-      "after": "func Notify(ch chan string, msg string) {\n\tgo func() {\n\t\tch <- msg\n\t}()\n}",
+      "id": "counter",
+      "path": "internal/counter/counter.go",
+      "after": "package counter\n\nimport \"sync\"\n\ntype Counter struct {\n\tmu sync.Mutex\n\tn  int\n}\n\nfunc (c Counter) Inc() {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tc.n++\n}\n\nfunc (c Counter) Value() int {\n\treturn c.n\n}",
       "language": "go"
     }
   ],
@@ -32,39 +34,39 @@
     {
       "id": "f01",
       "category": "concurrency",
-      "severity": "medium",
+      "severity": "high",
       "anchors": [
         {
-          "file": "notify",
+          "file": "counter",
           "side": "new",
-          "start": 2,
-          "end": 2
+          "start": 10,
+          "end": 13
         }
       ],
       "title": {
-        "ja": "受信されないチャネルへの送信でゴルーチンが永久に残る",
-        "en": "Sending on an unread channel leaves the goroutine forever"
+        "ja": "値レシーバで Mutex ごとコピーされる",
+        "en": "Value receivers copy the mutex with the struct"
       },
       "reasonOptions": [
         {
           "id": "r1",
           "text": {
-            "ja": "読み手がいない場合に送信が永久ブロックしゴルーチンが漏れる",
-            "en": "Without a reader the send blocks forever and the goroutine leaks"
+            "ja": "メソッドが値レシーバなのでロック対象と n が呼び出しごとにコピーされ、加算が元に反映されない",
+            "en": "The method uses a value receiver, so the mutex and n are copied per call and increments are lost"
           }
         },
         {
           "id": "r2",
           "text": {
-            "ja": "バッファを増やせば解決する",
-            "en": "A bigger buffer would solve it"
+            "ja": "ロックの取得順序が他のメソッドと逆になっている",
+            "en": "The lock order is reversed compared with other methods"
           }
         },
         {
           "id": "r3",
           "text": {
-            "ja": "context が無い",
-            "en": "There is no context"
+            "ja": "sync.Mutex は defer でアンロックできない",
+            "en": "sync.Mutex cannot be unlocked with defer"
           }
         }
       ],
@@ -73,31 +75,31 @@
         {
           "id": "f1",
           "text": {
-            "ja": "context を受け取り select でキャンセル可能にする、または同期送信にする",
-            "en": "Accept a context and select on cancellation, or send synchronously"
+            "ja": "ポインタレシーバ func (c *Counter) に変更し、Counter のコピーを避ける",
+            "en": "Switch to pointer receivers func (c *Counter) and avoid copying Counter"
           }
         },
         {
           "id": "f2",
           "text": {
-            "ja": "バッファを 1 にする",
-            "en": "Buffer it by one"
+            "ja": "sync.Mutex を sync.RWMutex に変更する",
+            "en": "Replace sync.Mutex with sync.RWMutex"
           }
         },
         {
           "id": "f3",
           "text": {
-            "ja": "送信を別 goroutine にする",
-            "en": "Send from another goroutine"
+            "ja": "Lock と Unlock の間に runtime.Gosched() を入れる",
+            "en": "Call runtime.Gosched() between Lock and Unlock"
           }
         }
       ],
       "correctFixId": "f1",
       "explanation": {
-        "ja": "バッファ無しチャネルへ送るゴルーチンは、読み手が現れるまでブロックし続けます。読み手がいなければゴルーチンとスタックは GC されず、呼び出しのたびにリークします。go test のゴルーチンリーク検出でも検出されます。",
-        "en": "A goroutine sending on an unbuffered channel blocks until a reader appears. Without a reader the goroutine and its stack are never collected, leaking on every call. Goroutine-leak detectors in go test catch this."
+        "ja": "値レシーバのメソッドは呼び出し時に構造体全体（sync.Mutex を含む）をコピーします。ロックしているのはコピーなので、c.n++ はコピーだけを変更し、元のカウンタは増えません。コピーされた Mutex は同じロックを保護しないため排他制御も壊れます。ポインタレシーバにします。",
+        "en": "A value receiver copies the whole struct, including sync.Mutex, on every call. Locking the copy protects nothing shared, and c.n++ only mutates the copy, so increments vanish. The copied mutex also breaks mutual exclusion. Use pointer receivers."
       },
-      "correctedCode": "func Notify(ctx context.Context, ch chan<- string, msg string) error {\n\tselect {\n\tcase ch <- msg:\n\t\treturn nil\n\tcase <-ctx.Done():\n\t\treturn ctx.Err()\n\t}\n}"
+      "correctedCode": "func (c *Counter) Inc() {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tc.n++\n}\n\nfunc (c *Counter) Value() int {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\treturn c.n\n}"
     }
   ],
   "source": {

@@ -41,6 +41,14 @@ function formatAjvError(error: ErrorObject): string {
 const LEAKY_OPTION_TEXT =
   /正解|正しい答え|明確な答え|明らかに正しい|correct answer|the answer is|obviously correct|clearly correct/i;
 
+function normalizeText(text: string): string {
+  return text.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function normalizeCode(text: string): string {
+  return text.replace(/\r\n/g, '\n').trim();
+}
+
 /** 1 問の意味的な検証（スキーマでは表せない条件）。 */
 export function validateQuestionSemantics(question: Question): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
@@ -89,6 +97,8 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
       ['fixOptions', finding.fixOptions],
     ] as const) {
       const seen = new Set<string>();
+      const seenJa = new Map<string, string>();
+      const seenEn = new Map<string, string>();
       for (const option of options) {
         if (seen.has(option.id)) {
           issues.push(
@@ -100,6 +110,32 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
           issues.push(
             issue('error', 'empty-option-text', id, `${finding.id}: ${label}.${option.id} の文言が空`),
           );
+        }
+        const ja = normalizeText(option.text.ja);
+        const en = normalizeText(option.text.en);
+        if (seenJa.has(ja)) {
+          issues.push(
+            issue(
+              'error',
+              'duplicate-option-text',
+              id,
+              `${finding.id}: ${label}.${option.id} の ja が ${seenJa.get(ja)} と重複: "${option.text.ja}"`,
+            ),
+          );
+        } else {
+          seenJa.set(ja, option.id);
+        }
+        if (seenEn.has(en)) {
+          issues.push(
+            issue(
+              'error',
+              'duplicate-option-text',
+              id,
+              `${finding.id}: ${label}.${option.id} の en が ${seenEn.get(en)} と重複: "${option.text.en}"`,
+            ),
+          );
+        } else {
+          seenEn.set(en, option.id);
         }
         // 選択肢文言で正解を明示しない（「正解は〜」「correct answer」等）。
         if (LEAKY_OPTION_TEXT.test(option.text.ja) || LEAKY_OPTION_TEXT.test(option.text.en)) {
@@ -157,12 +193,16 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
   }
 
   // 翻訳の欠落検出（同一文言は翻訳漏れの疑い）
-  const suspicious =
-    question.title.ja === question.title.en &&
-    question.title.ja.length > 12 &&
-    /^[\x20-\x7E]+$/.test(question.title.ja);
-  if (suspicious) {
-    issues.push(issue('warning', 'untranslated-title', id, `title の en が ja と同一: ${question.title.ja}`));
+  for (const [label, text] of [
+    ['title', question.title],
+    ['context', question.context],
+    ['requirements', question.requirements],
+  ] as const) {
+    const suspicious =
+      text.ja === text.en && text.ja.length > 12 && /^[\x20-\x7E]+$/.test(text.ja);
+    if (suspicious) {
+      issues.push(issue('warning', `untranslated-${label}`, id, `${label} の en が ja と同一: ${text.ja}`));
+    }
   }
 
   if (question.findings.length > 0 && categories.size === 0) {
@@ -191,11 +231,55 @@ export function validateCollection(
     }
   }
   const ids = new Set<string>();
+  const titleJa = new Map<string, string>();
+  const titleEn = new Map<string, string>();
+  const contextJa = new Map<string, string>();
+  const codeOwners = new Map<string, string>();
   for (const question of questions) {
     if (ids.has(question.id)) {
       issues.push(issue('error', 'duplicate-question-id', question.id, `id が複数バージョン存在: ${question.id}`));
     }
     ids.add(question.id);
+
+    const ja = normalizeText(question.title.ja);
+    if (titleJa.has(ja)) {
+      issues.push(
+        issue('error', 'duplicate-title', question.id, `title.ja が ${titleJa.get(ja)} と重複: ${question.title.ja}`),
+      );
+    } else {
+      titleJa.set(ja, question.id);
+    }
+    const en = normalizeText(question.title.en);
+    if (titleEn.has(en)) {
+      issues.push(
+        issue('error', 'duplicate-title', question.id, `title.en が ${titleEn.get(en)} と重複: ${question.title.en}`),
+      );
+    } else {
+      titleEn.set(en, question.id);
+    }
+
+    const context = normalizeText(question.context.ja);
+    if (contextJa.has(context)) {
+      issues.push(
+        issue(
+          'warning',
+          'duplicate-context',
+          question.id,
+          `context.ja が ${contextJa.get(context)} と重複: ${question.context.ja}`,
+        ),
+      );
+    } else {
+      contextJa.set(context, question.id);
+    }
+
+    const code = question.files.map((file) => normalizeCode(file.after || file.before)).join('\n---\n');
+    if (codeOwners.has(code)) {
+      issues.push(
+        issue('warning', 'duplicate-code', question.id, `コードが ${codeOwners.get(code)} と完全に重複`),
+      );
+    } else {
+      codeOwners.set(code, question.id);
+    }
   }
 
   if (questions.length === 0) {
