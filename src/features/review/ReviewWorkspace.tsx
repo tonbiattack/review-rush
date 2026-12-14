@@ -39,13 +39,21 @@ interface ReviewWorkspaceProps {
   onFindingsChange: (findings: AnswerFinding[]) => void;
   /** 練習（カジュアル）と模擬試験（実務試験）で回答方式を分ける。 */
   mode: ExamMode;
+  /** 模擬試験の選択肢順を試験ごとに固定する seed。練習では使わない。 */
+  optionSeed?: string;
 }
 
 /**
  * 問題文・差分・指摘一覧をまとめた作業領域。採点や提出は呼び出し側が持つ。
  * 選択・編集中の指摘はここで管理する。
  */
-export function ReviewWorkspace({ question, findings, onFindingsChange, mode }: ReviewWorkspaceProps) {
+export function ReviewWorkspace({
+  question,
+  findings,
+  onFindingsChange,
+  mode,
+  optionSeed,
+}: ReviewWorkspaceProps) {
   const { t, lang } = useI18n();
   const [target, setTarget] = useState<ReviewTarget | null>(null);
   const [editorTarget, setEditorTarget] = useState<ReviewTarget | null>(null);
@@ -264,6 +272,7 @@ export function ReviewWorkspace({ question, findings, onFindingsChange, mode }: 
             onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
             idPrefix="draft"
             mode={mode}
+            optionSeed={optionSeed}
           />
           <div className="editor-panel__actions">
             <button type="button" className="button" onClick={() => setEditorTarget(null)}>
@@ -317,6 +326,7 @@ export function ReviewWorkspace({ question, findings, onFindingsChange, mode }: 
                   onChange={(patch) => updateFinding(finding.id, patch)}
                   idPrefix={`finding-${finding.id}`}
                   mode={mode}
+                  optionSeed={optionSeed}
                 />
               </li>
             ))}

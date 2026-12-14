@@ -50,6 +50,23 @@ describe('collectOptions', () => {
     const options = collectOptions(question, 'fix', 'ja');
     expect(options.map((option) => option.id)).toEqual(['x2', 'x1', 'x3']);
   });
+
+  it('seed を渡すと試験ごとに並びを変えつつ、同じ seed では同じ並びになる', () => {
+    const base = collectOptions(question, 'reason', 'ja');
+    const first = collectOptions(question, 'reason', 'ja', 'exam-1');
+    const firstAgain = collectOptions(question, 'reason', 'ja', 'exam-1');
+    expect(first.map((option) => option.id)).toEqual(firstAgain.map((option) => option.id));
+    expect(first.map((option) => option.id).sort()).toEqual(base.map((option) => option.id).sort());
+    // seed が違えば並びが変わる可能性を、複数の seed で確認する（すべて一致する確率は無視できる）。
+    const orders = new Set(
+      ['exam-1', 'exam-2', 'exam-3', 'exam-4', 'exam-5', 'exam-6'].map((seed) =>
+        collectOptions(question, 'reason', 'ja', seed)
+          .map((option) => option.id)
+          .join(','),
+      ),
+    );
+    expect(orders.size).toBeGreaterThan(1);
+  });
 });
 
 describe('模擬試験の分類・重大度の選択肢', () => {
@@ -95,6 +112,17 @@ describe('模擬試験の分類・重大度の選択肢', () => {
     expect(options.map((option) => option.id).sort()).toEqual(['critical', 'high', 'low', 'medium']);
     const texts = options.map((option) => option.text);
     expect(texts).toEqual([...texts].sort((a, b) => a.localeCompare(b, 'ja')));
+  });
+
+  it('seed を渡すと文言順ではなく試験ごとの安定した順になる', () => {
+    const first = categoryChoices('ja', (category) => labels[category], 'exam-1');
+    const again = categoryChoices('ja', (category) => labels[category], 'exam-1');
+    expect(first.map((option) => option.id)).toEqual(again.map((option) => option.id));
+    expect(first.map((option) => option.id).sort()).toEqual(
+      categoryChoices('ja', (category) => labels[category]).map((option) => option.id).sort(),
+    );
+    const severity = severityChoices('ja', (severity) => labels[severity], 'exam-1');
+    expect(severity.map((option) => option.id).sort()).toEqual(['critical', 'high', 'low', 'medium']);
   });
 });
 

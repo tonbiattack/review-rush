@@ -299,6 +299,7 @@ export function ExamPage() {
             <input type="checkbox" checked={aiAllowed} onChange={(event) => setAiAllowed(event.target.checked)} />
             {t('exam.aiAllowed')}
           </label>
+          <p className="muted small">{t('exam.shuffleHint')}</p>
 
           {setupError ? (
             <p className="callout callout--warn" role="status">
@@ -381,6 +382,7 @@ export function ExamPage() {
               findings={answer?.findings ?? []}
               onFindingsChange={updateFindings}
               mode="exam"
+              optionSeed={session.id}
             />
           ) : (
             <p className="callout callout--warn">{t('common.notFound')}</p>
