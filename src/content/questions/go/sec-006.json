@@ -1,0 +1,107 @@
+{
+  "id": "sec-006",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "constant-time",
+    "token"
+  ],
+  "title": {
+    "ja": "非定数時間のトークン比較",
+    "en": "Non-constant-time token comparison"
+  },
+  "context": {
+    "ja": "API キーを照合する認証ヘルパー。",
+    "en": "An auth helper that checks an API key."
+  },
+  "requirements": {
+    "ja": "比較にかかる時間から一致文字数を推測されない。",
+    "en": "The time taken must not reveal how many characters match."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "auth",
+      "path": "internal/auth/token.go",
+      "after": "package auth\n\nfunc ValidToken(got, want string) bool {\n\treturn got == want\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "security",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "auth",
+          "side": "new",
+          "start": 4,
+          "end": 4
+        }
+      ],
+      "title": {
+        "ja": "== は最初の不一致で打ち切る",
+        "en": "== stops at the first mismatch"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "比較時間が一致文字数に依存している",
+            "en": "The comparison time depends on matching characters"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "got の長さを検証していない",
+            "en": "The length of got is not checked"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "エラー時に false を返している",
+            "en": "It returns false on error"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "crypto/subtle の ConstantTimeCompare を使う",
+            "en": "Use crypto/subtle ConstantTimeCompare"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "ハッシュ化して比較する",
+            "en": "Hash both values and compare"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "長さだけ比較する",
+            "en": "Compare only the lengths"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "文字列の == は先頭から比較し、異なる文字が見つかった時点で false を返します。応答時間を多数測定されると一致した文字数が推定でき、総当たりの手がかりになります。秘密の比較には定数時間比較を使います。",
+        "en": "String == compares from the start and returns false at the first differing character. Measuring many responses reveals how many characters matched, helping brute force. Secret comparison needs constant-time comparison."
+      },
+      "correctedCode": "func ValidToken(got, want string) bool {\n\treturn subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

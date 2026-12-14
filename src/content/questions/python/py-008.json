@@ -1,0 +1,37 @@
+{
+  "id": "py-008",
+  "version": 1,
+  "language": "python",
+  "difficulty": "intermediate",
+  "tags": [
+    "normal",
+    "contextmanager",
+    "transaction"
+  ],
+  "title": {
+    "ja": "コミット/ロールバックを保証する contextmanager",
+    "en": "A context manager that guarantees commit or rollback"
+  },
+  "context": {
+    "ja": "DB トランザクションを with で扱うユーティリティ。",
+    "en": "A utility for using DB transactions with with."
+  },
+  "requirements": {
+    "ja": "例外時は必ずロールバックし、成功時だけコミットする。",
+    "en": "Roll back on any exception and commit only on success."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "transaction",
+      "path": "app/db.py",
+      "after": "from contextlib import contextmanager\n\n\n@contextmanager\ndef transaction(conn):\n    try:\n        yield conn\n    except Exception:\n        conn.rollback()\n        raise\n    else:\n        conn.commit()",
+      "language": "python"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

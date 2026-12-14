@@ -1,0 +1,108 @@
+{
+  "id": "db-007",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "pagination",
+    "offset",
+    "prisma"
+  ],
+  "title": {
+    "ja": "深い OFFSET ページング",
+    "en": "Deep OFFSET pagination"
+  },
+  "context": {
+    "ja": "テナントの投稿一覧をページングする API。",
+    "en": "An API paginating a tenant's posts."
+  },
+  "requirements": {
+    "ja": "ページが深くなっても応答時間が一定に保たれる。",
+    "en": "Keep response time stable however deep the page is."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "posts",
+      "path": "src/posts/list.ts",
+      "after": "export async function listPosts(tenantId: string, page: number) {\n  return prisma.post.findMany({\n    where: { tenantId },\n    orderBy: { createdAt: \"desc\" },\n    skip: page * 50,\n    take: 50,\n  });\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "database",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "posts",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "title": {
+        "ja": "OFFSET は手前の行をすべて数える",
+        "en": "OFFSET counts every skipped row"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "OFFSET により深いページほど全走査になる",
+            "en": "OFFSET scans more rows the deeper the page"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "orderBy が無い",
+            "en": "There is no orderBy"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "take が小さすぎる",
+            "en": "take is too small"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "createdAt と id のカーソル（keyset ページング）に変える",
+            "en": "Switch to a createdAt+id cursor (keyset pagination)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "take を大きくする",
+            "en": "Increase take"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "page を 0 に固定する",
+            "en": "Pin page to 0"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "OFFSET は指定行数ぶんを読み飛ばすのではなく、データベースが手前の行を生成して捨てます。ページが深いほど走査行数が増え、レスポンスが比例して遅くなります。",
+        "en": "OFFSET does not skip rows without reading them: the database generates and discards all preceding rows. Deeper pages scan more rows and responses slow down proportionally."
+      },
+      "correctedCode": "return prisma.post.findMany({\n  where: {\n    tenantId,\n    ...(cursor ? { createdAt: { lt: cursor.createdAt } } : {}),\n  },\n  orderBy: [{ createdAt: \"desc\" }, { id: \"desc\" }],\n  take: 50,\n});"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

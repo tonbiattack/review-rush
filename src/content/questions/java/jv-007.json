@@ -1,0 +1,107 @@
+{
+  "id": "jv-007",
+  "version": 1,
+  "language": "java",
+  "difficulty": "beginner",
+  "tags": [
+    "string-equality",
+    "equals"
+  ],
+  "title": {
+    "ja": "文字列を == で比較している",
+    "en": "Comparing strings with =="
+  },
+  "context": {
+    "ja": "ステータス文字列で有効かどうかを判定する処理。",
+    "en": "A check that decides validity from a status string."
+  },
+  "requirements": {
+    "ja": "同一内容の文字列なら参照が異なっても有効と判定する。",
+    "en": "Treat equal strings as valid even when they are different objects."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "status",
+      "path": "src/main/java/app/StatusCheck.java",
+      "after": "public static boolean isActive(String status) {\n    if (status == \"ACTIVE\") {\n        return true;\n    }\n    return false;\n}",
+      "language": "java"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "status",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "== は参照を比較する",
+        "en": "== compares references"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "== が参照比較になっている",
+            "en": "== performs a reference comparison"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "status が null の可能性",
+            "en": "status may be null"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "リテラルが間違っている",
+            "en": "The literal is wrong"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "\"ACTIVE\".equals(status) のように equals を使う",
+            "en": "Use equals, e.g. \"ACTIVE\".equals(status)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "compareTo を使う",
+            "en": "Use compareTo"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "switch 文にする",
+            "en": "Use a switch statement"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "Java の == は文字列の内容ではなく参照を比較します。DB や JSON から来た文字列は intern されていないため、内容が同じでも false になり、有効なユーザーが無効と判定されます。",
+        "en": "Java == compares references, not contents. Strings from a database or JSON are not interned, so equal contents can compare false and valid users are rejected."
+      },
+      "correctedCode": "public static boolean isActive(String status) {\n    return \"ACTIVE\".equals(status);\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

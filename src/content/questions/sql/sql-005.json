@@ -1,0 +1,108 @@
+{
+  "id": "sql-005",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "intermediate",
+  "tags": [
+    "offset",
+    "keyset",
+    "deep-pagination"
+  ],
+  "title": {
+    "ja": "OFFSET による深いページング",
+    "en": "Deep pagination with OFFSET"
+  },
+  "context": {
+    "ja": "記事一覧の 500 ページ目を取得するクエリ。",
+    "en": "A query fetching the 500th page of articles."
+  },
+  "requirements": {
+    "ja": "ページが深くなっても走査行数を一定に保つ。",
+    "en": "Keep the number of scanned rows constant however deep the page."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "articles",
+      "path": "queries/articles.sql",
+      "after": "SELECT id, title\nFROM articles\nWHERE tenant_id = 7\nORDER BY published_at DESC\nOFFSET 10000\nLIMIT 20;",
+      "language": "sql"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "performance",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "articles",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "title": {
+        "ja": "OFFSET 10000 は 1 万行を生成して捨てる",
+        "en": "OFFSET 10000 generates and discards ten thousand rows"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "OFFSET が先行行をすべて生成して捨てている",
+            "en": "OFFSET generates and discards every preceding row"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "ORDER BY が無い",
+            "en": "There is no ORDER BY"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "WHERE が無い",
+            "en": "There is no WHERE"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "最終行の (published_at, id) を起点にするキーセットページングに変える",
+            "en": "Switch to keyset pagination anchored on the last (published_at, id)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "LIMIT を大きくする",
+            "en": "Increase LIMIT"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "OFFSET をページ番号で割る",
+            "en": "Divide OFFSET by the page number"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "OFFSET は先行行を読み飛ばすのではなく生成して破棄します。ページ番号が大きくなるほど走査とソートのコストが増え、最終ページほど遅くなります。",
+        "en": "OFFSET generates and discards the preceding rows rather than skipping them. Larger page numbers cost more scanning and sorting, so the last pages are the slowest."
+      },
+      "correctedCode": "SELECT id, title\nFROM articles\nWHERE tenant_id = 7\n  AND (published_at, id) < ('2026-01-01 00:00:00', 12345)\nORDER BY published_at DESC, id DESC\nLIMIT 20;"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
