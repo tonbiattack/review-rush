@@ -97,7 +97,30 @@
         "ja": "OFFSET は指定行数ぶんを読み飛ばすのではなく、データベースが手前の行を生成して捨てます。ページが深いほど走査行数が増え、レスポンスが比例して遅くなります。",
         "en": "OFFSET does not skip rows without reading them: the database generates and discards all preceding rows. Deeper pages scan more rows and responses slow down proportionally."
       },
-      "correctedCode": "return prisma.post.findMany({\n  where: {\n    tenantId,\n    ...(cursor ? { createdAt: { lt: cursor.createdAt } } : {}),\n  },\n  orderBy: [{ createdAt: \"desc\" }, { id: \"desc\" }],\n  take: 50,\n});"
+      "correctedCode": "return prisma.post.findMany({\n  where: {\n    tenantId,\n    ...(cursor ? { createdAt: { lt: cursor.createdAt } } : {}),\n  },\n  orderBy: [{ createdAt: \"desc\" }, { id: \"desc\" }],\n  take: 50,\n});",
+      "references": [
+        {
+          "title": {
+            "ja": "Use The Index, Luke!: No OFFSET",
+            "en": "Use The Index, Luke!: No OFFSET"
+          },
+          "url": "https://use-the-index-luke.com/no-offset"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: LIMIT and OFFSET",
+            "en": "PostgreSQL: LIMIT and OFFSET"
+          },
+          "url": "https://www.postgresql.org/docs/current/queries-limit.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: トランザクションの分離レベル",
+            "en": "PostgreSQL: Transaction Isolation"
+          },
+          "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+        }
+      ]
     }
   ],
   "source": {

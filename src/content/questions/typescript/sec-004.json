@@ -97,7 +97,23 @@
       "title": {
         "ja": "プロトタイプ汚染",
         "en": "Prototype pollution"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: プロトタイプ汚染の防止",
+            "en": "OWASP: Prototype Pollution Prevention Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -167,7 +183,16 @@
       "title": {
         "ja": "継承プロパティまでコピー",
         "en": "Inherited properties copied"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

@@ -96,7 +96,23 @@
         "ja": "nickname() が Optional.empty() を返すと NoSuchElementException になります。Optional の目的は空の可能性を型で表すことなので、get で取り出してしまうと意味が失われます。",
         "en": "When nickname() returns Optional.empty(), get() throws NoSuchElementException. Optional exists to express absence in the type, so calling get() discards that benefit."
       },
-      "correctedCode": "public String displayName(User user) {\n    return user.nickname().orElse(user.email());\n}"
+      "correctedCode": "public String displayName(User user) {\n    return user.nickname().orElse(user.email());\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Java: Optional",
+            "en": "Java: Optional"
+          },
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+        },
+        {
+          "title": {
+            "ja": "Oracle: Java 例外チュートリアル",
+            "en": "Oracle: Java Exceptions Tutorial"
+          },
+          "url": "https://docs.oracle.com/javase/tutorial/essential/exceptions/"
+        }
+      ]
     }
   ],
   "source": {

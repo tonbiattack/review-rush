@@ -96,7 +96,23 @@
         "ja": "文字列の == は先頭から比較し、異なる文字が見つかった時点で false を返します。応答時間を多数測定されると一致した文字数が推定でき、総当たりの手がかりになります。秘密の比較には定数時間比較を使います。",
         "en": "String == compares from the start and returns false at the first differing character. Measuring many responses reveals how many characters matched, helping brute force. Secret comparison needs constant-time comparison."
       },
-      "correctedCode": "func ValidToken(got, want string) bool {\n\treturn subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1\n}"
+      "correctedCode": "func ValidToken(got, want string) bool {\n\treturn subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: crypto/subtle の定数時間比較",
+            "en": "Go: crypto/subtle ConstantTimeCompare"
+          },
+          "url": "https://pkg.go.dev/crypto/subtle#ConstantTimeCompare"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

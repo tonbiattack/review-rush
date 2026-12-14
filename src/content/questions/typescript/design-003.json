@@ -97,7 +97,23 @@
         "ja": "readonly はフィールドの再代入を禁止するだけで、配列の push や要素の書き換えは許します。外部コードが cart.items.length = 0 や items[0] = ... で内部状態を壊せます。",
         "en": "readonly only forbids reassigning the field; push and element writes are still allowed. External code can corrupt state with cart.items.length = 0 or items[0] = ..."
       },
-      "correctedCode": "export class Cart {\n  private readonly entries: Item[] = [];\n\n  get items(): readonly Item[] {\n    return this.entries;\n  }\n\n  add(item: Item): void {\n    this.entries.push(item);\n  }\n}"
+      "correctedCode": "export class Cart {\n  private readonly entries: Item[] = [];\n\n  get items(): readonly Item[] {\n    return this.entries;\n  }\n\n  add(item: Item): void {\n    this.entries.push(item);\n  }\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "TypeScript: readonly プロパティ",
+            "en": "TypeScript: readonly properties"
+          },
+          "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html#readonly-properties"
+        },
+        {
+          "title": {
+            "ja": "TypeScript Handbook",
+            "en": "TypeScript Handbook"
+          },
+          "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+        }
+      ]
     }
   ],
   "source": {

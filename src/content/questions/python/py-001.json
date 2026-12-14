@@ -97,7 +97,23 @@
         "ja": "requests.get はブロックする同期 I/O で、async 関数のイベントループを占有します。1 リクエストが上流の遅延を待つ間、他のリクエストが処理されません。timeout も無いため、上流が応答しないとワーカーが枯渇します。",
         "en": "requests.get is blocking synchronous I/O and occupies the event loop. While one request waits for the upstream, the others cannot be processed. There is also no timeout, so an unresponsive upstream can exhaust the workers."
       },
-      "correctedCode": "@app.get(\"/rates\")\nasync def rates() -> dict:\n    async with httpx.AsyncClient(timeout=5.0) as client:\n        response = await client.get(\"https://api.example.com/rates\")\n    return response.json()"
+      "correctedCode": "@app.get(\"/rates\")\nasync def rates() -> dict:\n    async with httpx.AsyncClient(timeout=5.0) as client:\n        response = await client.get(\"https://api.example.com/rates\")\n    return response.json()",
+      "references": [
+        {
+          "title": {
+            "ja": "Python公式: asyncio",
+            "en": "Python: asyncio"
+          },
+          "url": "https://docs.python.org/3/library/asyncio.html"
+        },
+        {
+          "title": {
+            "ja": "httpx: Async クライアント",
+            "en": "httpx: Async Client"
+          },
+          "url": "https://www.python-httpx.org/async/"
+        }
+      ]
     }
   ],
   "source": {

@@ -96,7 +96,23 @@
         "ja": "Java の == は文字列の内容ではなく参照を比較します。DB や JSON から来た文字列は intern されていないため、内容が同じでも false になり、有効なユーザーが無効と判定されます。",
         "en": "Java == compares references, not contents. Strings from a database or JSON are not interned, so equal contents can compare false and valid users are rejected."
       },
-      "correctedCode": "public static boolean isActive(String status) {\n    return \"ACTIVE\".equals(status);\n}"
+      "correctedCode": "public static boolean isActive(String status) {\n    return \"ACTIVE\".equals(status);\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Java: String.equals",
+            "en": "Java: String.equals"
+          },
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#equals(java.lang.Object)"
+        },
+        {
+          "title": {
+            "ja": "OWASP: ビジネスロジックのセキュリティ",
+            "en": "OWASP: Business Logic Security Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
+        }
+      ]
     }
   ],
   "source": {

@@ -97,7 +97,23 @@
         "ja": "setInterval の戻り値を捨てているため、クリーンアップで clearInterval できません。アンマウント後もカウントが続き、StrictMode の二重マウントでは間隔が 2 つになり倍速で進みます。",
         "en": "The return value of setInterval is discarded, so cleanup cannot clear it. Counting continues after unmount, and StrictMode double-mounting runs two intervals at double speed."
       },
-      "correctedCode": "useEffect(() => {\n  const id = setInterval(() => {\n    setSeconds((value) => value + 1);\n  }, 1000);\n  return () => clearInterval(id);\n}, []);"
+      "correctedCode": "useEffect(() => {\n  const id = setInterval(() => {\n    setSeconds((value) => value + 1);\n  }, 1000);\n  return () => clearInterval(id);\n}, []);",
+      "references": [
+        {
+          "title": {
+            "ja": "React: useEffect のクリーンアップ",
+            "en": "React: Cleaning up an effect"
+          },
+          "url": "https://react.dev/reference/react/useEffect#cleanup-function"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

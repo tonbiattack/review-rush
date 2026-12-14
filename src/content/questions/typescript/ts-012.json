@@ -97,7 +97,23 @@
         "ja": "パラメータ未指定では get が null、Number(null) は 0 になります。不正文字列は NaN になり、そのままの値で LIMIT NaN を組み立てると DB エラーになります。上限・下限と既定値を明示する必要があります。",
         "en": "A missing parameter yields null, and Number(null) is 0. An invalid string yields NaN, which breaks LIMIT NaN downstream. Define defaults and clamp the range explicitly."
       },
-      "correctedCode": "export function parseLimit(request: Request): number {\n  const raw = request.url.searchParams.get(\"limit\");\n  if (raw === null) return 20;\n  const limit = Number.parseInt(raw, 10);\n  if (!Number.isInteger(limit) || limit < 1) return 20;\n  return Math.min(limit, 100);\n}"
+      "correctedCode": "export function parseLimit(request: Request): number {\n  const raw = request.url.searchParams.get(\"limit\");\n  if (raw === null) return 20;\n  const limit = Number.parseInt(raw, 10);\n  if (!Number.isInteger(limit) || limit < 1) return 20;\n  return Math.min(limit, 100);\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "MDN: Number",
+            "en": "MDN: Number"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number"
+        },
+        {
+          "title": {
+            "ja": "TypeScript Handbook",
+            "en": "TypeScript Handbook"
+          },
+          "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+        }
+      ]
     }
   ],
   "source": {

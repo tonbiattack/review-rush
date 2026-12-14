@@ -97,7 +97,16 @@
       "title": {
         "ja": "設定エラーを隠す",
         "en": "Hides config errors"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -167,7 +176,16 @@
       "title": {
         "ja": "実質何も守らないガード",
         "en": "A guard that protects nothing"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

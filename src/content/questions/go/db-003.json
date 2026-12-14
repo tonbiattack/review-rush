@@ -1,6 +1,6 @@
 {
   "id": "db-003",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -97,7 +97,37 @@
       "title": {
         "ja": "同時出金で残高がマイナス",
         "en": "Concurrent withdrawals overdraw"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: トランザクションの分離レベル",
+            "en": "PostgreSQL: Transaction Isolation"
+          },
+          "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+        },
+        {
+          "title": {
+            "ja": "Go公式: database/sql.Tx",
+            "en": "Go: database/sql.Tx"
+          },
+          "url": "https://pkg.go.dev/database/sql#Tx"
+        },
+        {
+          "title": {
+            "ja": "Go公式: database/sql",
+            "en": "Go: database/sql package"
+          },
+          "url": "https://pkg.go.dev/database/sql"
+        },
+        {
+          "title": {
+            "ja": "Go公式: データベースアクセス",
+            "en": "Go: Accessing databases"
+          },
+          "url": "https://go.dev/doc/database/"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -167,11 +197,91 @@
       "title": {
         "ja": "トランザクションが無い",
         "en": "No transaction"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: トランザクションの分離レベル",
+            "en": "PostgreSQL: Transaction Isolation"
+          },
+          "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+        },
+        {
+          "title": {
+            "ja": "Go公式: database/sql.Tx",
+            "en": "Go: database/sql.Tx"
+          },
+          "url": "https://pkg.go.dev/database/sql#Tx"
+        },
+        {
+          "title": {
+            "ja": "Go公式: database/sql",
+            "en": "Go: database/sql package"
+          },
+          "url": "https://pkg.go.dev/database/sql"
+        },
+        {
+          "title": {
+            "ja": "Go公式: データベースアクセス",
+            "en": "Go: Accessing databases"
+          },
+          "url": "https://go.dev/doc/database/"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "ErrInsufficient が sql.ErrNoRows の別名で、口座不在と残高不足を区別できない",
+        "en": "ErrInsufficient aliases sql.ErrNoRows, conflating a missing account with low balance"
+      },
+      "note": {
+        "ja": "ErrInsufficient == sql.ErrNoRows のため、口座が存在しない場合も残高不足として扱われ、404 と 409 を切り分けられない。",
+        "en": "ErrInsufficient == sql.ErrNoRows, so a missing account is reported as insufficient balance and 404 versus 409 cannot be distinguished."
+      },
+      "categories": [
+        "design"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "accounts",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "weight": 0.5
+    },
+    {
+      "id": "alt02",
+      "title": {
+        "ja": "amount が 0 以下でも受け付け、負額で残高が増える",
+        "en": "Non-positive amounts are accepted, so a negative amount credits the account"
+      },
+      "note": {
+        "ja": "balance < amount は負の amount では成立せず、UPDATE が残高を増やす。出金 API として符号の検証が必要。",
+        "en": "With a negative amount balance < amount never holds and the UPDATE credits the account. A withdrawal API should validate the sign."
+      },
+      "categories": [
+        "business-logic"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "accounts",
+          "side": "new",
+          "start": 12,
+          "end": 13
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }

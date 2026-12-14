@@ -97,7 +97,23 @@
         "ja": "空ファイルでは return None が handle.close() より先に実行されます。読み取り中の例外でも同様に閉じられません。with 文を使えばあらゆる経路で確実に閉じられます。",
         "en": "For an empty file, return None runs before handle.close(). An exception during reading has the same effect. A with statement closes the file on every path."
       },
-      "correctedCode": "def read_first_line(path: str) -> str | None:\n    with open(path, encoding=\"utf-8\") as handle:\n        line = handle.readline()\n    return line.strip() or None"
+      "correctedCode": "def read_first_line(path: str) -> str | None:\n    with open(path, encoding=\"utf-8\") as handle:\n        line = handle.readline()\n    return line.strip() or None",
+      "references": [
+        {
+          "title": {
+            "ja": "Python言語仕様: with 文",
+            "en": "Python: The with statement"
+          },
+          "url": "https://docs.python.org/3/reference/compound_stmts.html#the-with-statement"
+        },
+        {
+          "title": {
+            "ja": "Python公式: エラーと例外",
+            "en": "Python: Errors and Exceptions"
+          },
+          "url": "https://docs.python.org/3/tutorial/errors.html"
+        }
+      ]
     }
   ],
   "source": {

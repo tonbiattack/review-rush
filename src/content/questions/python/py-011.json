@@ -97,7 +97,30 @@
         "ja": "requests の既定はタイムアウト無しで、相手が接続を保持したまま応答しないと無限に待ちます。同期処理ではスレッドを、FastAPI の同期エンドポイントではワーカースレッドを占有し続け、やがて全体が応答しなくなります。",
         "en": "requests defaults to no timeout. If the peer holds the connection open, the call waits forever, occupying a thread (or a worker thread in a sync FastAPI endpoint) until the service stops responding."
       },
-      "correctedCode": "response = requests.get(url, timeout=(3.0, 5.0))"
+      "correctedCode": "response = requests.get(url, timeout=(3.0, 5.0))",
+      "references": [
+        {
+          "title": {
+            "ja": "Requests: Timeouts",
+            "en": "Requests: Timeouts"
+          },
+          "url": "https://requests.readthedocs.io/en/latest/user/quickstart/#timeouts"
+        },
+        {
+          "title": {
+            "ja": "httpx: Timeouts",
+            "en": "httpx: Timeouts"
+          },
+          "url": "https://www.python-httpx.org/advanced/timeouts/"
+        },
+        {
+          "title": {
+            "ja": "Python公式: エラーと例外",
+            "en": "Python: Errors and Exceptions"
+          },
+          "url": "https://docs.python.org/3/tutorial/errors.html"
+        }
+      ]
     }
   ],
   "source": {

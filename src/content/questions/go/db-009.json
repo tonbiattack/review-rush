@@ -1,6 +1,6 @@
 {
   "id": "db-009",
-  "version": 3,
+  "version": 4,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -98,11 +98,60 @@
         "ja": "rows.Next() は反復の終了だけでなく、ドライバのエラー（接続断など）でも false を返します。ループ終了後に rows.Err() を確認しないと、読み取れた分だけを nil エラーで返してしまい、呼び出し側は全件取得できたと誤認します。",
         "en": "rows.Next() returns false both at end of iteration and on driver errors such as a dropped connection. Without checking rows.Err() after the loop, the function returns a partial slice with a nil error, and callers mistake it for a complete result."
       },
-      "correctedCode": "for rows.Next() {\n\t// ...scan and append...\n}\nif err := rows.Err(); err != nil {\n\treturn nil, err\n}\nreturn orders, nil"
+      "correctedCode": "for rows.Next() {\n\t// ...scan and append...\n}\nif err := rows.Err(); err != nil {\n\treturn nil, err\n}\nreturn orders, nil",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: database/sql.Rows",
+            "en": "Go: database/sql.Rows"
+          },
+          "url": "https://pkg.go.dev/database/sql#Rows"
+        },
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "IN リストを分割せず、パラメータ上限を超えると失敗する",
+        "en": "The IN list is never chunked, so the parameter limit can be exceeded"
+      },
+      "note": {
+        "ja": "userIDs の件数に上限がなく、そのままプレースホルダを組み立てるため、ドライバのパラメータ上限を超えるとクエリが失敗する。",
+        "en": "userIDs is unbounded and placeholders are built directly, so queries fail once the driver parameter limit is exceeded."
+      },
+      "categories": [
+        "database"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "load-orders",
+          "side": "new",
+          "start": 20,
+          "end": 20
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }

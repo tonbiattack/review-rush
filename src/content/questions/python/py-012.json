@@ -97,7 +97,30 @@
         "ja": "datetime.now() は naive（タイムゾーン無し）、DB の値が aware だと TypeError: can't compare offset-naive and offset-aware datetimes になります。逆に両方 naive だとサーバーのローカル時刻で比較され、UTC 保存の値とずれます。",
         "en": "datetime.now() is naive while database values are aware, raising TypeError: can't compare offset-naive and offset-aware datetimes. If both are naive, the comparison uses server-local time and is wrong against UTC-stored values."
       },
-      "correctedCode": "from datetime import datetime, timezone\n\n\ndef is_expired(expires_at: datetime) -> bool:\n    if expires_at.tzinfo is None:\n        expires_at = expires_at.replace(tzinfo=timezone.utc)\n    return datetime.now(timezone.utc) > expires_at"
+      "correctedCode": "from datetime import datetime, timezone\n\n\ndef is_expired(expires_at: datetime) -> bool:\n    if expires_at.tzinfo is None:\n        expires_at = expires_at.replace(tzinfo=timezone.utc)\n    return datetime.now(timezone.utc) > expires_at",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: time パッケージ",
+            "en": "Go: time package"
+          },
+          "url": "https://pkg.go.dev/time"
+        },
+        {
+          "title": {
+            "ja": "Python公式: aware と naive",
+            "en": "Python: Aware and naive objects"
+          },
+          "url": "https://docs.python.org/3/library/datetime.html#aware-and-naive-objects"
+        },
+        {
+          "title": {
+            "ja": "Python公式: エラーと例外",
+            "en": "Python: Errors and Exceptions"
+          },
+          "url": "https://docs.python.org/3/tutorial/errors.html"
+        }
+      ]
     }
   ],
   "source": {

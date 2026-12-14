@@ -96,7 +96,30 @@
         "ja": "Go の文字列は不変で、+= のたびに新しい文字列を確保して全体をコピーします。行数 n に対して合計 O(n²) のコピーが発生し、大きな入力で急激に遅くなります。",
         "en": "Go strings are immutable; every += allocates a new string and copies the whole result. For n lines this copies O(n²) bytes in total and degrades sharply on large input."
       },
-      "correctedCode": "func JoinLines(lines []string) string {\n\tvar builder strings.Builder\n\tfor _, line := range lines {\n\t\tbuilder.WriteString(line)\n\t\tbuilder.WriteByte('\\n')\n\t}\n\treturn builder.String()\n}"
+      "correctedCode": "func JoinLines(lines []string) string {\n\tvar builder strings.Builder\n\tfor _, line := range lines {\n\t\tbuilder.WriteString(line)\n\t\tbuilder.WriteByte('\\n')\n\t}\n\treturn builder.String()\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: SliceTricks",
+            "en": "Go: SliceTricks"
+          },
+          "url": "https://go.dev/wiki/SliceTricks"
+        },
+        {
+          "title": {
+            "ja": "Go公式: strings.Builder",
+            "en": "Go: strings.Builder"
+          },
+          "url": "https://pkg.go.dev/strings#Builder"
+        },
+        {
+          "title": {
+            "ja": "Go公式: プロファイリング",
+            "en": "Go: Profiling Go Programs"
+          },
+          "url": "https://go.dev/blog/pprof"
+        }
+      ]
     }
   ],
   "source": {

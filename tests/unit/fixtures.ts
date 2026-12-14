@@ -17,6 +17,9 @@ export function makeFinding(overrides: Partial<CorrectFinding> = {}): CorrectFin
     ],
     correctFixId: 'x1',
     explanation: { ja: '説明', en: 'Explanation' },
+    references: [
+      { title: { ja: '出典', en: 'Reference' }, url: 'https://example.com/reference' },
+    ],
     correctedCode: 'fixed code',
     title: { ja: '見出し', en: 'Title' },
     ...overrides,

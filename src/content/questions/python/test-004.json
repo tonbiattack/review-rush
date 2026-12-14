@@ -97,7 +97,23 @@
         "ja": "start() したパッチは stop() するかコンテキストマネージャで管理しないと、テスト終了後も app.client.fetch を差し替えたままになります。後続のテストがモックのまま実行され、本物との差異を見逃します。",
         "en": "Without stop() or a context manager, a started patch keeps app.client.fetch replaced after the test. Later tests run against the mock and miss real differences."
       },
-      "correctedCode": "with mock.patch(\"app.client.fetch\", return_value=\"x\"):\n    assert load() == \"x\""
+      "correctedCode": "with mock.patch(\"app.client.fetch\", return_value=\"x\"):\n    assert load() == \"x\"",
+      "references": [
+        {
+          "title": {
+            "ja": "Python公式: unittest.mock.patch",
+            "en": "Python: unittest.mock.patch"
+          },
+          "url": "https://docs.python.org/3/library/unittest.mock.html#patch"
+        },
+        {
+          "title": {
+            "ja": "pytest: フィクスチャ",
+            "en": "pytest: Fixtures"
+          },
+          "url": "https://docs.pytest.org/en/stable/how-to/fixtures.html"
+        }
+      ]
     }
   ],
   "source": {

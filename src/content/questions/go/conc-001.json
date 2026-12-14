@@ -1,6 +1,6 @@
 {
   "id": "conc-001",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -58,8 +58,8 @@
         {
           "id": "r-f01-3",
           "text": {
-            "ja": "data が nil のまま書き込んでいる",
-            "en": "The map is written while nil"
+            "ja": "map を参照型で持つと代入のたびに全要素がコピーされる",
+            "en": "Holding a map by reference copies all entries on every assignment"
           }
         }
       ],
@@ -96,7 +96,30 @@
       "title": {
         "ja": "ロックなしの map アクセス",
         "en": "Map access without locking"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: データレース検出器",
+            "en": "Go: Data Race Detector"
+          },
+          "url": "https://go.dev/blog/race-detector"
+        },
+        {
+          "title": {
+            "ja": "Go公式: sync.RWMutex",
+            "en": "Go: sync.RWMutex"
+          },
+          "url": "https://pkg.go.dev/sync#RWMutex"
+        },
+        {
+          "title": {
+            "ja": "Go公式: syncパッケージ",
+            "en": "Go: sync package"
+          },
+          "url": "https://pkg.go.dev/sync"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -166,11 +189,60 @@
       "title": {
         "ja": "内部状態の参照を漏らしている",
         "en": "Internal state leaks by reference"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: データレース検出器",
+            "en": "Go: Data Race Detector"
+          },
+          "url": "https://go.dev/blog/race-detector"
+        },
+        {
+          "title": {
+            "ja": "Go公式: sync.RWMutex",
+            "en": "Go: sync.RWMutex"
+          },
+          "url": "https://pkg.go.dev/sync#RWMutex"
+        },
+        {
+          "title": {
+            "ja": "Go公式: syncパッケージ",
+            "en": "Go: sync package"
+          },
+          "url": "https://pkg.go.dev/sync"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "data マップが初期化されておらず、Set が panic する",
+        "en": "data is never initialized, so Set panics on a nil map"
+      },
+      "note": {
+        "ja": "このファイルには make もコンストラクタもなく、data は nil のまま。Set の代入で assignment to entry in nil map の panic になる。",
+        "en": "The file has no make or constructor, so data stays nil. The assignment in Set panics with assignment to entry in nil map."
+      },
+      "categories": [
+        "design"
+      ],
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 11,
+          "end": 11
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }

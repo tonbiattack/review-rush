@@ -3,6 +3,8 @@ import { maxWeightMatching } from './matching';
 import {
   SEVERITY_WEIGHT,
   scoringVersionFor,
+  type AcceptedFinding,
+  type AlternativeMatch,
   type Answer,
   type Attempt,
   type Category,
@@ -74,7 +76,7 @@ function buildCandidates(question: Question, answer: Answer): Candidate[] {
         ans.reasonId,
       );
       const fixCorrect = (finding.acceptedFixIds ?? [finding.correctFixId]).includes(ans.fixId);
-      const severityCorrect = ans.severity === finding.severity;
+      const severityCorrect = (finding.acceptedSeverities ?? [finding.severity]).includes(ans.severity);
       candidates.push({
         answerIndex: ai,
         findingIndex: fi,
@@ -91,6 +93,62 @@ function buildCandidates(question: Question, answer: Answer): Candidate[] {
     });
   });
   return candidates;
+}
+
+function isAlternativeCandidate(
+  answer: Answer['findings'][number],
+  alternative: AcceptedFinding,
+): boolean {
+  if (!alternative.categories.includes(answer.category)) return false;
+  return alternative.anchors.some(
+    (outer) =>
+      anchorContains(outer, {
+        file: answer.fileId,
+        side: answer.side,
+        start: answer.start,
+        end: answer.end,
+      }),
+  );
+}
+
+/**
+ * 模範指摘に一致しなかった回答を別解（acceptedFindings）に 1 対 1 で照合する。
+ * 一致した回答は誤指摘にせず、基準重大度の重み × weight の部分点を与える。
+ */
+function matchAlternatives(
+  question: Question,
+  sortedAnswers: Answer['findings'],
+  matchedAnswerIds: Set<string>,
+): AlternativeMatch[] {
+  const alternatives = [...(question.acceptedFindings ?? [])].sort((a, b) =>
+    a.id.localeCompare(b.id),
+  );
+  if (alternatives.length === 0) return [];
+  const used = new Set<string>();
+  const matches: AlternativeMatch[] = [];
+
+  for (const ans of sortedAnswers) {
+    if (matchedAnswerIds.has(ans.id)) continue;
+    let chosen: AcceptedFinding | undefined;
+    for (const alternative of alternatives) {
+      if (used.has(alternative.id)) continue;
+      if (!isAlternativeCandidate(ans, alternative)) continue;
+      if (!chosen || alternative.weight > chosen.weight) chosen = alternative;
+    }
+    if (!chosen) continue;
+    used.add(chosen.id);
+    matches.push({
+      acceptedId: chosen.id,
+      answerId: ans.id,
+      title: chosen.title,
+      note: chosen.note,
+      category: ans.category,
+      severity: chosen.severity,
+      weight: chosen.weight,
+      earnedTenths: Math.round(SEVERITY_WEIGHT[chosen.severity] * 10 * chosen.weight),
+    });
+  }
+  return matches;
 }
 
 export function scoreQuestion(
@@ -127,6 +185,7 @@ export function scoreQuestion(
         start: a.start,
         end: a.end,
       })),
+      alternativeMatches: [],
       discoveryRate: null,
       precision: fp === 0 ? null : 0,
       majorMisses: 0,
@@ -171,6 +230,11 @@ export function scoreQuestion(
   });
 
   const matchedAnswers = new Set(matches.map((m) => m.answerId));
+  const alternativeMatches = matchAlternatives(question, sortedAnswers, matchedAnswers);
+  for (const alt of alternativeMatches) {
+    matchedAnswers.add(alt.answerId);
+    earned += alt.earnedTenths;
+  }
   const falsePositives = sortedAnswers
     .filter((a) => !matchedAnswers.has(a.id))
     .map((a) => ({
@@ -214,6 +278,7 @@ export function scoreQuestion(
     matches,
     missed,
     falsePositives,
+    alternativeMatches,
     discoveryRate: tp + fn === 0 ? null : tp / (tp + fn),
     precision: tp + fpCount === 0 ? null : tp / (tp + fpCount),
     majorMisses: missed.filter((m) => m.severity === 'critical' || m.severity === 'high').length,

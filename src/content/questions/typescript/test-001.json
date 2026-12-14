@@ -97,7 +97,23 @@
       "title": {
         "ja": "sleep に依存して不安定",
         "en": "Flaky fixed sleep"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Playwright: ベストプラクティス",
+            "en": "Playwright: Best Practices"
+          },
+          "url": "https://playwright.dev/docs/best-practices"
+        },
+        {
+          "title": {
+            "ja": "Vitest ガイド",
+            "en": "Vitest Guide"
+          },
+          "url": "https://vitest.dev/guide/"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -167,7 +183,16 @@
       "title": {
         "ja": "後始末が無い",
         "en": "Missing cleanup"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Vitest ガイド",
+            "en": "Vitest Guide"
+          },
+          "url": "https://vitest.dev/guide/"
+        }
+      ]
     }
   ],
   "source": {

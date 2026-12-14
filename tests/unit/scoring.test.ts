@@ -113,6 +113,90 @@ describe('scoreQuestion — 通常問題', () => {
     expect(wrongLocation.fpCount).toBe(1);
     expect(wrongLocation.majorMisses).toBe(1);
   });
+
+  it('acceptedSeverities に含まれる重大度は一致として扱う', () => {
+    const withRange = makeQuestion({
+      findings: [makeFinding({ acceptedSeverities: ['high', 'medium'] })],
+    });
+    const accepted = scoreQuestion(withRange, makeAnswer([makeAnswerFinding({ severity: 'medium' })]));
+    expect(accepted.score).toBe(100);
+    expect(accepted.matches[0].severityCorrect).toBe(true);
+
+    const outside = scoreQuestion(withRange, makeAnswer([makeAnswerFinding({ severity: 'low' })]));
+    expect(outside.score).toBe(90);
+    expect(outside.matches[0].severityCorrect).toBe(false);
+  });
+
+  it('別解に一致した回答は誤指摘にならず、重み × weight の部分点を得る', () => {
+    const withAlternative = makeQuestion({
+      findings: [
+        makeFinding({
+          id: 'f1',
+          category: 'security',
+          severity: 'high',
+          anchors: [{ file: 'svc', side: 'new', start: 1, end: 3 }],
+        }),
+      ],
+      acceptedFindings: [
+        {
+          id: 'alt01',
+          title: { ja: '別解', en: 'Alternative' },
+          note: { ja: '別の表現', en: 'Another expression' },
+          categories: ['business-logic'],
+          severity: 'low',
+          anchors: [{ file: 'svc', side: 'new', start: 10, end: 12 }],
+          weight: 0.5,
+        },
+      ],
+    });
+    const score = scoreQuestion(
+      withAlternative,
+      makeAnswer([makeAnswerFinding({ category: 'business-logic', start: 10, end: 12 })]),
+    );
+    expect(score.tpCount).toBe(0);
+    expect(score.fpCount).toBe(0);
+    expect(score.alternativeMatches).toHaveLength(1);
+    expect(score.alternativeMatches?.[0]).toMatchObject({
+      acceptedId: 'alt01',
+      category: 'business-logic',
+      severity: 'low',
+      earnedTenths: 5,
+    });
+    // 満点は security/high の 30、別解得点は low(1) × weight 0.5 = 5 → 17
+    expect(score.score).toBe(17);
+  });
+
+  it('別解は 1 対 1 でしか照合されず、余った回答は誤指摘になる', () => {
+    const withAlternative = makeQuestion({
+      findings: [
+        makeFinding({
+          id: 'f1',
+          category: 'security',
+          anchors: [{ file: 'svc', side: 'new', start: 1, end: 3 }],
+        }),
+      ],
+      acceptedFindings: [
+        {
+          id: 'alt01',
+          title: { ja: '別解', en: 'Alternative' },
+          note: { ja: '別の表現', en: 'Another expression' },
+          categories: ['business-logic'],
+          severity: 'low',
+          anchors: [{ file: 'svc', side: 'new', start: 10, end: 12 }],
+          weight: 0.5,
+        },
+      ],
+    });
+    const score = scoreQuestion(
+      withAlternative,
+      makeAnswer([
+        makeAnswerFinding({ id: 'a1', category: 'business-logic', start: 10, end: 12 }),
+        makeAnswerFinding({ id: 'a2', category: 'business-logic', start: 10, end: 12 }),
+      ]),
+    );
+    expect(score.alternativeMatches).toHaveLength(1);
+    expect(score.fpCount).toBe(1);
+  });
 });
 
 describe('scoreQuestion — 正常コード（指摘なし）', () => {

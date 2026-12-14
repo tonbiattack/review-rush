@@ -42,6 +42,12 @@ export interface FindingOption {
   text: LocalizedText;
 }
 
+/** 指摘の根拠（公式ドキュメント・仕様・事故事例など）への参照。URL は HTTPS。 */
+export interface FindingReference {
+  title: LocalizedText;
+  url: string;
+}
+
 export type AnchorSide = 'old' | 'new' | 'file';
 
 export interface Anchor {
@@ -58,6 +64,8 @@ export interface CorrectFinding {
   id: string;
   category: Category;
   severity: Severity;
+  /** 採点上この重大度を受理する（重大度の幅）。省略時は severity のみ。 */
+  acceptedSeverities?: Severity[];
   /** 受理するアンカー。いずれか 1 つに収まっていれば一致候補になる。 */
   anchors: Anchor[];
   reasonOptions: FindingOption[];
@@ -73,6 +81,24 @@ export interface CorrectFinding {
   correctedCode: string;
   /** 結果画面で使う短い見出し。 */
   title: LocalizedText;
+  /** 根拠に辿るための参照。1 件以上必須。 */
+  references: FindingReference[];
+}
+
+/**
+ * 模範指摘とは別に、回答として妥当とみなす別解。
+ * 誤指摘にはせず、weight に応じた部分点を与える。
+ */
+export interface AcceptedFinding {
+  id: string;
+  title: LocalizedText;
+  /** なぜ別解として妥当かの説明。 */
+  note: LocalizedText;
+  categories: Category[];
+  severity: Severity;
+  anchors: Anchor[];
+  /** 部分点係数 (0.1〜1)。基準重大度の重み × 係数が加算される。 */
+  weight: number;
 }
 
 export interface QuestionFile {
@@ -106,6 +132,8 @@ export interface Question {
   prerequisites?: LocalizedText;
   files: QuestionFile[];
   findings: CorrectFinding[];
+  /** 誤指摘にしない妥当な別解。正常コードの問題では指定できない。 */
+  acceptedFindings?: AcceptedFinding[];
   source: QuestionSource;
   reviewStatus: ReviewStatus;
 }
@@ -143,15 +171,15 @@ export type ExamMode = 'practice' | 'exam';
 export const ATTEMPT_SCHEMA_VERSION = 2;
 
 /** 採点アルゴリズムの現行メジャー版。モード別の実際の値は scoringVersionFor を使う。 */
-export const SCORING_VERSION = '3.0.0';
+export const SCORING_VERSION = '4.0.0';
 
 /**
  * 採点仕様の版。回答方式がモードで異なり、将来片方だけ式を変えても履歴を混同しないよう
- * モードごとに別の値を持つ。
+ * モードごとに別の値を持つ。4 で別解受理（acceptedFindings）と重大度の幅を追加。
  */
 export const SCORING_VERSIONS: Record<ExamMode, string> = {
-  practice: '3.0.0-practice',
-  exam: '3.0.0-exam',
+  practice: '4.0.0-practice',
+  exam: '4.0.0-exam',
 };
 
 export function scoringVersionFor(mode: ExamMode): string {
@@ -172,6 +200,10 @@ export interface QuestionScore {
   matches: MatchDetail[];
   missed: MissedFinding[];
   falsePositives: FalsePositive[];
+  /**
+   * 誤指摘にせず部分点を認めた別解の一致。旧履歴（採点版 3 以前）には存在しないため任意。
+   */
+  alternativeMatches?: AlternativeMatch[];
   /** 分母 0 は null（該当なし表示）。 */
   discoveryRate: number | null;
   precision: number | null;
@@ -188,6 +220,18 @@ export interface MatchDetail {
   fixCorrect: boolean;
   severityCorrect: boolean;
   category: Category;
+}
+
+export interface AlternativeMatch {
+  acceptedId: string;
+  answerId: string;
+  title: LocalizedText;
+  note: LocalizedText;
+  /** 別解定義の分類・重大度。 */
+  category: Category;
+  severity: Severity;
+  weight: number;
+  earnedTenths: number;
 }
 
 export interface MissedFinding {

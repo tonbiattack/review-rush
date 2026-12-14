@@ -97,7 +97,23 @@
       "title": {
         "ja": "エラー比較が効かない",
         "en": "The error check never matches"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        },
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        }
+      ]
     }
   ],
   "source": {

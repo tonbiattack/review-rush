@@ -97,7 +97,23 @@
       "title": {
         "ja": "外部サイトへリダイレクトできる",
         "en": "Redirects can leave the site"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: 未検証リダイレクトの防止",
+            "en": "OWASP: Unvalidated Redirects and Forwards"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

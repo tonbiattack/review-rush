@@ -96,7 +96,23 @@
         "ja": "key が存在しない、または値が string でない場合、この型アサーションは panic を起こします。HTTP ハンドラで発生すると 500 になり、AI 生成コードでは comma-ok 形式の確認が抜けがちです。",
         "en": "If the key is missing or the value is not a string, this assertion panics. In an HTTP handler that becomes a 500, and AI-generated code often omits the comma-ok check."
       },
-      "correctedCode": "func UserName(payload map[string]any) (string, error) {\n\tvalue, ok := payload[\"name\"].(string)\n\tif !ok {\n\t\treturn \"\", errors.New(\"name must be a string\")\n\t}\n\treturn value, nil\n}"
+      "correctedCode": "func UserName(payload map[string]any) (string, error) {\n\tvalue, ok := payload[\"name\"].(string)\n\tif !ok {\n\t\treturn \"\", errors.New(\"name must be a string\")\n\t}\n\treturn value, nil\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go言語仕様: 型アサーション",
+            "en": "Go Spec: Type assertions"
+          },
+          "url": "https://go.dev/ref/spec#Type_assertions"
+        },
+        {
+          "title": {
+            "ja": "OWASP Top 10",
+            "en": "OWASP Top 10"
+          },
+          "url": "https://owasp.org/www-project-top-ten/"
+        }
+      ]
     }
   ],
   "source": {

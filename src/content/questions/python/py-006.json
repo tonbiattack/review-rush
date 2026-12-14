@@ -96,7 +96,16 @@
         "ja": "except: は SystemExit や KeyboardInterrupt も含めて全例外を捕捉し、原因を捨てます。設定が壊れているのか、権限が無いのか、コードが誤っているのかがログに残らず、空の設定で静かに動き続けます。",
         "en": "except: catches every exception including SystemExit and KeyboardInterrupt and discards the cause. The logs do not tell a broken file from a permission problem or a bug, and the app silently continues with default settings."
       },
-      "correctedCode": "def load_config(path: str) -> dict:\n    try:\n        with open(path, encoding=\"utf-8\") as handle:\n            return json.load(handle)\n    except (OSError, json.JSONDecodeError) as error:\n        logger.warning(\"cannot load %s: %s\", path, error)\n        return {}"
+      "correctedCode": "def load_config(path: str) -> dict:\n    try:\n        with open(path, encoding=\"utf-8\") as handle:\n            return json.load(handle)\n    except (OSError, json.JSONDecodeError) as error:\n        logger.warning(\"cannot load %s: %s\", path, error)\n        return {}",
+      "references": [
+        {
+          "title": {
+            "ja": "Python公式: エラーと例外",
+            "en": "Python: Errors and Exceptions"
+          },
+          "url": "https://docs.python.org/3/tutorial/errors.html"
+        }
+      ]
     }
   ],
   "source": {

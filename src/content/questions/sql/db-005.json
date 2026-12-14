@@ -98,7 +98,23 @@
       "title": {
         "ja": "一括更新で長時間ロック",
         "en": "One huge UPDATE"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: 明示的ロック",
+            "en": "PostgreSQL: Explicit Locking"
+          },
+          "url": "https://www.postgresql.org/docs/current/explicit-locking.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL ドキュメント",
+            "en": "PostgreSQL Documentation"
+          },
+          "url": "https://www.postgresql.org/docs/current/"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -168,7 +184,23 @@
       "title": {
         "ja": "列追加のロックが強い",
         "en": "Locking column add"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: ALTER TABLE",
+            "en": "PostgreSQL: ALTER TABLE"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-altertable.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL ドキュメント",
+            "en": "PostgreSQL Documentation"
+          },
+          "url": "https://www.postgresql.org/docs/current/"
+        }
+      ]
     }
   ],
   "source": {

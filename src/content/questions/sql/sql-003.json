@@ -96,7 +96,23 @@
         "ja": "WHERE 句で列に関数を適用すると、インデックスは式ではなく元の列に張られているため利用できません。対象日の 1 行を見つけるために全行を評価するフルスキャンになり、データ量に比例して遅くなります。",
         "en": "Applying a function to the column in WHERE hides the index, which is built on the bare column rather than the expression. Finding one day's rows requires evaluating every row: a full scan that slows down with data volume."
       },
-      "correctedCode": "SELECT id, created_at\nFROM orders\nWHERE created_at >= '2026-01-01'\n  AND created_at < '2026-01-02'\nORDER BY created_at;"
+      "correctedCode": "SELECT id, created_at\nFROM orders\nWHERE created_at >= '2026-01-01'\n  AND created_at < '2026-01-02'\nORDER BY created_at;",
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: 式インデックス",
+            "en": "PostgreSQL: Indexes on Expressions"
+          },
+          "url": "https://www.postgresql.org/docs/current/indexes-expressional.html"
+        },
+        {
+          "title": {
+            "ja": "Use The Index, Luke!: インデックスとページネーション",
+            "en": "Use The Index, Luke!"
+          },
+          "url": "https://use-the-index-luke.com/"
+        }
+      ]
     }
   ],
   "source": {

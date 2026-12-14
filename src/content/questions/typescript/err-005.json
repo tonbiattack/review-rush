@@ -96,7 +96,23 @@
         "ja": "forEach はコールバックの戻り値を無視するため、async コールバックの完了を待ちません。saveAll は保存が終わる前に解決し、失敗は try/catch の外で未処理の rejection になります。",
         "en": "forEach ignores the callback return value, so it never waits for the async callbacks. saveAll resolves before the saves finish and failures become unhandled rejections outside the try/catch."
       },
-      "correctedCode": "for (const item of items) {\n  await save(item);\n}"
+      "correctedCode": "for (const item of items) {\n  await save(item);\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "MDN: Array.prototype.forEach",
+            "en": "MDN: Array.prototype.forEach"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach"
+        },
+        {
+          "title": {
+            "ja": "MDN: エラーハンドリング",
+            "en": "MDN: Error handling"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling"
+        }
+      ]
     }
   ],
   "source": {

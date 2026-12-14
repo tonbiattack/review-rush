@@ -1,6 +1,6 @@
 {
   "id": "jv-003",
-  "version": 2,
+  "version": 3,
   "language": "java",
   "difficulty": "intermediate",
   "tags": [
@@ -96,11 +96,60 @@
         "ja": "SimpleDateFormat は内部にカレンダー状態を持ち、スレッドセーフではありません。同時に format を呼ぶと結果が混ざったり ArrayIndexOutOfBoundsException が発生したりします。",
         "en": "SimpleDateFormat keeps calendar state internally and is not thread-safe. Concurrent format calls can produce mixed-up output or ArrayIndexOutOfBoundsException."
       },
-      "correctedCode": "private static final DateTimeFormatter FORMAT =\n    DateTimeFormatter.ofPattern(\"yyyy-MM-dd\").withZone(ZoneOffset.UTC);\n\npublic static String format(Instant instant) {\n    return FORMAT.format(instant);\n}"
+      "correctedCode": "private static final DateTimeFormatter FORMAT =\n    DateTimeFormatter.ofPattern(\"yyyy-MM-dd\").withZone(ZoneOffset.UTC);\n\npublic static String format(Instant instant) {\n    return FORMAT.format(instant);\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Java: SimpleDateFormat",
+            "en": "Java: SimpleDateFormat"
+          },
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/SimpleDateFormat.html"
+        },
+        {
+          "title": {
+            "ja": "Java: DateTimeFormatter",
+            "en": "Java: DateTimeFormatter"
+          },
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/format/DateTimeFormatter.html"
+        },
+        {
+          "title": {
+            "ja": "Oracle: Java 並行処理チュートリアル",
+            "en": "Oracle: Java Concurrency Tutorial"
+          },
+          "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "タイムゾーンを指定しておらず実行環境の既定ゾーンに依存する",
+        "en": "No TimeZone is set, so output depends on the JVM default zone"
+      },
+      "note": {
+        "ja": "SimpleDateFormat はタイムゾーンを明示しないため、サーバの既定ゾーンで日付の境界が変わります。UTC などを明示指定するのが妥当です。",
+        "en": "SimpleDateFormat uses the JVM default zone when none is set, so date boundaries depend on the server. Explicitly setting a zone such as UTC is a valid fix."
+      },
+      "categories": [
+        "business-logic"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "date-format",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }

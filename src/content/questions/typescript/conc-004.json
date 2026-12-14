@@ -97,7 +97,23 @@
       "title": {
         "ja": "同時実行数が無制限",
         "en": "Unbounded concurrency"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "MDN: Promise の使い方",
+            "en": "MDN: Using promises"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises"
+        },
+        {
+          "title": {
+            "ja": "MDN: イベントループ",
+            "en": "MDN: Event loop"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -167,7 +183,23 @@
       "title": {
         "ja": "1 件の失敗で全体が失敗",
         "en": "One failure fails the batch"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "MDN: Promise.allSettled",
+            "en": "MDN: Promise.allSettled"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled"
+        },
+        {
+          "title": {
+            "ja": "MDN: エラーハンドリング",
+            "en": "MDN: Error handling"
+          },
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling"
+        }
+      ]
     }
   ],
   "source": {

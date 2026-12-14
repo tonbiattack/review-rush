@@ -96,7 +96,23 @@
       "title": {
         "ja": "毎行コンパイルしている",
         "en": "Compiled once per row"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: regexp パッケージ",
+            "en": "Go: regexp package"
+          },
+          "url": "https://pkg.go.dev/regexp"
+        },
+        {
+          "title": {
+            "ja": "Go公式: プロファイリング",
+            "en": "Go: Profiling Go Programs"
+          },
+          "url": "https://go.dev/blog/pprof"
+        }
+      ]
     }
   ],
   "source": {

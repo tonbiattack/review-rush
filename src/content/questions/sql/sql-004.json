@@ -96,7 +96,23 @@
         "ja": "SELECT * は payload などの大きな列も含めて取得します。一覧表示に必要な列だけを選べば、転送量とメモリを削減できます。",
         "en": "SELECT * fetches large columns such as payload too. Selecting only the columns the list needs cuts transfer size and memory."
       },
-      "correctedCode": "SELECT id, type, created_at"
+      "correctedCode": "SELECT id, type, created_at",
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: Performance Tips",
+            "en": "PostgreSQL: Performance Tips"
+          },
+          "url": "https://www.postgresql.org/docs/current/performance-tips.html"
+        },
+        {
+          "title": {
+            "ja": "Use The Index, Luke!: インデックスとページネーション",
+            "en": "Use The Index, Luke!"
+          },
+          "url": "https://use-the-index-luke.com/"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -166,7 +182,23 @@
         "ja": "(tenant_id, created_at) の複合インデックスは昇順です。ORDER BY created_at DESC はインデックスを逆順にたどれば済みますが、プランナが日付条件を範囲と認識できないとソートが残ります。tenant_id の等値条件と created_at の範囲を明示し、インデックス定義に DESC を合わせます。",
         "en": "The composite index is ascending. ORDER BY created_at DESC can be served by scanning it backwards, but if the planner cannot treat the date predicate as a range the sort remains. Keep the tenant equality plus created_at range, and match the index definition with DESC."
       },
-      "correctedCode": "CREATE INDEX CONCURRENTLY idx_events_tenant_created\n    ON events (tenant_id, created_at DESC);"
+      "correctedCode": "CREATE INDEX CONCURRENTLY idx_events_tenant_created\n    ON events (tenant_id, created_at DESC);",
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: インデックス",
+            "en": "PostgreSQL: Indexes"
+          },
+          "url": "https://www.postgresql.org/docs/current/indexes.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL ドキュメント",
+            "en": "PostgreSQL Documentation"
+          },
+          "url": "https://www.postgresql.org/docs/current/"
+        }
+      ]
     }
   ],
   "source": {

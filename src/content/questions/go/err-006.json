@@ -1,6 +1,6 @@
 {
   "id": "err-006",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -96,11 +96,60 @@
         "ja": "defer はループの各反復ではなく関数の終了時にまとめて実行されます。すべてのレスポンスボディが関数終了まで開いたままになり、URL が多いとファイルディスクリプタや接続プールを枯渇させます。",
         "en": "defer runs at function exit, not at each iteration. Every response body stays open until the function returns, exhausting file descriptors and the connection pool when there are many URLs."
       },
-      "correctedCode": "for _, url := range urls {\n\tif err := fetchOne(url); err != nil {\n\t\treturn err\n\t}\n}\n\nfunc fetchOne(url string) error {\n\tresponse, err := http.Get(url)\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer response.Body.Close()\n\t_, err = io.Copy(io.Discard, response.Body)\n\treturn err\n}"
+      "correctedCode": "for _, url := range urls {\n\tif err := fetchOne(url); err != nil {\n\t\treturn err\n\t}\n}\n\nfunc fetchOne(url string) error {\n\tresponse, err := http.Get(url)\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer response.Body.Close()\n\t_, err = io.Copy(io.Discard, response.Body)\n\treturn err\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go言語仕様: Defer statements",
+            "en": "Go Spec: Defer statements"
+          },
+          "url": "https://go.dev/ref/spec#Defer_statements"
+        },
+        {
+          "title": {
+            "ja": "Go公式: エラーハンドリング",
+            "en": "Go: Error handling and Go"
+          },
+          "url": "https://go.dev/blog/error-handling-and-go"
+        },
+        {
+          "title": {
+            "ja": "Go公式: errors パッケージ",
+            "en": "Go: errors package"
+          },
+          "url": "https://pkg.go.dev/errors"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "http.Get にタイムアウトがなく、1 件の遅延でバッチ全体が止まる",
+        "en": "http.Get uses the default client with no timeout, so one slow URL stalls the batch"
+      },
+      "note": {
+        "ja": "http.DefaultClient は Timeout 未設定で、応答しない URL があると FetchAll が無期限にブロックする。",
+        "en": "http.DefaultClient has no Timeout, so a URL that never responds blocks FetchAll indefinitely."
+      },
+      "categories": [
+        "performance"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "batch",
+          "side": "new",
+          "start": 3,
+          "end": 3
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }

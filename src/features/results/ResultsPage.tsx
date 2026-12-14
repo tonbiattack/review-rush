@@ -8,6 +8,7 @@ import type {
   Attempt,
   AttemptQuestionResult,
   CorrectFinding,
+  FindingReference,
   Question,
 } from '../../domain/types';
 import { pickNextQuestionId } from '../../domain/nextQuestion';
@@ -31,6 +32,26 @@ function anchorText(
 ): string {
   const path = question?.files.find((file) => file.id === fileId)?.path ?? fileId;
   return formatAnchorLabel({ fileId, side, start, end }, path, wholeFileLabel, lang);
+}
+
+function References({ references }: { references: FindingReference[] }) {
+  const { t, lang } = useI18n();
+  if (references.length === 0) return null;
+  return (
+    <div className="references">
+      <h5>{t('results.references')}</h5>
+      <ul className="reference-list">
+        {references.map((reference) => (
+          <li key={reference.url}>
+            <a href={reference.url} target="_blank" rel="noopener noreferrer">
+              {reference.title[lang]}
+              <span aria-hidden="true"> ↗</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function Verdict({ ok, labelOk, labelBad }: { ok: boolean; labelOk: string; labelBad: string }) {
@@ -108,6 +129,7 @@ function AnswerReview({ questionId, result }: { questionId: string; result: Atte
   const correctFindings = new Map((question?.findings ?? []).map((finding) => [finding.id, finding]));
   const score = result.score;
   const rank = rankOf(score);
+  const alternativeMatches = score.alternativeMatches ?? [];
 
   const related = question
     ? questions
@@ -233,9 +255,47 @@ function AnswerReview({ questionId, result }: { questionId: string; result: Atte
                     <div className="explanation">
                       <h5>{t('results.explanation')}</h5>
                       <p>{correct.explanation[lang]}</p>
+                      <References references={correct.references} />
                     </div>
                   ) : null}
                   {question && correct ? <CorrectionPanel question={question} finding={correct} /> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {alternativeMatches.length > 0 ? (
+        <section className="result-section">
+          <h3>{t('results.alternativeMatches')}</h3>
+          <ul className="match-list">
+            {alternativeMatches.map((alternative) => {
+              const answerFinding = answerFindings.get(alternative.answerId);
+              return (
+                <li className="match-item match-item--alternative" key={alternative.acceptedId}>
+                  <div className="match-item__head">
+                    <h4>{alternative.title[lang]}</h4>
+                    <span className="score-delta">+{formatScore(alternative.earnedTenths / 10)}</span>
+                  </div>
+                  <div className="badges">
+                    <CategoryBadge category={alternative.category} />
+                    <SeverityBadge severity={alternative.severity} />
+                  </div>
+                  <p>{alternative.note[lang]}</p>
+                  {question && answerFinding ? (
+                    <p className="anchor">
+                      {anchorText(
+                        question,
+                        answerFinding.fileId,
+                        answerFinding.side,
+                        answerFinding.start,
+                        answerFinding.end,
+                        t('review.anchorFile'),
+                        lang,
+                      )}
+                    </p>
+                  ) : null}
                 </li>
               );
             })}
@@ -272,7 +332,12 @@ function AnswerReview({ questionId, result }: { questionId: string; result: Atte
                       )}
                     </p>
                   ) : null}
-                  {correct ? <p>{correct.explanation[lang]}</p> : null}
+                  {correct ? (
+                    <>
+                      <p>{correct.explanation[lang]}</p>
+                      <References references={correct.references} />
+                    </>
+                  ) : null}
                   {question && correct ? <CorrectionPanel question={question} finding={correct} /> : null}
                 </li>
               );
@@ -441,6 +506,10 @@ export function ResultsPage({ attemptId }: ResultsPageProps) {
       </dl>
 
       {renderActions('actions actions--top')}
+
+      <p className="muted small">
+        <a href={routeHref({ name: 'scoring' })}>{t('results.scoringLink')}</a>
+      </p>
 
       {attempt.results.length > 1 ? (
         <nav className="result-nav" aria-label={t('results.heading')}>

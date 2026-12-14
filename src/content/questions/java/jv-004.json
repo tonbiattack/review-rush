@@ -1,6 +1,6 @@
 {
   "id": "jv-004",
-  "version": 2,
+  "version": 3,
   "language": "java",
   "difficulty": "intermediate",
   "tags": [
@@ -24,7 +24,7 @@
       "id": "shape",
       "path": "src/main/java/app/Geometry.java",
       "before": "",
-      "after": "public sealed interface Shape permits Circle, Square {}\n\nrecord Circle(double radius) implements Shape {}\n\nrecord Square(double side) implements Shape {}\n\npublic final class Geometry {\n    private Geometry() {}\n\n    public static double area(Shape shape) {\n        return switch (shape) {\n            case Circle circle -> Math.PI * circle.radius() * circle.radius();\n            case Square square -> square.side() * square.side();\n        };\n    }\n}",
+      "after": "sealed interface Shape permits Circle, Square {}\n\nrecord Circle(double radius) implements Shape {}\n\nrecord Square(double side) implements Shape {}\n\npublic final class Geometry {\n    private Geometry() {}\n\n    public static double area(Shape shape) {\n        return switch (shape) {\n            case Circle circle -> Math.PI * circle.radius() * circle.radius();\n            case Square square -> square.side() * square.side();\n        };\n    }\n}",
       "language": "java"
     }
   ],

@@ -98,7 +98,23 @@
         "ja": "run_pg_dump の終了コード・出力サイズ・整合性を確認していないため、空や途中までの dump でも「completed」と記録されます。バックアップの価値は復元できて初めて確定するので、定期的に隔離環境へリストアし、行数やチェックサムを突き合わせる必要があります。",
         "en": "Without checking the exit code, output size and integrity, even an empty or truncated dump is logged as completed. A backup only counts once it restores, so restore into an isolated environment regularly and compare row counts or checksums."
       },
-      "correctedCode": "def backup_database(conn) -> None:\n    result = run_pg_dump(conn)\n    if result.returncode != 0 or result.size < MIN_BACKUP_BYTES:\n        raise BackupFailed(f\"pg_dump failed: rc={result.returncode}, size={result.size}\")\n    verify_restore(result.path, conn)\n    logger.info(\"backup verified: %s\", result.path)"
+      "correctedCode": "def backup_database(conn) -> None:\n    result = run_pg_dump(conn)\n    if result.returncode != 0 or result.size < MIN_BACKUP_BYTES:\n        raise BackupFailed(f\"pg_dump failed: rc={result.returncode}, size={result.size}\")\n    verify_restore(result.path, conn)\n    logger.info(\"backup verified: %s\", result.path)",
+      "references": [
+        {
+          "title": {
+            "ja": "GitLab データベース障害 (2017年1月31日) のポストモーテム",
+            "en": "GitLab database outage of January 31, 2017: postmortem"
+          },
+          "url": "https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/"
+        },
+        {
+          "title": {
+            "ja": "Python公式: エラーと例外",
+            "en": "Python: Errors and Exceptions"
+          },
+          "url": "https://docs.python.org/3/tutorial/errors.html"
+        }
+      ]
     }
   ],
   "source": {

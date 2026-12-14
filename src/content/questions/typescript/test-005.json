@@ -97,7 +97,23 @@
         "ja": "try/catch で例外を捕まえ、アサーションを catch ブロックの中だけに置くと、validateEmail が例外を投げずに戻った場合もテストは成功します。テストしたい失敗条件が起きなかったときに落ちるよう、expect(...).toThrow を使うか、履行後に fail() を呼びます。",
         "en": "When the try block never throws, control skips the catch block and the test passes without checking anything. Use expect(...).toThrow or call fail() after the call so a missing exception fails the test."
       },
-      "correctedCode": "expect(() => validateEmail(\"\")).toThrow(Error);"
+      "correctedCode": "expect(() => validateEmail(\"\")).toThrow(Error);",
+      "references": [
+        {
+          "title": {
+            "ja": "Vitest: expect",
+            "en": "Vitest: expect"
+          },
+          "url": "https://vitest.dev/api/expect"
+        },
+        {
+          "title": {
+            "ja": "Vitest ガイド",
+            "en": "Vitest Guide"
+          },
+          "url": "https://vitest.dev/guide/"
+        }
+      ]
     }
   ],
   "source": {

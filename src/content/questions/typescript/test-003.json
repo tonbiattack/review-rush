@@ -97,7 +97,23 @@
         "ja": "useFakeTimers はそのテストファイルのプロセス全体に影響します。afterEach で useRealTimers を呼ばないと、後続のテストやファイルが固定時刻・偽タイマーのまま実行され、待機やタイムアウトの挙動が変わります。",
         "en": "useFakeTimers affects the whole test process for the file. Without afterEach calling useRealTimers, later tests and files run with a frozen clock and fake timers, changing waits and timeouts."
       },
-      "correctedCode": "afterEach(() => {\n  vi.useRealTimers();\n});"
+      "correctedCode": "afterEach(() => {\n  vi.useRealTimers();\n});",
+      "references": [
+        {
+          "title": {
+            "ja": "Vitest: vi.useFakeTimers",
+            "en": "Vitest: vi.useFakeTimers"
+          },
+          "url": "https://vitest.dev/api/vi#vi-usefaketimers"
+        },
+        {
+          "title": {
+            "ja": "Vitest ガイド",
+            "en": "Vitest Guide"
+          },
+          "url": "https://vitest.dev/guide/"
+        }
+      ]
     }
   ],
   "source": {

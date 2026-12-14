@@ -96,7 +96,23 @@
         "ja": "id を素早く切り替えると、前のリクエストが後から完了して新しいユーザーを上書きします。effect のクリーンアップで AbortController を abort するか、レスポンスが現在の id に対応するか確認する必要があります。",
         "en": "Switching id quickly can let an earlier request finish later and overwrite the newer user. Abort with an AbortController in the effect cleanup, or verify the response belongs to the current id."
       },
-      "correctedCode": "useEffect(() => {\n  const controller = new AbortController();\n  fetch(`/api/users/${id}`, { signal: controller.signal })\n    .then((response) => response.json())\n    .then(setUser)\n    .catch((error) => {\n      if (error.name !== \"AbortError\") throw error;\n    });\n  return () => controller.abort();\n}, [id]);"
+      "correctedCode": "useEffect(() => {\n  const controller = new AbortController();\n  fetch(`/api/users/${id}`, { signal: controller.signal })\n    .then((response) => response.json())\n    .then(setUser)\n    .catch((error) => {\n      if (error.name !== \"AbortError\") throw error;\n    });\n  return () => controller.abort();\n}, [id]);",
+      "references": [
+        {
+          "title": {
+            "ja": "React: Effect でデータを取得する",
+            "en": "React: Fetching data with effects"
+          },
+          "url": "https://react.dev/reference/react/useEffect#fetching-data-with-effects"
+        },
+        {
+          "title": {
+            "ja": "TypeScript Handbook",
+            "en": "TypeScript Handbook"
+          },
+          "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+        }
+      ]
     }
   ],
   "source": {

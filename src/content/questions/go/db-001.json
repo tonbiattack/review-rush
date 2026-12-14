@@ -1,6 +1,6 @@
 {
   "id": "db-001",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -97,7 +97,30 @@
       "title": {
         "ja": "注文ごとに顧客クエリを発行",
         "en": "One customer query per order"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: データベースアクセス",
+            "en": "Go: Accessing databases"
+          },
+          "url": "https://go.dev/doc/database/"
+        },
+        {
+          "title": {
+            "ja": "Prisma: リレーションの読み込み",
+            "en": "Prisma: Relation loading"
+          },
+          "url": "https://www.prisma.io/docs/orm/prisma-client/queries/relation-loading"
+        },
+        {
+          "title": {
+            "ja": "Go公式: database/sql",
+            "en": "Go: database/sql package"
+          },
+          "url": "https://pkg.go.dev/database/sql"
+        }
+      ]
     },
     {
       "id": "f02",
@@ -167,11 +190,67 @@
       "title": {
         "ja": "ページ送りが不安定",
         "en": "Unstable pagination"
-      }
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Use The Index, Luke!: No OFFSET",
+            "en": "Use The Index, Luke!: No OFFSET"
+          },
+          "url": "https://use-the-index-luke.com/no-offset"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: LIMIT and OFFSET",
+            "en": "PostgreSQL: LIMIT and OFFSET"
+          },
+          "url": "https://www.postgresql.org/docs/current/queries-limit.html"
+        },
+        {
+          "title": {
+            "ja": "Go公式: database/sql",
+            "en": "Go: database/sql package"
+          },
+          "url": "https://pkg.go.dev/database/sql"
+        },
+        {
+          "title": {
+            "ja": "Go公式: データベースアクセス",
+            "en": "Go: Accessing databases"
+          },
+          "url": "https://go.dev/doc/database/"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "取得した顧客名を捨てており、戻り値に顧客名が無い",
+        "en": "The fetched customer name is discarded and missing from the result"
+      },
+      "note": {
+        "ja": "要件は注文ごとに顧客名を表示することだが、Order に顧客名がなく、Scan した name を append で捨てている。",
+        "en": "The requirement is to show the customer name per order, but Order has no name field and the scanned name is discarded at append."
+      },
+      "categories": [
+        "business-logic"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "store",
+          "side": "new",
+          "start": 28,
+          "end": 28
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }

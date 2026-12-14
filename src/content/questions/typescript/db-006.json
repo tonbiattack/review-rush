@@ -98,7 +98,23 @@
         "ja": "ループの各要素でトランザクションを開始・コミットするため、注文数に比例して往復とコミットが増えます。途中で失敗すると先行分だけが確定し、在庫と注文が不整合のまま残ります。",
         "en": "Each element starts and commits its own transaction, so round trips and commits grow with the number of orders. A mid-loop failure leaves earlier orders committed, with stock and orders inconsistent."
       },
-      "correctedCode": "await prisma.$transaction(async (tx) => {\n  await tx.order.createMany({ data: orders });\n  for (const order of orders) {\n    await tx.stock.decrement({ where: { id: order.stockId }, data: { amount: 1 } });\n  }\n});"
+      "correctedCode": "await prisma.$transaction(async (tx) => {\n  await tx.order.createMany({ data: orders });\n  for (const order of orders) {\n    await tx.stock.decrement({ where: { id: order.stockId }, data: { amount: 1 } });\n  }\n});",
+      "references": [
+        {
+          "title": {
+            "ja": "Prisma: トランザクション",
+            "en": "Prisma: Transactions"
+          },
+          "url": "https://www.prisma.io/docs/orm/prisma-client/queries/transactions"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: トランザクションの分離レベル",
+            "en": "PostgreSQL: Transaction Isolation"
+          },
+          "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+        }
+      ]
     }
   ],
   "source": {

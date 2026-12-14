@@ -1,6 +1,6 @@
 {
   "id": "conc-005",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
@@ -36,8 +36,14 @@
         {
           "file": "cache",
           "side": "new",
-          "start": 14,
-          "end": 14
+          "start": 15,
+          "end": 16
+        },
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 26,
+          "end": 26
         }
       ],
       "title": {
@@ -96,11 +102,60 @@
         "ja": "RLock は複数の読み取りを同時に許可しますが、書き込みの排他はしません。この関数は RLock 中に c.entries へ書き込むためデータ競合になり、map の破損や fatal error を招きます。さらに外部呼び出しをロック保持中に行い、他の読み取りも待たせます。",
         "en": "RLock admits concurrent readers but does not exclude them from writes. This function writes to c.entries while holding RLock, causing a data race that can corrupt the map or crash the program. It also performs the external fetch while holding the lock, stalling every other reader."
       },
-      "correctedCode": "func (c *Cache) Get(ctx context.Context, key string) (string, error) {\n\tc.mu.RLock()\n\tvalue, ok := c.entries[key]\n\tc.mu.RUnlock()\n\tif ok {\n\t\treturn value, nil\n\t}\n\n\tvalue, err := c.fetch(ctx, key)\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\n\tc.mu.Lock()\n\tc.entries[key] = value\n\tc.mu.Unlock()\n\treturn value, nil\n}"
+      "correctedCode": "func (c *Cache) Get(ctx context.Context, key string) (string, error) {\n\tc.mu.RLock()\n\tvalue, ok := c.entries[key]\n\tc.mu.RUnlock()\n\tif ok {\n\t\treturn value, nil\n\t}\n\n\tvalue, err := c.fetch(ctx, key)\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\n\tc.mu.Lock()\n\tc.entries[key] = value\n\tc.mu.Unlock()\n\treturn value, nil\n}",
+      "references": [
+        {
+          "title": {
+            "ja": "Go公式: データレース検出器",
+            "en": "Go: Data Race Detector"
+          },
+          "url": "https://go.dev/blog/race-detector"
+        },
+        {
+          "title": {
+            "ja": "Go公式: sync.RWMutex",
+            "en": "Go: sync.RWMutex"
+          },
+          "url": "https://pkg.go.dev/sync#RWMutex"
+        },
+        {
+          "title": {
+            "ja": "Go公式: syncパッケージ",
+            "en": "Go: sync package"
+          },
+          "url": "https://pkg.go.dev/sync"
+        }
+      ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "entries マップが未初期化でミス時に panic する",
+        "en": "entries is never initialized, so a cache miss panics"
+      },
+      "note": {
+        "ja": "entries は nil のまま。キャッシュミス後の代入で nil map への書き込みになり panic する。",
+        "en": "entries stays nil; the assignment after a cache miss writes to a nil map and panics."
+      },
+      "categories": [
+        "design"
+      ],
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 26,
+          "end": 26
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }
