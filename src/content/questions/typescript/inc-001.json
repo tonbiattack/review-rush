@@ -1,0 +1,115 @@
+{
+  "id": "inc-001",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "advanced",
+  "tags": [
+    "incident",
+    "rollout",
+    "canary",
+    "rollback"
+  ],
+  "title": {
+    "ja": "カナリア無しの設定一斉適用",
+    "en": "Pushing config to every node at once"
+  },
+  "context": {
+    "ja": "エッジ全ノードへ設定を配信する関数。実在の設定障害を題材にした創作シナリオ。",
+    "en": "A function pushing config to every edge node: an original scenario inspired by a real config outage."
+  },
+  "requirements": {
+    "ja": "一部のノードで失敗しても全体を壊さず、切り戻せる。",
+    "en": "A failure on some nodes must not break everything and must be reversible."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "apply",
+      "path": "src/edge/apply-config.ts",
+      "after": "export async function applyConfig(nodes: EdgeNode[], config: Config): Promise<void> {\n  await Promise.all(nodes.map((node) => node.pushConfig(config)));\n  await metrics.record(\"config.applied\", nodes.length);\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "apply",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "全ノードへ一斉適用し、切り戻しの手段が無い",
+        "en": "Applied to all nodes at once with no rollback"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "カナリアや段階的な展開が無く、全ノードへ一斉に適用している",
+            "en": "There is no canary or staged rollout; every node gets it at once"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "Promise.all が失敗を握りつぶす",
+            "en": "Promise.all swallows failures"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "metrics の記録が遅い",
+            "en": "Recording metrics is slow"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "少数ノード→監視→段階展開にし、失敗時は直前の設定へ自動で戻す",
+            "en": "Roll out to a few nodes, watch, then expand in stages; auto-revert to the previous config on failure"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "try/catch で握りつぶす",
+            "en": "Swallow it with try/catch"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "ノード数を減らす",
+            "en": "Reduce the node count"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "設定の誤りはコードと違い全ノードで同時に効きます。カナリアや段階的ロールアウトが無いため、1 つの誤設定が全リージョンを同時に停止させます。Promise.all は途中失敗でも他ノードの適用を止めず、失敗したノードだけ古い設定で残る半端な状態になります。カナリア→監視→段階展開と、直前の設定へ戻す手順が必要です。",
+        "en": "A bad config takes effect everywhere at once, unlike code. Without canary or staged rollout, one bad rule stops every region simultaneously. Promise.all does not stop the other pushes on failure, leaving a mix of old and new configs. Roll out in stages with monitoring, and keep a path back to the previous config."
+      },
+      "correctedCode": "export async function applyConfig(nodes: EdgeNode[], config: Config): Promise<void> {\n  const batches = chunk(nodes, Math.ceil(nodes.length / 10));\n  for (const batch of batches) {\n    await Promise.all(batch.map((node) => node.pushConfig(config)));\n    await health.assertHealthy(batch);\n    await sleep(rolloutDelayMs);\n  }\n}"
+    }
+  ],
+  "source": {
+    "type": "incident",
+    "url": "https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/",
+    "attribution": {
+      "ja": "Cloudflare の 2019 年 7 月障害（正規表現設定の一斉配信）を参考にした創作シナリオ。コードは本教材のオリジナル。",
+      "en": "Original scenario inspired by the Cloudflare outage of July 2019 (global regex config rollout). The code is original to this material."
+    },
+    "license": "Scenario and code are original to this material; the referenced postmortem remains under its publisher's terms."
+  },
+  "reviewStatus": "reviewed"
+}

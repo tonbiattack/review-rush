@@ -1,0 +1,115 @@
+{
+  "id": "inc-004",
+  "version": 1,
+  "language": "python",
+  "difficulty": "intermediate",
+  "tags": [
+    "incident",
+    "backup",
+    "verification",
+    "restore"
+  ],
+  "title": {
+    "ja": "リストア検証の無いバックアップ",
+    "en": "A backup that was never restore-tested"
+  },
+  "context": {
+    "ja": "夜間の DB バックアップ処理。実在の復旧失敗を題材にした創作シナリオ。",
+    "en": "A nightly database backup: an original scenario inspired by a real failed recovery."
+  },
+  "requirements": {
+    "ja": "バックアップが実際に復元できることを保証する。",
+    "en": "Guarantee that the backup can actually be restored."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "backup",
+      "path": "app/backup.py",
+      "after": "def backup_database(conn) -> None:\n    result = run_pg_dump(conn)\n    logger.info(\"backup completed: %s\", result.path)",
+      "language": "python"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "backup",
+          "side": "new",
+          "start": 3,
+          "end": 3
+        }
+      ],
+      "title": {
+        "ja": "成否と復元可能性を確認せず成功ログを出す",
+        "en": "Logs success without checking the result or restorability"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "終了コード・サイズ・整合性を確認せず、失敗しても成功として記録される",
+            "en": "The exit code, size and integrity are unchecked, so failures are recorded as success"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "pg_dump が遅い",
+            "en": "pg_dump is slow"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "ログの書式が違う",
+            "en": "The log format is wrong"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "終了コードとサイズを検証し、定期的にリストア検証を自動化する",
+            "en": "Validate exit code and size, and automate periodic restore verification"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "バックアップ頻度を上げる",
+            "en": "Back up more often"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "S3 に保存する",
+            "en": "Store it in S3"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "run_pg_dump の終了コード・出力サイズ・整合性を確認していないため、空や途中までの dump でも「completed」と記録されます。バックアップの価値は復元できて初めて確定するので、定期的に隔離環境へリストアし、行数やチェックサムを突き合わせる必要があります。",
+        "en": "Without checking the exit code, output size and integrity, even an empty or truncated dump is logged as completed. A backup only counts once it restores, so restore into an isolated environment regularly and compare row counts or checksums."
+      },
+      "correctedCode": "def backup_database(conn) -> None:\n    result = run_pg_dump(conn)\n    if result.returncode != 0 or result.size < MIN_BACKUP_BYTES:\n        raise BackupFailed(f\"pg_dump failed: rc={result.returncode}, size={result.size}\")\n    verify_restore(result.path, conn)\n    logger.info(\"backup verified: %s\", result.path)"
+    }
+  ],
+  "source": {
+    "type": "incident",
+    "url": "https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/",
+    "attribution": {
+      "ja": "GitLab の 2017 年 DB 障害（バックアップ未検証）を参考にした創作シナリオ。コードは本教材のオリジナル。",
+      "en": "Original scenario inspired by the GitLab database incident of 2017 (untested backups). The code is original to this material."
+    },
+    "license": "Scenario and code are original to this material; the referenced postmortem remains under its publisher's terms."
+  },
+  "reviewStatus": "reviewed"
+}
