@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+import { addFinding, confirm, openGoQuestion, solveGoQuestion } from './helpers';
+
+test.describe('練習（レビュー→採点）', () => {
+  test('行を選んで指摘を 1 件登録し、提出すると採点結果へ進む', async ({ page }) => {
+    await openGoQuestion(page);
+    await addFinding(page, 29);
+
+    const finding = page.locator('.finding').first();
+    await expect(finding).toContainText('service.go');
+    await expect(finding.locator('#draft-category')).toHaveCount(0);
+
+    await page.getByRole('button', { name: '提出して採点する' }).click();
+    await expect(page).toHaveURL(/#\/result\//);
+    await expect(page.getByRole('heading', { level: 1, name: '採点結果' })).toBeVisible();
+    await expect(page.getByText('得点')).toBeVisible();
+    await expect(page.getByText('一致した指摘')).toBeVisible();
+  });
+
+  test('指摘を編集・削除できる', async ({ page }) => {
+    await openGoQuestion(page);
+    await addFinding(page, 29);
+
+    const finding = page.locator('.finding').first();
+    await finding.locator('select[id$="-severity"]').selectOption('critical');
+    await expect(finding.locator('.badge--sev-critical')).toBeVisible();
+
+    await finding.getByRole('button', { name: '削除' }).click();
+    await expect(page.locator('.finding')).toHaveCount(0);
+  });
+
+  test('正常コードは指摘 0 件で承認すると 100 点', async ({ page }) => {
+    await page.goto('/#/q/ts-001');
+    await expect(page.getByTestId('diff-row').first()).toBeVisible();
+
+    await page.getByRole('button', { name: '指摘なしで承認' }).click();
+    await expect(page).toHaveURL(/#\/result\//);
+    await expect(page.locator('.score-hero__value')).toHaveText('100');
+    await expect(page.getByText('この問題は正常なコードです。指摘 0 件が正解です。')).toBeVisible();
+  });
+
+  test('選択なしで提出しようとすると確認が出る', async ({ page }) => {
+    await openGoQuestion(page);
+    await page.getByRole('button', { name: '提出して採点する' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('指摘 0 件で提出します。よろしいですか。')).toBeVisible();
+    await dialog.getByRole('button', { name: 'キャンセル' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/#\/q\/go-001/);
+    await expect(page.getByTestId('diff-row').first()).toBeVisible();
+  });
+
+  test('結果から一覧へ戻ると回答済みになる', async ({ page }) => {
+    await solveGoQuestion(page);
+    await page.getByRole('link', { name: '問題一覧へ' }).click();
+    await expect(page).toHaveURL(/#\/?$/);
+    const row = page.locator('.question-row').filter({ hasText: '決済' });
+    await expect(row.getByText('回答済み')).toBeVisible();
+  });
+});
