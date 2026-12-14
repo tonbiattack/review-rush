@@ -1,0 +1,37 @@
+{
+  "id": "norm-002",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "normal",
+    "context",
+    "retry"
+  ],
+  "title": {
+    "ja": "コンテキスト対応の再試行ヘルパー",
+    "en": "A context-aware retry helper"
+  },
+  "context": {
+    "ja": "外部呼び出しを再試行する小さなヘルパー。キャンセルと期限を尊重する。",
+    "en": "A small helper that retries external calls and respects cancellation and deadlines."
+  },
+  "requirements": {
+    "ja": "コンテキストがキャンセルされたら即座に戻り、最後のエラーを返す。",
+    "en": "Return immediately on cancellation and surface the last error."
+  },
+  "files": [
+    {
+      "id": "retry",
+      "path": "internal/retry/retry.go",
+      "language": "go",
+      "before": "",
+      "after": "package retry\n\nimport (\n\t\"context\"\n\t\"time\"\n)\n\nfunc Do(ctx context.Context, attempts int, delay time.Duration, fn func(context.Context) error) error {\n\tvar err error\n\tfor i := 0; i < attempts; i++ {\n\t\tif err = fn(ctx); err == nil {\n\t\t\treturn nil\n\t\t}\n\t\tselect {\n\t\tcase <-ctx.Done():\n\t\t\treturn ctx.Err()\n\t\tcase <-time.After(delay):\n\t\t}\n\t}\n\treturn err\n}"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

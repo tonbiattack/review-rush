@@ -1,0 +1,108 @@
+{
+  "id": "sec-002",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "security",
+    "redirect",
+    "open-redirect"
+  ],
+  "title": {
+    "ja": "ログイン後のリダイレクト先",
+    "en": "Post-login redirect target"
+  },
+  "context": {
+    "ja": "ログイン完了後に元のページへ戻すため、クエリの next をそのままリダイレクト先に使っている。",
+    "en": "After login, the handler redirects to the next query parameter so users return to where they came from."
+  },
+  "requirements": {
+    "ja": "サイト内のパスにのみ戻す。外部ドメインへは戻さない。",
+    "en": "Redirect only to paths on this site, never to external domains."
+  },
+  "files": [
+    {
+      "id": "auth",
+      "path": "internal/auth/callback.go",
+      "language": "go",
+      "before": "",
+      "after": "package auth\n\nimport \"net/http\"\n\nfunc Callback(w http.ResponseWriter, r *http.Request) {\n\tnext := r.URL.Query().Get(\"next\")\n\tif next == \"\" {\n\t\tnext = \"/\"\n\t}\n\thttp.Redirect(w, r, next, http.StatusFound)\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "security",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "auth",
+          "side": "new",
+          "start": 10,
+          "end": 10
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "next を検証せずリダイレクトしており、オープンリダイレクトになる",
+            "en": "next is used unvalidated, creating an open redirect"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "302 ではなく 301 を使うべき",
+            "en": "It should use 301 instead of 302"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "next が空のときの分岐が無い",
+            "en": "There is no branch for an empty next"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "next が \"/\" で始まることを検証し、外部 URL を拒否する",
+            "en": "Validate that next starts with \"/\" and reject external URLs"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "URL エンコードする",
+            "en": "URL-encode next"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "next をそのまま使い、別オリジンならログに残す",
+            "en": "Keep using next and log cross-origin values"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "https://evil.example/?next=https://evil.example/ のようなリンクで、ログイン後に攻撃者のサイトへ飛ばせる。フィッシングの踏み台になるため、許可したパスだけを通す。",
+        "en": "A link like /?next=https://evil.example/ sends users to an attacker site after login. Restrict redirects to an allowlist of local paths."
+      },
+      "correctedCode": "if !strings.HasPrefix(next, \"/\") || strings.HasPrefix(next, \"//\") { next = \"/\" }",
+      "title": {
+        "ja": "外部サイトへリダイレクトできる",
+        "en": "Redirects can leave the site"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

@@ -1,0 +1,178 @@
+{
+  "id": "design-001",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "design",
+    "dependency-injection",
+    "testability"
+  ],
+  "title": {
+    "ja": "グローバル設定に依存する決済クライアント",
+    "en": "Payment client bound to global config"
+  },
+  "context": {
+    "ja": "決済 API を呼ぶクライアント。API キーをモジュール読み込み時に環境変数から取得している。",
+    "en": "A client that calls the payment API and reads the API key from env at module load."
+  },
+  "requirements": {
+    "ja": "テストでキーを差し替えられ、キーのローテーションにも対応できる構造にする。",
+    "en": "Allow tests to inject a key and support rotating keys at runtime."
+  },
+  "files": [
+    {
+      "id": "gateway",
+      "path": "src/payments/gateway.ts",
+      "language": "typescript",
+      "before": "",
+      "after": "import { fetch } from 'undici';\n\nlet apiKey = process.env.API_KEY;\n\nexport class PaymentGateway {\n  async charge(orderId: string, amount: number): Promise<void> {\n    const res = await fetch('https://payments.example/charge', {\n      method: 'POST',\n      headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },\n      body: JSON.stringify({ orderId, amount }),\n    });\n    if (!res.ok) {\n      throw new Error('charge failed');\n    }\n  }\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "design",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "gateway",
+          "side": "new",
+          "start": 3,
+          "end": 3
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "設定をモジュールのグローバル状態として読み込み時に固定しており、差し替えもローテーションもできない",
+            "en": "Config is fixed in module-level state at load time, so it cannot be injected or rotated"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "環境変数は本番で使えない",
+            "en": "Environment variables cannot be used in production"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "Bearer 認証は古い方式",
+            "en": "Bearer auth is outdated"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "API キーをコンストラクタか関数の引数で受け取る",
+            "en": "Accept the API key through the constructor or a function argument"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "キーをソースに直書きする",
+            "en": "Hard-code the key in source"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "毎回 process.env を読む",
+            "en": "Read process.env on every call"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "モジュール読み込み時に値を固定すると、テストごとの差し替えや無停止のキーローテーションができない。依存として注入すれば、テストでは偽のキーを渡せる。",
+        "en": "Freezing the value at import time prevents per-test overrides and zero-downtime key rotation. Injecting the dependency lets tests supply a fake key."
+      },
+      "correctedCode": "constructor(private readonly config: { apiKey: string }) {}",
+      "title": {
+        "ja": "設定がテスト・ローテーションを妨げる",
+        "en": "Config blocks tests and rotation"
+      }
+    },
+    {
+      "id": "f02",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "gateway",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "タイムアウトが無く、決済 API が応答しないとリクエストが無期限にぶら下がる",
+            "en": "There is no timeout, so a silent payment API hangs the request forever"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "JSON.stringify が失敗する",
+            "en": "JSON.stringify can fail"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "res.ok は 3xx で true になる",
+            "en": "res.ok is true for 3xx"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "AbortSignal.timeout などで期限を設定する",
+            "en": "Set a deadline with AbortSignal.timeout or similar"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "fetch を再帰で再試行する",
+            "en": "Retry fetch recursively"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "Promise.race で 1 秒後に成功扱いにする",
+            "en": "Race with a one-second success"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "決済は外部依存で、障害時に応答が返らないことがある。タイムアウトが無いとワーカーやリクエストが占有され続ける。期限を設けて失敗として扱う。",
+        "en": "Payments depend on an external service that can go silent. Without a timeout, workers stay occupied. Set a deadline and treat expiry as failure."
+      },
+      "correctedCode": "const res = await fetch(url, { signal: AbortSignal.timeout(3000), ... })",
+      "title": {
+        "ja": "タイムアウトが無い",
+        "en": "No timeout"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

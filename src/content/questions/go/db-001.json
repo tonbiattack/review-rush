@@ -1,0 +1,178 @@
+{
+  "id": "db-001",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "database",
+    "sql",
+    "n+1"
+  ],
+  "title": {
+    "ja": "注文一覧の N+1 クエリ",
+    "en": "N+1 queries in an order list"
+  },
+  "context": {
+    "ja": "管理画面の注文一覧 API。注文ごとに顧客名を取得して表示する。",
+    "en": "An admin order list API that shows the customer name for each order."
+  },
+  "requirements": {
+    "ja": "1 ページ 100 件の注文を、追加のクエリを 100 回発行せずに返す。",
+    "en": "Return 100 orders per page without issuing 100 extra queries."
+  },
+  "files": [
+    {
+      "id": "store",
+      "path": "internal/orders/store.go",
+      "language": "go",
+      "before": "",
+      "after": "package orders\n\nimport \"database/sql\"\n\ntype Order struct {\n\tID         int\n\tCustomerID int\n\tTotal      int\n}\n\nfunc (s *Store) ListOrders(db *sql.DB) ([]Order, error) {\n\trows, err := db.Query(\"SELECT id, customer_id, total FROM orders LIMIT 100\")\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tdefer rows.Close()\n\n\tvar orders []Order\n\tfor rows.Next() {\n\t\tvar o Order\n\t\tif err := rows.Scan(&o.ID, &o.CustomerID, &o.Total); err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tvar name string\n\t\tif err := db.QueryRow(\"SELECT name FROM customers WHERE id = ?\", o.CustomerID).Scan(&name); err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\torders = append(orders, o)\n\t}\n\treturn orders, rows.Err()\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "database",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "store",
+          "side": "new",
+          "start": 25,
+          "end": 25
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "注文 1 件ごとに顧客クエリを発行する N+1 になっている",
+            "en": "The code runs one customer query per order: an N+1 problem"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "トランザクションが無い",
+            "en": "There is no transaction"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "rows.Scan の引数が足りない",
+            "en": "rows.Scan has too few arguments"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "JOIN か、顧客 ID をまとめて IN で 1 回取得する",
+            "en": "Use a JOIN or fetch all customers once with IN"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "LIMIT を 1000 に増やす",
+            "en": "Raise the LIMIT to 1000"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "顧客クエリを goroutine で並列化する",
+            "en": "Parallelize the customer queries with goroutines"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "1 ページ 100 件で 1 + 100 回のクエリが発行され、ページ表示が遅くなる。JOIN するか、顧客 ID を集めて 1 回の IN クエリにまとめる。",
+        "en": "A page of 100 orders issues 1 + 100 queries. Join the tables or collect the customer IDs and fetch them in one IN query."
+      },
+      "correctedCode": "SELECT o.id, o.customer_id, o.total, c.name FROM orders o JOIN customers c ON c.id = o.customer_id LIMIT 100",
+      "title": {
+        "ja": "注文ごとに顧客クエリを発行",
+        "en": "One customer query per order"
+      }
+    },
+    {
+      "id": "f02",
+      "category": "database",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "store",
+          "side": "new",
+          "start": 12,
+          "end": 12
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "ORDER BY が無いためページ送りで同じ行が重複・欠落しうる",
+            "en": "Without ORDER BY, pagination can repeat or skip rows"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "LIMIT 100 は SQL の文法エラー",
+            "en": "LIMIT 100 is a syntax error"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "id を SELECT してはいけない",
+            "en": "Selecting id is wrong"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "主キーなど一意な列で ORDER BY してから LIMIT する",
+            "en": "ORDER BY a unique column such as the primary key before LIMIT"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "ORDER BY を削除する",
+            "en": "Remove ORDER BY"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "DISTINCT を付ける",
+            "en": "Add DISTINCT"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "順序が未定義のまま LIMIT すると、ページ 2 以降で同じ行が再出現したり、行が飛んだりする。一意なキーで安定した順序を指定する。",
+        "en": "With an undefined order, later pages can repeat or skip rows. Specify a stable order on a unique key."
+      },
+      "correctedCode": "SELECT id, customer_id, total FROM orders ORDER BY id LIMIT ? OFFSET ?",
+      "title": {
+        "ja": "ページ送りが不安定",
+        "en": "Unstable pagination"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

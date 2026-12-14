@@ -1,0 +1,248 @@
+{
+  "id": "ai-002",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "ai-generated",
+    "http",
+    "error-handling"
+  ],
+  "title": {
+    "ja": "アップロード処理の握りつぶし",
+    "en": "Swallowed errors in an upload handler"
+  },
+  "context": {
+    "ja": "AI が生成したファイルアップロード処理。エラー時も nil を返している。",
+    "en": "An AI-generated file upload handler that returns nil even on errors."
+  },
+  "requirements": {
+    "ja": "保存に失敗したらエラーを返し、サイズ上限で過大な入力を拒否する。",
+    "en": "Return an error when saving fails and reject oversized input with a limit."
+  },
+  "files": [
+    {
+      "id": "upload",
+      "path": "internal/upload/handler.go",
+      "language": "go",
+      "before": "",
+      "after": "package upload\n\nimport (\n\t\"io\"\n\t\"net/http\"\n)\n\nfunc Save(r *http.Request, dst io.Writer) error {\n\tfile, _, err := r.FormFile(\"file\")\n\tif err != nil {\n\t\treturn nil\n\t}\n\tdefer file.Close()\n\t_, _ = io.Copy(dst, file)\n\treturn nil\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "ai-generated-errors",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "upload",
+          "side": "new",
+          "start": 11,
+          "end": 11
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "FormFile のエラーを捨てて成功を返しており、呼び出し元が失敗を検知できない",
+            "en": "The FormFile error is discarded and success returned, so callers cannot detect failure"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "FormFile は常に成功する",
+            "en": "FormFile always succeeds"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "file が nil になる",
+            "en": "file is nil"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "エラーをラップして返す",
+            "en": "Wrap and return the error"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "nil の代わりに空の error を返す",
+            "en": "Return an empty error instead of nil"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "ログだけ出して nil を返す",
+            "en": "Log and still return nil"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "マルチパートの解析失敗やファイル未添付は通常起こりうる。nil を返すと 200 が返り、利用者はアップロード成功と誤認する。",
+        "en": "Malformed multipart input and missing files are expected failures. Returning nil yields a 200 and users believe the upload worked."
+      },
+      "correctedCode": "return fmt.Errorf(\"read upload: %w\", err)",
+      "title": {
+        "ja": "エラーを成功として返す",
+        "en": "Errors reported as success"
+      }
+    },
+    {
+      "id": "f02",
+      "category": "ai-generated-errors",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "upload",
+          "side": "new",
+          "start": 14,
+          "end": 14
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "コピー結果を捨てており、ディスク不足などで途中まで書けた場合も成功になる",
+            "en": "The copy result is discarded, so a partial write from a full disk still reports success"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "io.Copy は常にエラーを返さない",
+            "en": "io.Copy never returns an error"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "dst が nil の可能性がある",
+            "en": "dst may be nil"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "io.Copy の戻り値を確認し、失敗ならエラーを返す",
+            "en": "Check the io.Copy result and return an error on failure"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "io.Copy を io.CopyN に置き換える",
+            "en": "Replace io.Copy with io.CopyN"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "コピー後にファイルサイズを確認するだけ",
+            "en": "Only check the size after copying"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "io.Copy は書き込みエラーを返す。無視すると、切り詰められたファイルを保存済みとして扱い、後続処理で破損データを配信する。",
+        "en": "io.Copy returns write errors. Ignoring them marks a truncated file as saved and serves corrupt data later."
+      },
+      "correctedCode": "if _, err := io.Copy(dst, file); err != nil { return fmt.Errorf(\"save upload: %w\", err) }",
+      "title": {
+        "ja": "部分書き込みを成功扱い",
+        "en": "Partial writes treated as success"
+      }
+    },
+    {
+      "id": "f03",
+      "category": "security",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "upload",
+          "side": "new",
+          "start": 9,
+          "end": 9
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "リクエストサイズの上限が無く、巨大ファイルでメモリやディスクを枯渇させられる",
+            "en": "There is no request size limit, so huge uploads can exhaust memory or disk"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "FormFile は自動で上限を適用する",
+            "en": "FormFile applies a limit automatically"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "ファイル名を検証していない",
+            "en": "The filename is not validated"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "http.MaxBytesReader で読み取り量を制限する",
+            "en": "Limit the request body with http.MaxBytesReader"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "Content-Length を信頼する",
+            "en": "Trust Content-Length"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "ファイル名だけ検証する",
+            "en": "Validate only the filename"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "上限が無いと、認証済みの利用者でも数 GB のアップロードでサービスを圧迫できる。MaxBytesReader でボディ全体を制限する。",
+        "en": "Without a cap, even an authenticated user can stress the service with multi-GB uploads. Cap the entire body with MaxBytesReader."
+      },
+      "correctedCode": "r.Body = http.MaxBytesReader(w, r.Body, 10<<20)",
+      "title": {
+        "ja": "アップロードサイズが無制限",
+        "en": "Unlimited upload size"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
