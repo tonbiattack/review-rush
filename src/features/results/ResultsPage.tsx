@@ -49,7 +49,7 @@ function rankOf(score: { score: number; fnCount: number; fpCount: number }): Ran
 
 /**
  * 修正例が「どのファイルの何行目に入るのか」を示すパネル。
- * 対象箇所の前後をハイライト付きで並べ、修正コードを真下に置く。
+ * ファイル全体をハイライト付きで並べ、修正コードを真下に置く。
  */
 function CorrectionPanel({ question, finding }: { question: Question; finding: CorrectFinding }) {
   const { t } = useI18n();
@@ -61,8 +61,6 @@ function CorrectionPanel({ question, finding }: { question: Question; finding: C
   const lines = (source ?? '').split('\n');
   const start = anchor.side === 'file' || !anchor.start ? 1 : anchor.start;
   const end = anchor.side === 'file' ? lines.length : Math.max(start, anchor.end ?? start);
-  const from = Math.max(1, start - 2);
-  const to = Math.min(lines.length, end + 2);
   const path = file?.path ?? anchor.file;
   const language = file?.language ?? 'go';
 
@@ -83,9 +81,9 @@ function CorrectionPanel({ question, finding }: { question: Question; finding: C
       {source ? (
         <div className="placement__context" aria-label={t('results.contextLabel')}>
           <CodeBlock
-            code={lines.slice(from - 1, to).join('\n')}
+            code={source}
             language={language}
-            startLine={from}
+            startLine={1}
             mark={anchor.side === 'file' ? undefined : { start, end }}
           />
         </div>
