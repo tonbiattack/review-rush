@@ -1,0 +1,371 @@
+import { useMemo } from 'react';
+import { routeHref } from '../../app/router';
+import { CategoryBadge, DifficultyBadge, SeverityBadge } from '../../components/Badges';
+import { getQuestion, questions } from '../../content';
+import type {
+  AnchorSide,
+  Attempt,
+  AttemptQuestionResult,
+  CorrectFinding,
+  Question,
+} from '../../domain/types';
+import { useI18n } from '../../i18n/I18nProvider';
+import { formatAnchorLabel, formatDateTime, formatPercent, formatScore } from '../../lib/format';
+import { loadAttempts } from '../../lib/storage';
+import { optionText } from '../review/options';
+
+interface ResultsPageProps {
+  attemptId: string;
+}
+
+function anchorText(
+  question: Question | undefined,
+  fileId: string,
+  side: AnchorSide,
+  start: number | undefined,
+  end: number | undefined,
+  wholeFileLabel: string,
+  lang: 'ja' | 'en',
+): string {
+  const path = question?.files.find((file) => file.id === fileId)?.path ?? fileId;
+  return formatAnchorLabel({ fileId, side, start, end }, path, wholeFileLabel, lang);
+}
+
+function Verdict({ ok, labelOk, labelBad }: { ok: boolean; labelOk: string; labelBad: string }) {
+  return <span className={ok ? 'verdict is-ok' : 'verdict is-bad'}>{ok ? labelOk : labelBad}</span>;
+}
+
+function AnswerReview({ questionId, result }: { questionId: string; result: AttemptQuestionResult }) {
+  const { t, lang } = useI18n();
+  const question = getQuestion(questionId);
+  const answerFindings = new Map(result.answer.findings.map((finding) => [finding.id, finding]));
+  const correctFindings = new Map((question?.findings ?? []).map((finding) => [finding.id, finding]));
+  const score = result.score;
+
+  const related = question
+    ? questions
+        .filter((candidate) => candidate.id !== question.id)
+        .filter((candidate) =>
+          candidate.findings.some((finding) =>
+            question.findings.some((mine) => mine.category === finding.category),
+          ),
+        )
+        .slice(0, 4)
+    : [];
+
+  function correctOf(findingId: string): CorrectFinding | undefined {
+    return correctFindings.get(findingId);
+  }
+
+  return (
+    <article className="result-card" id={`result-${questionId}`} aria-labelledby={`result-title-${questionId}`}>
+      <header className="result-card__head">
+        <div>
+          <h2 id={`result-title-${questionId}`}>{question?.title[lang] ?? questionId}</h2>
+          <p className="muted small">
+            <span className="badge badge--muted">{t('results.scorePerQuestion')}</span>
+          </p>
+        </div>
+        <div className="score-pill" aria-label={t('results.scorePerQuestion')}>
+          {formatScore(score.score)}
+          <span>/100</span>
+        </div>
+      </header>
+
+      <dl className="metric-row">
+        <div>
+          <dt>{t('results.discovery')}</dt>
+          <dd>{formatPercent(score.discoveryRate) ?? t('results.notApplicable')}</dd>
+        </div>
+        <div>
+          <dt>{t('results.precision')}</dt>
+          <dd>{formatPercent(score.precision) ?? t('results.notApplicable')}</dd>
+        </div>
+        <div>
+          <dt>{t('results.majorMisses')}</dt>
+          <dd>{score.majorMisses}</dd>
+        </div>
+      </dl>
+
+      {!question ? (
+        <p className="callout callout--warn">{t('common.notFound')}</p>
+      ) : null}
+
+      {question && score.clean ? <p className="callout callout--ok">{t('results.cleanQuestion')}</p> : null}
+
+      {score.matches.length > 0 ? (
+        <section className="result-section">
+          <h3>{t('results.matched')}</h3>
+          <ul className="match-list">
+            {score.matches.map((match) => {
+              const correct = correctOf(match.findingId);
+              const answerFinding = answerFindings.get(match.answerId);
+              return (
+                <li className="match-item" key={match.findingId}>
+                  <div className="match-item__head">
+                    <h4>{correct?.title[lang] ?? match.findingId}</h4>
+                    <span className="score-delta">+{formatScore(match.earnedTenths / 10)}</span>
+                  </div>
+                  <div className="badges">
+                    {correct ? <CategoryBadge category={correct.category} /> : null}
+                    {correct ? <SeverityBadge severity={correct.severity} /> : null}
+                  </div>
+
+                  {answerFinding && question ? (
+                    <div className="compare">
+                      <div className="compare__col">
+                        <h5>{t('results.yourAnswer')}</h5>
+                        <p className="anchor">
+                          {anchorText(question, answerFinding.fileId, answerFinding.side, answerFinding.start, answerFinding.end, t('review.anchorFile'), lang)}
+                        </p>
+                        <p>{optionText(question, 'reason', answerFinding.reasonId, lang) ?? '—'}</p>
+                        <p>{optionText(question, 'fix', answerFinding.fixId, lang) ?? '—'}</p>
+                        <p className="muted small">{t(`severity.${answerFinding.severity}`)}</p>
+                      </div>
+                      <div className="compare__verdicts">
+                        <Verdict ok={match.reasonCorrect} labelOk={t('results.reasonCorrect')} labelBad={t('results.reasonWrong')} />
+                        <Verdict ok={match.fixCorrect} labelOk={t('results.fixCorrect')} labelBad={t('results.fixWrong')} />
+                        <Verdict
+                          ok={match.severityCorrect}
+                          labelOk={t('results.severityCorrect')}
+                          labelBad={t('results.severityWrong')}
+                        />
+                        {question ? (
+                          <p className="hint">
+                            {t('results.correctReason')}: {optionText(question, 'reason', correct?.correctReasonId ?? '', lang) ?? '—'}
+                          </p>
+                        ) : null}
+                        {question ? (
+                          <p className="hint">
+                            {t('results.correctFix')}: {optionText(question, 'fix', correct?.correctFixId ?? '', lang) ?? '—'}
+                          </p>
+                        ) : null}
+                        {!match.severityCorrect && correct ? (
+                          <p className="hint">{t('results.severityWas', { severity: t(`severity.${correct.severity}`) })}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {correct ? (
+                    <div className="explanation">
+                      <h5>{t('results.explanation')}</h5>
+                      <p>{correct.explanation[lang]}</p>
+                      {correct.correctedCode ? (
+                        <details>
+                          <summary>{t('results.correctedCode')}</summary>
+                          <pre className="code">{correct.correctedCode}</pre>
+                        </details>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {score.missed.length > 0 ? (
+        <section className="result-section">
+          <h3>{t('results.missed')}</h3>
+          <ul className="match-list">
+            {score.missed.map((missed) => {
+              const correct = correctOf(missed.findingId);
+              return (
+                <li className="match-item match-item--missed" key={missed.findingId}>
+                  <div className="match-item__head">
+                    <h4>{missed.title[lang]}</h4>
+                    <span className="badge badge--warn">{t('results.missed')}</span>
+                  </div>
+                  <div className="badges">
+                    <CategoryBadge category={missed.category} />
+                    <SeverityBadge severity={missed.severity} />
+                  </div>
+                  {question && correct?.anchors[0] ? (
+                    <p className="anchor">
+                      {anchorText(
+                        question,
+                        correct.anchors[0].file,
+                        correct.anchors[0].side,
+                        correct.anchors[0].start,
+                        correct.anchors[0].end,
+                        t('review.anchorFile'),
+                        lang,
+                      )}
+                    </p>
+                  ) : null}
+                  {correct ? <p>{correct.explanation[lang]}</p> : null}
+                  {correct?.correctedCode ? (
+                    <details>
+                      <summary>{t('results.correctedCode')}</summary>
+                      <pre className="code">{correct.correctedCode}</pre>
+                    </details>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {score.falsePositives.length > 0 ? (
+        <section className="result-section">
+          <h3>{t('results.falsePositive')}</h3>
+          <ul className="match-list">
+            {score.falsePositives.map((falsePositive) => {
+              const answerFinding = answerFindings.get(falsePositive.answerId);
+              return (
+                <li className="match-item match-item--fp" key={falsePositive.answerId}>
+                  <div className="badges">
+                    <CategoryBadge category={falsePositive.category} />
+                    <SeverityBadge severity={falsePositive.severity} />
+                  </div>
+                  {question ? (
+                    <p className="anchor">
+                      {anchorText(question, falsePositive.fileId, falsePositive.side, falsePositive.start, falsePositive.end, t('review.anchorFile'), lang)}
+                    </p>
+                  ) : null}
+                  {answerFinding && question ? (
+                    <p>{optionText(question, 'reason', answerFinding.reasonId, lang) ?? '—'}</p>
+                  ) : null}
+                  <p className="hint">{t('results.unmatchedNote')}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {related.length > 0 ? (
+        <section className="related">
+          <h3>{t('results.related')}</h3>
+          <ul>
+            {related.map((candidate) => (
+              <li key={candidate.id}>
+                <a href={routeHref({ name: 'practice', questionId: candidate.id })}>{candidate.title[lang]}</a>{' '}
+                <DifficultyBadge difficulty={candidate.difficulty} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </article>
+  );
+}
+
+export function ResultsPage({ attemptId }: ResultsPageProps) {
+  const { t, lang } = useI18n();
+  const attempt: Attempt | null = useMemo(
+    () => loadAttempts().find((candidate) => candidate.id === attemptId) ?? null,
+    [attemptId],
+  );
+
+  if (!attempt) {
+    return (
+      <section className="page">
+        <h1>{t('common.notFound')}</h1>
+        <p>
+          <a href="#/">{t('common.backHome')}</a>
+        </p>
+      </section>
+    );
+  }
+
+  const totals = attempt.results.reduce(
+    (accumulator, result) => ({
+      tp: accumulator.tp + result.score.tpCount,
+      fn: accumulator.fn + result.score.fnCount,
+      fp: accumulator.fp + result.score.fpCount,
+      major: accumulator.major + result.score.majorMisses,
+    }),
+    { tp: 0, fn: 0, fp: 0, major: 0 },
+  );
+  const discovery = totals.tp + totals.fn === 0 ? null : totals.tp / (totals.tp + totals.fn);
+  const precision = totals.tp + totals.fp === 0 ? null : totals.tp / (totals.tp + totals.fp);
+  const singleQuestionId = attempt.results.length === 1 ? attempt.results[0].questionId : null;
+
+  function scrollTo(questionId: string) {
+    document.getElementById(`result-${questionId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  return (
+    <section className="page">
+      <nav className="breadcrumb" aria-label={t('list.heading')}>
+        <a href="#/">{t('list.heading')}</a>
+      </nav>
+
+      <header className="results-head">
+        <div>
+          <h1>{t('results.heading')}</h1>
+          <p className="muted small">{formatDateTime(attempt.submittedAt, lang)}</p>
+          <p className="muted small">
+            <span className={`badge ${attempt.mode === 'exam' ? 'badge--warn' : 'badge--muted'}`}>
+              {t(`review.${attempt.mode}`)}
+            </span>{' '}
+            {t('exam.setup.count')}: {attempt.results.length}
+          </p>
+        </div>
+        <div className="score-hero">
+          <span className="score-hero__value">{formatScore(attempt.score)}</span>
+          <span className="score-hero__unit">/ 100</span>
+        </div>
+      </header>
+
+      {attempt.timedOut ? (
+        <p className="callout callout--warn" role="status">
+          {t('results.timedOut')}
+        </p>
+      ) : null}
+
+      <dl className="metric-grid">
+        <div className="metric">
+          <dt>{t('results.discovery')}</dt>
+          <dd>{formatPercent(discovery) ?? t('results.notApplicable')}</dd>
+        </div>
+        <div className="metric">
+          <dt>{t('results.precision')}</dt>
+          <dd>{formatPercent(precision) ?? t('results.notApplicable')}</dd>
+        </div>
+        <div className="metric">
+          <dt>{t('results.majorMisses')}</dt>
+          <dd>{totals.major}</dd>
+        </div>
+        <div className="metric">
+          <dt>{t('exam.setup.count')}</dt>
+          <dd>{attempt.results.length}</dd>
+        </div>
+      </dl>
+
+      {attempt.results.length > 1 ? (
+        <nav className="result-nav" aria-label={t('results.heading')}>
+          {attempt.results.map((result, index) => {
+            const question = getQuestion(result.questionId);
+            return (
+              <button key={result.questionId} type="button" className="button button--ghost button--sm" onClick={() => scrollTo(result.questionId)}>
+                {index + 1}. {question?.title[lang] ?? result.questionId} — {formatScore(result.score.score)}
+              </button>
+            );
+          })}
+        </nav>
+      ) : null}
+
+      <div className="result-cards">
+        {attempt.results.map((result) => (
+          <AnswerReview key={result.questionId} questionId={result.questionId} result={result} />
+        ))}
+      </div>
+
+      <div className="actions">
+        {singleQuestionId ? (
+          <a className="button" href={routeHref({ name: 'practice', questionId: singleQuestionId })}>
+            {t('results.retry')}
+          </a>
+        ) : null}
+        <a className="button button--primary" href="#/">
+          {t('results.backToList')}
+        </a>
+      </div>
+    </section>
+  );
+}

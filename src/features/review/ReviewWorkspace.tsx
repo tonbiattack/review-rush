@@ -1,0 +1,274 @@
+import { useMemo, useState } from 'react';
+import { computeDiff } from '../../domain/diff';
+import type { AnchorSide, AnswerFinding, Category, Question, Severity } from '../../domain/types';
+import { DifficultyBadge, LanguageBadge, SeverityBadge } from '../../components/Badges';
+import { DiffViewer, type DiffView, type LineSelection } from '../../components/DiffViewer';
+import { useI18n } from '../../i18n/I18nProvider';
+import { formatAnchorLabel } from '../../lib/format';
+import { FindingFields } from './FindingFields';
+import { isComplete, type FindingValues } from './findingValues';
+
+export interface ReviewTarget {
+  fileId: string;
+  side: AnchorSide;
+  start?: number;
+  end?: number;
+}
+
+const EMPTY_VALUES: FindingValues = { category: '', severity: '', reasonId: '', fixId: '' };
+
+function nextFindingId(findings: AnswerFinding[]): string {
+  const max = findings.reduce((highest, finding) => {
+    const match = /^a(\d+)$/.exec(finding.id);
+    return match ? Math.max(highest, Number(match[1])) : highest;
+  }, 0);
+  return `a${max + 1}`;
+}
+
+interface ReviewWorkspaceProps {
+  question: Question;
+  findings: AnswerFinding[];
+  onFindingsChange: (findings: AnswerFinding[]) => void;
+}
+
+/**
+ * 問題文・差分・指摘一覧をまとめた作業領域。採点や提出は呼び出し側が持つ。
+ * 選択・編集中の指摘はここで管理する。
+ */
+export function ReviewWorkspace({ question, findings, onFindingsChange }: ReviewWorkspaceProps) {
+  const { t, lang } = useI18n();
+  const [target, setTarget] = useState<ReviewTarget | null>(null);
+  const [editorTarget, setEditorTarget] = useState<ReviewTarget | null>(null);
+  const [draft, setDraft] = useState<FindingValues>(EMPTY_VALUES);
+  const [view, setView] = useState<DiffView>('changes');
+
+  const diffs = useMemo(
+    () => question.files.map((file) => ({ file, rows: computeDiff(file.before, file.after) })),
+    [question],
+  );
+
+  const wholeFileLabel = t('review.anchorFile');
+
+  function pathOf(fileId: string): string {
+    return question.files.find((file) => file.id === fileId)?.path ?? fileId;
+  }
+
+  function labelFor(value: ReviewTarget): string {
+    return formatAnchorLabel(
+      { fileId: value.fileId, side: value.side, start: value.start, end: value.end },
+      pathOf(value.fileId),
+      wholeFileLabel,
+      lang,
+    );
+  }
+
+  function openEditor(next: ReviewTarget) {
+    setEditorTarget(next);
+    setDraft(EMPTY_VALUES);
+  }
+
+  function handleSelectionChange(selection: LineSelection | null) {
+    setTarget(selection);
+    if (!selection) setEditorTarget(null);
+  }
+
+  function handleRequestAdd(selection: LineSelection) {
+    openEditor(selection);
+  }
+
+  function addFinding() {
+    if (!editorTarget || !isComplete(draft)) return;
+    const finding: AnswerFinding = {
+      id: nextFindingId(findings),
+      fileId: editorTarget.fileId,
+      side: editorTarget.side,
+      start: editorTarget.start,
+      end: editorTarget.end,
+      category: draft.category as Category,
+      severity: draft.severity as Severity,
+      reasonId: draft.reasonId,
+      fixId: draft.fixId,
+    };
+    onFindingsChange([...findings, finding]);
+    setEditorTarget(null);
+    setTarget(null);
+  }
+
+  function updateFinding(id: string, patch: Partial<FindingValues>) {
+    onFindingsChange(
+      findings.map((finding) => (finding.id === id ? ({ ...finding, ...patch } as AnswerFinding) : finding)),
+    );
+  }
+
+  function removeFinding(id: string) {
+    onFindingsChange(findings.filter((finding) => finding.id !== id));
+  }
+
+  const diffSelection: LineSelection | null =
+    target && target.side !== 'file' && target.start !== undefined && target.end !== undefined
+      ? { fileId: target.fileId, side: target.side, start: target.start, end: target.end }
+      : null;
+
+  const draftComplete = isComplete(draft);
+
+  return (
+    <article className="review" aria-labelledby="question-title">
+      <header className="review__head">
+        <div className="meta-row">
+          <LanguageBadge language={question.language} />
+          <DifficultyBadge difficulty={question.difficulty} />
+          <span className="meta-tags">{question.tags.join(' · ')}</span>
+        </div>
+        <h1 id="question-title">{question.title[lang]}</h1>
+      </header>
+
+      <dl className="context-grid">
+        <div className="context-grid__item">
+          <dt>{t('review.context')}</dt>
+          <dd>{question.context[lang]}</dd>
+        </div>
+        <div className="context-grid__item">
+          <dt>{t('review.requirements')}</dt>
+          <dd>{question.requirements[lang]}</dd>
+        </div>
+        {question.environment ? (
+          <div className="context-grid__item">
+            <dt>{t('review.environment')}</dt>
+            <dd>{question.environment[lang]}</dd>
+          </div>
+        ) : null}
+        {question.prerequisites ? (
+          <div className="context-grid__item">
+            <dt>{t('review.prerequisites')}</dt>
+            <dd>{question.prerequisites[lang]}</dd>
+          </div>
+        ) : null}
+      </dl>
+
+      <section className="diff-section" aria-label={t('review.diff')}>
+        <h2>{t('review.diff')}</h2>
+        <p className="hint">{t('review.diffHint')}</p>
+        {diffs.map(({ file, rows }) => (
+          <DiffViewer
+            key={file.id}
+            fileId={file.id}
+            path={file.path}
+            rows={rows}
+            view={view}
+            onViewChange={setView}
+            selection={diffSelection}
+            onSelectionChange={handleSelectionChange}
+            onRequestAdd={handleRequestAdd}
+          />
+        ))}
+      </section>
+
+      <div className="selection-bar">
+        <div className="selection-bar__info">
+          <span className="selection-bar__label">{t('review.selection')}</span>
+          <span className="selection-bar__value">{target ? labelFor(target) : t('review.noSelection')}</span>
+        </div>
+        <div className="selection-bar__actions">
+          <button
+            type="button"
+            className="button button--ghost button--sm"
+            onClick={() => {
+              const first = question.files[0];
+              if (!first) return;
+              const wholeFile: ReviewTarget = { fileId: first.id, side: 'file' };
+              setTarget(wholeFile);
+              openEditor(wholeFile);
+            }}
+          >
+            {t('review.wholeFile')}
+          </button>
+          <button
+            type="button"
+            className="button button--primary button--sm"
+            disabled={!target}
+            onClick={() => {
+              if (target) openEditor(target);
+            }}
+          >
+            {t('review.addFinding')}
+          </button>
+        </div>
+      </div>
+
+      {editorTarget ? (
+        <section className="editor-panel" aria-labelledby="editor-title">
+          <div className="editor-panel__head">
+            <h2 id="editor-title">{t('review.addPanel')}</h2>
+            <span className="finding__anchor">{labelFor(editorTarget)}</span>
+          </div>
+          <p className="hint">{t('review.addPanelHint')}</p>
+          <FindingFields
+            question={question}
+            value={draft}
+            onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+            idPrefix="draft"
+          />
+          {!draftComplete ? <p className="hint">{t('review.incompleteHint')}</p> : null}
+          <div className="editor-panel__actions">
+            <button type="button" className="button" onClick={() => setEditorTarget(null)}>
+              {t('common.cancel')}
+            </button>
+            <button
+              type="button"
+              className="button button--primary"
+              disabled={!draftComplete}
+              onClick={addFinding}
+            >
+              {t('common.add')}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="findings" aria-labelledby="findings-heading">
+        <div className="findings__head">
+          <h2 id="findings-heading">
+            {t('review.findings')} <span className="count">{findings.length}</span>
+          </h2>
+          <p className="hint">{t('review.normalCodeNote')}</p>
+        </div>
+
+        {findings.length === 0 ? (
+          <p className="empty-inline">{t('review.findingsEmpty')}</p>
+        ) : (
+          <ul className="finding-list">
+            {findings.map((finding, index) => (
+              <li className="finding" key={finding.id}>
+                <div className="finding__head">
+                  <div>
+                    <h3>{t('review.findingIndex', { index: index + 1 })}</h3>
+                    <span className="finding__anchor">{labelFor(finding)}</span>
+                  </div>
+                  <div className="finding__head-actions">
+                    <SeverityBadge severity={finding.severity} />
+                    <button
+                      type="button"
+                      className="button button--ghost button--sm"
+                      onClick={() => removeFinding(finding.id)}
+                    >
+                      {t('review.remove')}
+                    </button>
+                  </div>
+                </div>
+                <FindingFields
+                  question={question}
+                  value={finding}
+                  onChange={(patch) => updateFinding(finding.id, patch)}
+                  idPrefix={`finding-${finding.id}`}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="sr-only" role="status">
+          {t('review.addedCount', { count: findings.length })}
+        </p>
+      </section>
+    </article>
+  );
+}
