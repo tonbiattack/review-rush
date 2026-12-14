@@ -41,6 +41,14 @@ const ja = {
   'list.answered': '回答済み',
   'list.bestScore': '最高 {score} 点',
   'list.normal': '正常コード',
+  'list.audience.title': '対象読者',
+  'list.audience.body':
+    'コードレビューをする機会・される機会があるエンジニア向けです。レビュー未経験でも、基本文法が読めれば始められます。',
+  'list.audience.prereqLabel': '前提知識',
+  'list.audience.prereq':
+    '変数・条件分岐・ループ・関数・例外処理など、日常的に使う文法。特定の言語やフレームワークの深い知識は求めません。',
+  'list.audience.hint':
+    '初めての方は、難易度で「初級」を選ぶか、練習画面の「解き方と用語集」を開いてください。',
 
   'difficulty.beginner': '初級',
   'difficulty.intermediate': '中級',
@@ -99,6 +107,28 @@ const ja = {
   'review.timeSpent': '経過 {time}',
   'review.answerCount': '{count} 件の指摘',
   'review.keyboardHelp': 'キーボード: ↑↓ 移動 / Shift+↑↓ 範囲 / Enter 指摘を追加 / Esc 選択解除',
+
+  'practice.guide.title': '解き方と用語集（初めての方へ）',
+  'practice.guide.lead': 'コードを実行する必要はありません。次の手順で 1 問を最後まで解けます。',
+  'practice.guide.steps': '解き方',
+  'practice.guide.step1': '「背景」「要件」と差分を読む。',
+  'practice.guide.step2': '気になる行をクリックして選ぶ（Shift+矢印で範囲を広げる）。',
+  'practice.guide.step3': '「この範囲に指摘を追加」から根拠を選ぶ。分類と重大度は自動で決まる。',
+  'practice.guide.step4': '修正案は任意。選ぶと採点でボーナス。',
+  'practice.guide.step5': '「提出して採点する」で答え合わせ。指摘がなければ「指摘なしで承認」。',
+  'practice.guide.termsTitle': '用語',
+  'practice.guide.termDiff': '差分',
+  'practice.guide.termDiffDesc': '修正前と修正後のコードの違い。追加行（＋）と削除行（−）で表示される。',
+  'practice.guide.termFinding': '指摘',
+  'practice.guide.termFindingDesc': '気になる問題点。場所・根拠（・修正案）をセットで登録する。',
+  'practice.guide.termReason': '根拠',
+  'practice.guide.termReasonDesc': 'なぜ問題だと言えるか。練習では根拠を選ぶと分類と重大度が自動で決まる。',
+  'practice.guide.termFix': '修正案',
+  'practice.guide.termFixDesc': 'どう直すか。練習では任意だが、一致するとボーナス点。',
+  'practice.guide.termSeverity': '重大度',
+  'practice.guide.termSeverityDesc': '問題の深刻さ（致命的・高・中・低）。',
+  'practice.guide.termFalsePositive': '誤指摘',
+  'practice.guide.termFalsePositiveDesc': '正解ではない指摘。指摘しすぎると減点される。正常なコードの問題もある。',
 
   'diff.added': '追加',
   'diff.removed': '削除',
@@ -376,6 +406,14 @@ const en: Record<TranslationKey, string> = {
   'list.answered': 'Answered',
   'list.bestScore': 'Best {score}',
   'list.normal': 'Clean code',
+  'list.audience.title': 'Who this is for',
+  'list.audience.body':
+    'For engineers who review code or have their code reviewed. No review experience is needed—if you can read basic syntax, you can start.',
+  'list.audience.prereqLabel': 'Prerequisites',
+  'list.audience.prereq':
+    'Everyday syntax such as variables, conditionals, loops, functions and exceptions. Deep knowledge of a specific language or framework is not required.',
+  'list.audience.hint':
+    'New here? Filter by “Beginner” difficulty, or open “How to solve & glossary” on any practice page.',
 
   'difficulty.beginner': 'Beginner',
   'difficulty.intermediate': 'Intermediate',
@@ -434,6 +472,33 @@ const en: Record<TranslationKey, string> = {
   'review.timeSpent': 'Elapsed {time}',
   'review.answerCount': '{count} findings',
   'review.keyboardHelp': 'Keyboard: ↑↓ move / Shift+↑↓ extend / Enter add / Esc clear',
+
+  'practice.guide.title': 'How to solve & glossary (for first-timers)',
+  'practice.guide.lead': 'Nothing to install or run. Follow these steps to finish a question.',
+  'practice.guide.steps': 'Steps',
+  'practice.guide.step1': 'Read the context, requirements and diff.',
+  'practice.guide.step2': 'Click the lines that look wrong (Shift+arrows extends the range).',
+  'practice.guide.step3':
+    'Press “Add a finding here” and pick a reason. Category and severity follow automatically.',
+  'practice.guide.step4': 'A fix is optional; matching it earns bonus points.',
+  'practice.guide.step5':
+    'Press “Submit for scoring” to review. If the code looks clean, use “Approve with no findings”.',
+  'practice.guide.termsTitle': 'Glossary',
+  'practice.guide.termDiff': 'Diff',
+  'practice.guide.termDiffDesc':
+    'The change between the old and new code. Added lines (+) and removed lines (−) are shown.',
+  'practice.guide.termFinding': 'Finding',
+  'practice.guide.termFindingDesc': 'A problem you spotted: location plus reason (and optionally a fix).',
+  'practice.guide.termReason': 'Reason',
+  'practice.guide.termReasonDesc':
+    'Why it is a problem. In practice, picking the reason sets the category and severity.',
+  'practice.guide.termFix': 'Fix',
+  'practice.guide.termFixDesc': 'How to correct it. Optional in practice; a match earns bonus points.',
+  'practice.guide.termSeverity': 'Severity',
+  'practice.guide.termSeverityDesc': 'How serious the problem is (critical, high, medium, low).',
+  'practice.guide.termFalsePositive': 'False positive',
+  'practice.guide.termFalsePositiveDesc':
+    'A finding that is not correct. Too many reduce your score; some questions contain clean code.',
 
   'diff.added': 'Added',
   'diff.removed': 'Removed',

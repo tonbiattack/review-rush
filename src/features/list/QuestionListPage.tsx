@@ -93,6 +93,17 @@ export function QuestionListPage() {
         </button>
       </div>
 
+      <section className="audience" aria-labelledby="audience-title">
+        <p className="eyebrow" id="audience-title">
+          {t('list.audience.title')}
+        </p>
+        <p className="audience__body">{t('list.audience.body')}</p>
+        <p className="audience__prereq">
+          <strong>{t('list.audience.prereqLabel')}:</strong> {t('list.audience.prereq')}
+        </p>
+        <p className="audience__hint">{t('list.audience.hint')}</p>
+      </section>
+
       <form
         className="filters"
         aria-label={t('list.heading')}

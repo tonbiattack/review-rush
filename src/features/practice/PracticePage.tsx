@@ -116,6 +116,45 @@ export function PracticePage({ questionId }: PracticePageProps) {
         <a href="#/">{t('list.heading')}</a>
       </nav>
 
+      <details className="practice-guide">
+        <summary>{t('practice.guide.title')}</summary>
+        <div className="practice-guide__body">
+          <p className="hint">{t('practice.guide.lead')}</p>
+          <h2>{t('practice.guide.steps')}</h2>
+          <ol>
+            {(
+              [
+                'practice.guide.step1',
+                'practice.guide.step2',
+                'practice.guide.step3',
+                'practice.guide.step4',
+                'practice.guide.step5',
+              ] as const
+            ).map((key) => (
+              <li key={key}>{t(key)}</li>
+            ))}
+          </ol>
+          <h2>{t('practice.guide.termsTitle')}</h2>
+          <dl>
+            {(
+              [
+                ['practice.guide.termDiff', 'practice.guide.termDiffDesc'],
+                ['practice.guide.termFinding', 'practice.guide.termFindingDesc'],
+                ['practice.guide.termReason', 'practice.guide.termReasonDesc'],
+                ['practice.guide.termFix', 'practice.guide.termFixDesc'],
+                ['practice.guide.termSeverity', 'practice.guide.termSeverityDesc'],
+                ['practice.guide.termFalsePositive', 'practice.guide.termFalsePositiveDesc'],
+              ] as const
+            ).map(([term, desc]) => (
+              <div key={term}>
+                <dt>{t(term)}</dt>
+                <dd>{t(desc)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </details>
+
       <div className="hud" aria-hidden="true">
         <span className="hud__pill">{t('review.timeSpent', { time: formatDuration(elapsed) })}</span>
         <span className="hud__pill">{t('review.answerCount', { count: findings.length })}</span>

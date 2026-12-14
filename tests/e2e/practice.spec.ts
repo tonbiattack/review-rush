@@ -2,6 +2,17 @@ import { expect, test } from '@playwright/test';
 import { addFinding, openGoQuestion, solveGoQuestion } from './helpers';
 
 test.describe('練習（レビュー→採点）', () => {
+  test('初めての方へ解き方と用語集を開ける', async ({ page }) => {
+    await openGoQuestion(page);
+    const guide = page.locator('details.practice-guide');
+    await expect(guide).toBeVisible();
+    await expect(guide.locator('summary')).toHaveText('解き方と用語集（初めての方へ）');
+    await guide.locator('summary').click();
+    await expect(guide).toHaveAttribute('open', '');
+    await expect(guide).toContainText('解き方');
+    await expect(guide).toContainText('誤指摘');
+  });
+
   test('行を選んで指摘を 1 件登録し、提出すると採点結果へ進む', async ({ page }) => {
     await openGoQuestion(page);
     await addFinding(page, 29);

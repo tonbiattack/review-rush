@@ -11,6 +11,19 @@ async function startExam(page: import('@playwright/test').Page, count = 2) {
 }
 
 test.describe('模擬試験', () => {
+  test('難易度で出題対象を絞り込める', async ({ page }) => {
+    await page.goto('/#/exam');
+    const group = page.getByRole('group', { name: '難易度' });
+    await expect(group).toBeVisible();
+    for (const name of ['初級', '中級', '上級']) {
+      await expect(group.getByRole('checkbox', { name })).toBeChecked();
+    }
+    const available = page.locator('.exam-setup > p.muted.small').first();
+    const before = await available.textContent();
+    await group.getByRole('checkbox', { name: '上級' }).uncheck();
+    await expect(available).not.toHaveText(before ?? '');
+  });
+
   test('開始→回答→提出→結果の流れ', async ({ page }) => {
     await page.goto('/#/exam');
     await expect(page.getByRole('heading', { level: 1, name: '模擬試験' })).toBeVisible();

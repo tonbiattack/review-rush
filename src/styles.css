@@ -443,6 +443,100 @@ h5 {
   color: var(--ok);
 }
 
+.audience {
+  margin: 1rem 0 1.25rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+
+.audience .eyebrow {
+  margin: 0 0 0.3rem;
+}
+
+.audience__body {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.audience__prereq {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.audience__hint {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.practice-guide {
+  margin: 0 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+
+.practice-guide > summary {
+  padding: 0.65rem 0.9rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.practice-guide__body {
+  padding: 0.55rem 0.9rem 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.practice-guide__body .hint {
+  margin-top: 0;
+}
+
+.practice-guide__body h2 {
+  margin: 0.8rem 0 0.35rem;
+  font-size: 0.9rem;
+}
+
+.practice-guide__body ol {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.practice-guide__body dl {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.practice-guide__body dl > div {
+  display: grid;
+  grid-template-columns: 7em 1fr;
+  gap: 0.6rem;
+}
+
+.practice-guide__body dt {
+  font-weight: 600;
+}
+
+.practice-guide__body dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+@media (max-width: 520px) {
+  .practice-guide__body dl > div {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+}
+
 /* -------------------------------------------------------------- buttons */
 
 .button {
