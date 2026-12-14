@@ -32,11 +32,12 @@ npm run test:e2e       # Playwright（初回は npx playwright install chromium�
 | `npm run content:stats` | 問題数・分野・言語の集計 |
 | `npm run test:unit` | Vitest（unit・カバレッジは `test:coverage`） |
 | `npm run test:e2e` | Playwright（ポート 4879、IPv4 明示） |
-| `npm run build` | 型チェックと本番ビルド |
+| `npm run build` | 型チェックと本番ビルド（問題共有ページと sitemap.xml を `dist` に生成） |
+| `npm run share:images` | 問題ごとの OGP 画像（1200×630 JPEG）を `public/og/` に生成 |
 
 ## 教材
 
-`src/content/questions/<language>/<id>.json` に配置します。追加後は `npm run content:validate` を通してください。
+`src/content/questions/<language>/<id>.json` に配置します。追加後は `npm run content:validate` を通し、`npm run share:images` で OGP 画像を更新してコミットしてください。
 スキーマは `src/content/schema/question.schema.json`、人向けの説明は `docs/SPEC.md` にあります。
 事故・障害を題材にした教材の参考資料と取り扱いは [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md) にまとめています。
 問題数の維持方針・周回暗記対策・追加テンプレートとチェックリストは [docs/CONTENT-GUIDELINES.md](docs/CONTENT-GUIDELINES.md) を参照してください。

@@ -312,6 +312,21 @@ const ja = {
   'history.reviewOpen': '問題を解き直す',
   'history.importHint': 'エクスポートした JSON を選択する。',
 
+  'share.questionTitle': 'この問題を共有',
+  'share.questionHint':
+    '共有文とリンクには問題 ID だけが入ります。回答・正解・履歴は含まれません。',
+  'share.questionHeadline': '「この差分、バグはどこ？」Review Rush でコードレビューに挑戦',
+  'share.resultTitle': '結果を共有',
+  'share.resultHint': 'スコアと分野別の要約だけを共有します。回答内容や履歴は含まれません。',
+  'share.resultHeadline': 'Review Rush でコードレビューに挑戦',
+  'share.resultScore': 'スコア: {score}/100（{mode}）',
+  'share.best': '得意: {category} {rate}%',
+  'share.weak': '苦手: {category} {rate}%',
+  'share.focus': '分野: {category} {rate}%',
+  'share.x': 'X で共有',
+  'share.copy': '共有文をコピー',
+  'share.copied': 'コピーしました',
+
   'app.footerNote':
     '静的サイトのため正解データは配信物に含まれる。学習・自己評価用であり、採用選考の不正防止機能ではない。',
   'app.sourceLink': 'GitHub リポジトリ',
@@ -631,6 +646,21 @@ const en: Record<TranslationKey, string> = {
   'history.counts': 'Counts',
   'history.reviewOpen': 'Revisit this question',
   'history.importHint': 'Choose a JSON file exported from this site.',
+
+  'share.questionTitle': 'Share this question',
+  'share.questionHint':
+    'The share text and link contain only the question ID. Answers, correct findings and history are not included.',
+  'share.questionHeadline': 'Can you spot the bug in this diff? Practice code review on Review Rush',
+  'share.resultTitle': 'Share your result',
+  'share.resultHint': 'Only your score and category summary are shared. Answers and history are not included.',
+  'share.resultHeadline': 'Took on a code review challenge on Review Rush',
+  'share.resultScore': 'Score: {score}/100 ({mode})',
+  'share.best': 'Strong: {category} {rate}%',
+  'share.weak': 'Weak: {category} {rate}%',
+  'share.focus': 'Category: {category} {rate}%',
+  'share.x': 'Share on X',
+  'share.copy': 'Copy share text',
+  'share.copied': 'Copied',
 
   'app.footerNote':
     'This is a static site, so the correct data ships with it. It is for learning and self-assessment, not for preventing cheating in hiring.',

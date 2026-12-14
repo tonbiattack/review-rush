@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { routeHref } from '../../app/router';
 import { CategoryBadge, DifficultyBadge, SeverityBadge } from '../../components/Badges';
 import { CodeBlock } from '../../components/CodeBlock';
+import { ShareBox } from '../../components/ShareBox';
 import { getQuestion, questions } from '../../content';
 import type {
   AnchorSide,
@@ -14,6 +15,7 @@ import type {
 import { pickNextQuestionId } from '../../domain/nextQuestion';
 import { useI18n } from '../../i18n/I18nProvider';
 import { formatAnchorLabel, formatDateTime, formatPercent, formatScore } from '../../lib/format';
+import { attemptShareText } from '../../lib/share';
 import { loadAttempts } from '../../lib/storage';
 import { optionText } from '../review/options';
 
@@ -510,6 +512,12 @@ export function ResultsPage({ attemptId }: ResultsPageProps) {
       <p className="muted small">
         <a href={routeHref({ name: 'scoring' })}>{t('results.scoringLink')}</a>
       </p>
+
+      <ShareBox
+        title={t('share.resultTitle')}
+        hint={t('share.resultHint')}
+        text={attemptShareText(attempt, lang)}
+      />
 
       {attempt.results.length > 1 ? (
         <nav className="result-nav" aria-label={t('results.heading')}>

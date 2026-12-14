@@ -114,6 +114,7 @@
 - [ ] 日英の両方を自然な文で書いた（`untranslated-*` 警告を出さない）
 - [ ] 既存問題を修正したら `version` を上げた
 - [ ] `npm run content:validate` / `npm run test:unit` が通る
+- [ ] `npm run share:images` で `public/og/<id>.jpg` を生成し、コミットした（ビルド時に問題共有ページ `/q/<id>/` と sitemap.xml が生成される）
 - [ ] 事故ベース（`source.type: "incident"`）は `source.url` / `source.license` / `source.attribution` を埋め、`docs/ATTRIBUTION.md` に追記した
 
 ## 4. 日英追加の方針
