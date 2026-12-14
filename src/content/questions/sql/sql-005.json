@@ -1,16 +1,14 @@
 {
   "id": "sql-005",
-  "version": 1,
+  "version": 2,
   "language": "sql",
   "difficulty": "intermediate",
   "tags": [
-    "offset",
-    "keyset",
-    "deep-pagination"
+    "pagination"
   ],
   "title": {
-    "ja": "OFFSET による深いページング",
-    "en": "Deep pagination with OFFSET"
+    "ja": "記事一覧のページング",
+    "en": "Paginating articles"
   },
   "context": {
     "ja": "記事一覧の 500 ページ目を取得するクエリ。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "OFFSET が先行行をすべて生成して捨てている",
             "en": "OFFSET generates and discards every preceding row"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "ORDER BY が無い",
-            "en": "There is no ORDER BY"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "WHERE が無い",
             "en": "There is no WHERE"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "ORDER BY が無い",
+            "en": "There is no ORDER BY"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-1",
           "text": {
             "ja": "最終行の (published_at, id) を起点にするキーセットページングに変える",
             "en": "Switch to keyset pagination anchored on the last (published_at, id)"
           }
         },
         {
-          "id": "f2",
-          "text": {
-            "ja": "LIMIT を大きくする",
-            "en": "Increase LIMIT"
-          }
-        },
-        {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "OFFSET をページ番号で割る",
             "en": "Divide OFFSET by the page number"
           }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "LIMIT を大きくする",
+            "en": "Increase LIMIT"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "OFFSET は先行行を読み飛ばすのではなく生成して破棄します。ページ番号が大きくなるほど走査とソートのコストが増え、最終ページほど遅くなります。",
         "en": "OFFSET generates and discards the preceding rows rather than skipping them. Larger page numbers cost more scanning and sorting, so the last pages are the slowest."

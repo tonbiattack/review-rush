@@ -72,6 +72,47 @@ describe('scoreQuestion — 通常問題', () => {
     expect(score.score).toBe(0);
     expect(score.fnCount).toBe(1);
   });
+
+  it('acceptedFixIds に含まれる別解でも満点になる', () => {
+    const withAlternatives = makeQuestion({
+      findings: [makeFinding({ acceptedFixIds: ['x1', 'x2'] })],
+    });
+    const accepted = scoreQuestion(withAlternatives, makeAnswer([makeAnswerFinding({ fixId: 'x2' })]));
+    expect(accepted.score).toBe(100);
+    expect(accepted.matches[0].fixCorrect).toBe(true);
+  });
+
+  it('acceptedReasonIds に含まれる別解の根拠でも満点になる', () => {
+    const withAlternatives = makeQuestion({
+      findings: [makeFinding({ acceptedReasonIds: ['r1', 'r2'] })],
+    });
+    const accepted = scoreQuestion(withAlternatives, makeAnswer([makeAnswerFinding({ reasonId: 'r2' })]));
+    expect(accepted.score).toBe(100);
+    expect(accepted.matches[0].reasonCorrect).toBe(true);
+  });
+
+  it('accepted に含まれない修正案は部分点に留まり、誤指摘は 0 点になる', () => {
+    const withAlternatives = makeQuestion({
+      findings: [
+        makeFinding({
+          fixOptions: [
+            { id: 'x1', text: { ja: '修正1', en: 'Fix 1' } },
+            { id: 'x2', text: { ja: '修正2', en: 'Fix 2' } },
+            { id: 'x3', text: { ja: '修正3', en: 'Fix 3' } },
+          ],
+          acceptedFixIds: ['x1', 'x2'],
+        }),
+      ],
+    });
+    const partial = scoreQuestion(withAlternatives, makeAnswer([makeAnswerFinding({ fixId: 'x3' })]));
+    expect(partial.score).toBe(90);
+    expect(partial.matches[0].fixCorrect).toBe(false);
+
+    const wrongLocation = scoreQuestion(withAlternatives, makeAnswer([makeAnswerFinding({ start: 1, end: 2 })]));
+    expect(wrongLocation.score).toBe(0);
+    expect(wrongLocation.fpCount).toBe(1);
+    expect(wrongLocation.majorMisses).toBe(1);
+  });
 });
 
 describe('scoreQuestion — 正常コード（指摘なし）', () => {

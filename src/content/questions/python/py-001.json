@@ -1,16 +1,15 @@
 {
   "id": "py-001",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "intermediate",
   "tags": [
     "async",
-    "blocking-io",
     "fastapi"
   ],
   "title": {
-    "ja": "async エンドポイント内の同期待ち",
-    "en": "Blocking call inside an async endpoint"
+    "ja": "為替レート取得の FastAPI ハンドラ",
+    "en": "FastAPI handler for exchange rates"
   },
   "context": {
     "ja": "為替レートを外部 API から取得する FastAPI のハンドラ。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
+          "text": {
+            "ja": "JSON のデコードに失敗する可能性がある",
+            "en": "JSON decoding may fail"
+          }
+        },
+        {
+          "id": "r-f01-1",
           "text": {
             "ja": "同期 I/O がイベントループをブロックする",
             "en": "Synchronous I/O blocks the event loop"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "上流が遅いだけでなく、リトライで二重送信になる",
             "en": "The upstream is slow and retries double-send"
           }
-        },
-        {
-          "id": "r3",
-          "text": {
-            "ja": "JSON のデコードに失敗する可能性がある",
-            "en": "JSON decoding may fail"
-          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-1",
           "text": {
             "ja": "httpx.AsyncClient 等の非同期クライアントに変え、timeout を設定する",
             "en": "Use an async client such as httpx.AsyncClient and set a timeout"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "retry を増やす",
             "en": "Increase retries"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "ハンドラを def にして同期のままにする",
             "en": "Keep it synchronous by making the handler def"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "requests.get はブロックする同期 I/O で、async 関数のイベントループを占有します。1 リクエストが上流の遅延を待つ間、他のリクエストが処理されません。timeout も無いため、上流が応答しないとワーカーが枯渇します。",
         "en": "requests.get is blocking synchronous I/O and occupies the event loop. While one request waits for the upstream, the others cannot be processed. There is also no timeout, so an unresponsive upstream can exhaust the workers."

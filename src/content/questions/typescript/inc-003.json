@@ -1,17 +1,16 @@
 {
   "id": "inc-003",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "advanced",
   "tags": [
     "incident",
-    "split-brain",
     "conflict",
     "dual-write"
   ],
   "title": {
-    "ja": "2 つのプライマリへの同時書き込み",
-    "en": "Writing to two primaries at once"
+    "ja": "DB 移行期間の書き込み処理",
+    "en": "Writes during a DB migration"
   },
   "context": {
     "ja": "DB 移行期間中の二重書き込み。実在の分断障害を題材にした創作シナリオ。",
@@ -49,52 +48,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "両系へ書くが、競合時にどちらを正とするかの規則が無い",
-            "en": "Both are written but no rule decides which wins on conflict"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "Promise.all が片方の失敗を待つ",
             "en": "Promise.all waits on either failure"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "User がイミュータブルでない",
             "en": "User is not immutable"
           }
-        }
-      ],
-      "correctReasonId": "r1",
-      "fixOptions": [
-        {
-          "id": "f1",
-          "text": {
-            "ja": "書き込み先を 1 つにし、もう片方はレプリカとして非同期反映にする",
-            "en": "Use a single writer and replicate asynchronously"
-          }
         },
         {
-          "id": "f2",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "両系へ書くが、競合時にどちらを正とするかの規則が無い",
+            "en": "Both are written but no rule decides which wins on conflict"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "タイムスタンプで後勝ちにする",
             "en": "Last-write-wins by timestamp"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "書き込み先を 1 つにし、もう片方はレプリカとして非同期反映にする",
+            "en": "Use a single writer and replicate asynchronously"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "リトライする",
             "en": "Retry"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "2 つのプライマリが分断されると、両方に別の更新が入り、復旧時にどちらが正しいか決められません。Promise.all は片方の失敗を待つだけで、片系だけ成功した状態の補償もしません。単一の書き込み先を決めるか、バージョン・時刻・優先順位による決定的な解決規則と再送の仕組みが必要です。",
         "en": "When the two primaries split, each takes a different update and recovery has no rule for which wins. Promise.all waits on one failure but never compensates for a half-applied write. Pick a single writer, or add a deterministic resolution rule (version, timestamp, priority) plus a replay mechanism."

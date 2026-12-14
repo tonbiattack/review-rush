@@ -1,6 +1,6 @@
 {
   "id": "ts-001",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
@@ -13,8 +13,8 @@
     "en": "Pagination bounds for a list API"
   },
   "context": {
-    "ja": "管理画面の一覧 API で使うページング変換。旧実装が文字列以外や欠損値で NaN を返していたため、安全な実装へ置き換える PR。",
-    "en": "Pagination helper used by the admin list API. The old version produced NaN for missing or non-numeric input, so this PR replaces it with a safe implementation."
+    "ja": "管理画面の一覧 API で使うページング変換。",
+    "en": "Pagination parsing used by an admin list API."
   },
   "requirements": {
     "ja": "limit は 1〜100 に丸める。page は 1 以上。数値として解釈できない値は既定値（limit=20, page=1）にする。offset は (page-1)*limit。",

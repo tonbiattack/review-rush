@@ -1,16 +1,14 @@
 {
   "id": "jv-005",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "intermediate",
   "tags": [
-    "thread-safety",
-    "HashMap",
     "cache"
   ],
   "title": {
-    "ja": "スレッドセーフでない static キャッシュ",
-    "en": "A non-thread-safe static cache"
+    "ja": "テナント設定のキャッシュ",
+    "en": "Caching tenant settings"
   },
   "context": {
     "ja": "テナント設定をメモリにキャッシュするクラス。Web サーバから並行に呼ばれる。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "HashMap がスレッドセーフでなく、並行更新で破損する",
             "en": "HashMap is not thread-safe and concurrent updates corrupt it"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "byte[] が可変",
-            "en": "byte[] is mutable"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "loader が null を返す可能性",
             "en": "The loader may return null"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "byte[] が可変",
+            "en": "byte[] is mutable"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-1",
           "text": {
             "ja": "ConcurrentHashMap と computeIfAbsent（またはキャッシュライブラリ）を使う",
             "en": "Use ConcurrentHashMap with computeIfAbsent (or a cache library)"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "メソッドを synchronized にする",
             "en": "Make the method synchronized"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "毎回ロードする",
             "en": "Load on every call"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "HashMap はスレッドセーフではありません。並行する computeIfAbsent で内部構造が破損し、値の消失や無限ループを起こす可能性があります。さらにローダーが同一キーで複数回実行され得ます。",
         "en": "HashMap is not thread-safe. Concurrent computeIfAbsent can corrupt its internals, losing entries or looping forever, and the loader may run several times for the same key."

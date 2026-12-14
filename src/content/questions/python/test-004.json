@@ -1,16 +1,15 @@
 {
   "id": "test-004",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "beginner",
   "tags": [
     "mock",
-    "patch",
-    "leak"
+    "patch"
   ],
   "title": {
-    "ja": "start したモックを止めていない",
-    "en": "A started mock is never stopped"
+    "ja": "外部クライアントをモックした読み込みテスト",
+    "en": "Load test with a mocked client"
   },
   "context": {
     "ja": "外部クライアントをモックして読み込み処理をテストする。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "start したパッチを後始末していない",
             "en": "The started patch is not cleaned up"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "return_value が誤っている",
             "en": "return_value is wrong"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "load が非同期でない",
             "en": "load is not async"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "with mock.patch(...) as fetch: を使う、または addfinalizer で stop する",
-            "en": "Use with mock.patch(...) as fetch:, or stop it via addfinalizer"
+            "ja": "mock を使わない",
+            "en": "Do not use mock"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "patcher.stop を finally で呼ぶ",
             "en": "Call patcher.stop in finally"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "mock を使わない",
-            "en": "Do not use mock"
+            "ja": "with mock.patch(...) as fetch: を使う、または addfinalizer で stop する",
+            "en": "Use with mock.patch(...) as fetch:, or stop it via addfinalizer"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "start() したパッチは stop() するかコンテキストマネージャで管理しないと、テスト終了後も app.client.fetch を差し替えたままになります。後続のテストがモックのまま実行され、本物との差異を見逃します。",
         "en": "Without stop() or a context manager, a started patch keeps app.client.fetch replaced after the test. Later tests run against the mock and miss real differences."

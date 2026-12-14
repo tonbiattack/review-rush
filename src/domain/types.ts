@@ -62,8 +62,12 @@ export interface CorrectFinding {
   anchors: Anchor[];
   reasonOptions: FindingOption[];
   correctReasonId: string;
+  /** 正解と同等に受理する根拠の ID。省略時は correctReasonId のみ。 */
+  acceptedReasonIds?: string[];
   fixOptions: FindingOption[];
   correctFixId: string;
+  /** 正解と同等に受理する修正案の ID。省略時は correctFixId のみ。 */
+  acceptedFixIds?: string[];
   explanation: LocalizedText;
   /** 修正後のコード例。修正案が「コード全体」の場合は空文字を許す。 */
   correctedCode: string;
@@ -139,15 +143,15 @@ export type ExamMode = 'practice' | 'exam';
 export const ATTEMPT_SCHEMA_VERSION = 2;
 
 /** 採点アルゴリズムの現行メジャー版。モード別の実際の値は scoringVersionFor を使う。 */
-export const SCORING_VERSION = '2.0.0';
+export const SCORING_VERSION = '3.0.0';
 
 /**
  * 採点仕様の版。回答方式がモードで異なり、将来片方だけ式を変えても履歴を混同しないよう
  * モードごとに別の値を持つ。
  */
 export const SCORING_VERSIONS: Record<ExamMode, string> = {
-  practice: '2.0.0-practice',
-  exam: '2.0.0-exam',
+  practice: '3.0.0-practice',
+  exam: '3.0.0-exam',
 };
 
 export function scoringVersionFor(mode: ExamMode): string {

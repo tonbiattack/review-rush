@@ -1,20 +1,19 @@
 {
   "id": "err-002",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
     "errors",
-    "sentinel",
-    "wrapping"
+    "sentinel"
   ],
   "title": {
     "ja": "ラップされたエラーの比較",
     "en": "Comparing a wrapped error"
   },
   "context": {
-    "ja": "ユーザー取得のエラーをセンチネル値と比較して分岐している。",
-    "en": "The code branches by comparing a user lookup error to a sentinel value."
+    "ja": "ユーザー取得のエラーを分岐している。",
+    "en": "Branching on errors from a user lookup."
   },
   "requirements": {
     "ja": "「見つからない」はハンドラで正常終了として扱い、それ以外のエラーは返す。",
@@ -44,52 +43,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-1",
           "text": {
             "ja": "Find が %w でラップしているため == 比較は必ず false になる",
             "en": "Find wraps with %w, so the == comparison is always false"
           }
         },
         {
-          "id": "r-x1",
-          "text": {
-            "ja": "errors.New は比較できない",
-            "en": "errors.New values cannot be compared"
-          }
-        },
-        {
-          "id": "r-x2",
+          "id": "r-f01-3",
           "text": {
             "ja": "%w はエラーを握りつぶす",
             "en": "%w swallows the error"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "errors.New は比較できない",
+            "en": "errors.New values cannot be compared"
+          }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f01-1",
           "text": {
             "ja": "errors.Is(err, ErrNotFound) を使う",
             "en": "Use errors.Is(err, ErrNotFound)"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "Find のラップをやめて err をそのまま返す",
             "en": "Stop wrapping in Find and return err directly"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-3",
           "text": {
             "ja": "strings.Contains でメッセージを検索する",
             "en": "Match the message with strings.Contains"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "fmt.Errorf の %w は元のエラーをチェーンに包むため、外側の err は ErrNotFound と同一ではない。errors.Is ならチェーンを辿って一致を判定できる。",
         "en": "fmt.Errorf with %w wraps the original error, so the outer error is not identical to ErrNotFound. errors.Is walks the chain to find a match."

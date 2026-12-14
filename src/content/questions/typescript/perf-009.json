@@ -1,16 +1,15 @@
 {
   "id": "perf-009",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
     "react",
-    "sort",
-    "render-cost"
+    "sort"
   ],
   "title": {
-    "ja": "レンダーのたびに並べ替える",
-    "en": "Sorting on every render"
+    "ja": "スコア順の表表示",
+    "en": "Sorting a score table"
   },
   "context": {
     "ja": "スコア順に並べた表を表示するコンポーネント。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "rows が変わらないのに毎レンダーでソートしている",
             "en": "It sorts on every render even when rows is unchanged"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "sort が元配列を破壊する",
             "en": "sort mutates the original array"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "Table が memo 化されていない",
             "en": "Table is not memoized"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "sort をそのまま呼ぶ",
+            "en": "Call sort directly"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "useMemo で rows 依存のソートを包む",
             "en": "Wrap the sort in useMemo keyed on rows"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "サーバー側でソートする",
             "en": "Sort on the server"
           }
-        },
-        {
-          "id": "f3",
-          "text": {
-            "ja": "sort をそのまま呼ぶ",
-            "en": "Call sort directly"
-          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "親が再レンダーするたびに配列のコピーと O(n log n) のソートが走ります。rows が数百件を超えると操作のたびに引っかかりを感じます。useMemo で rows が変わったときだけ計算します。",
         "en": "Every parent render copies the array and runs an O(n log n) sort. With hundreds of rows each interaction stutters. useMemo the computation so it runs only when rows changes."

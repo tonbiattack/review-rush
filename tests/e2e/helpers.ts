@@ -16,7 +16,8 @@ export async function addFinding(
 
   const panel = page.locator('.editor-panel');
   await expect(panel).toBeVisible();
-  await panel.getByTestId(`pick-reason-${values.reason ?? 'no-compensation'}`).click();
+  // go-001 の 29 行目（f03）に対する正しい根拠の ID。選択肢 ID は教材の版で変わるため、ここで明示する。
+  await panel.getByTestId(`pick-reason-${values.reason ?? 'r-f03-1'}`).click();
   if (values.fix) {
     await panel.getByTestId(`pick-fix-${values.fix}`).click();
   }

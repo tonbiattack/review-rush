@@ -1,17 +1,16 @@
 {
   "id": "db-009",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
     "rows",
-    "err-check",
     "database",
     "sql"
   ],
   "title": {
-    "ja": "rows.Err を確認せず部分結果を返す",
-    "en": "Returning partial rows without checking rows.Err"
+    "ja": "複数ユーザーの注文取得",
+    "en": "Fetching orders for several users"
   },
   "context": {
     "ja": "指定ユーザー群の注文を 1 回のクエリで取得する関数。",
@@ -49,52 +48,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "rows.Next() が false になった理由を rows.Err() で確認していない",
-            "en": "It never calls rows.Err() to see why rows.Next() became false"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "rows.Close を defer していない",
             "en": "It does not defer rows.Close()"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "rows.Next() が false になった理由を rows.Err() で確認していない",
+            "en": "It never calls rows.Err() to see why rows.Next() became false"
+          }
+        },
+        {
+          "id": "r-f01-3",
           "text": {
             "ja": "プレースホルダを組み立てると SQL インジェクションになる",
             "en": "Building placeholders creates a SQL injection"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "ループ後に if err := rows.Err(); err != nil { return nil, err } を追加する",
-            "en": "After the loop add if err := rows.Err(); err != nil { return nil, err }"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "rows.Next の代わりに rows.Scan を直接呼ぶ",
             "en": "Call rows.Scan directly instead of rows.Next"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "ループ後に if err := rows.Err(); err != nil { return nil, err } を追加する",
+            "en": "After the loop add if err := rows.Err(); err != nil { return nil, err }"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "defer rows.Close を削除する",
             "en": "Remove defer rows.Close()"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "rows.Next() は反復の終了だけでなく、ドライバのエラー（接続断など）でも false を返します。ループ終了後に rows.Err() を確認しないと、読み取れた分だけを nil エラーで返してしまい、呼び出し側は全件取得できたと誤認します。",
         "en": "rows.Next() returns false both at end of iteration and on driver errors such as a dropped connection. Without checking rows.Err() after the loop, the function returns a partial slice with a nil error, and callers mistake it for a complete result."

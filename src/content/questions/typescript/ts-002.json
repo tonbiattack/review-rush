@@ -1,12 +1,10 @@
 {
   "id": "ts-002",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
-    "normal",
-    "exhaustiveness",
-    "assert-never"
+    "exhaustiveness"
   ],
   "title": {
     "ja": "網羅性を強制する reducer",

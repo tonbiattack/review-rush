@@ -1,16 +1,15 @@
 {
   "id": "design-003",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
     "encapsulation",
-    "readonly",
-    "mutable-state"
+    "readonly"
   ],
   "title": {
-    "ja": "外から書き換えられる配列",
-    "en": "An array anyone can mutate"
+    "ja": "カートのクラス設計",
+    "en": "Cart class design"
   },
   "context": {
     "ja": "カートを表すクラス。items を readonly で公開している。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
           "text": {
-            "ja": "readonly は配列の内容や要素の変更を禁止しない",
-            "en": "readonly does not prevent mutating the contents"
+            "ja": "Item が不変でない",
+            "en": "Item is not immutable"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "クラスに private が無い",
             "en": "The class has no private members"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
           "text": {
-            "ja": "Item が不変でない",
-            "en": "Item is not immutable"
+            "ja": "readonly は配列の内容や要素の変更を禁止しない",
+            "en": "readonly does not prevent mutating the contents"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "private にして読み取り用メソッドでコピーを返す（ReadonlyArray を返す）",
-            "en": "Make it private and return a copy or ReadonlyArray from a getter"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "items をフリーズする",
             "en": "Freeze items"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "private にして読み取り用メソッドでコピーを返す（ReadonlyArray を返す）",
+            "en": "Make it private and return a copy or ReadonlyArray from a getter"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "型を any[] にする",
             "en": "Type it as any[]"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "readonly はフィールドの再代入を禁止するだけで、配列の push や要素の書き換えは許します。外部コードが cart.items.length = 0 や items[0] = ... で内部状態を壊せます。",
         "en": "readonly only forbids reassigning the field; push and element writes are still allowed. External code can corrupt state with cart.items.length = 0 or items[0] = ..."

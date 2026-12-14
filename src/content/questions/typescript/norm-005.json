@@ -1,10 +1,9 @@
 {
   "id": "norm-005",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
-    "normal",
     "discriminated-union",
     "exhaustive"
   ],

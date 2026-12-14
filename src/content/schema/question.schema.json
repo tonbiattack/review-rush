@@ -151,6 +151,10 @@
           "items": { "$ref": "#/$defs/option" }
         },
         "correctReasonId": { "type": "string" },
+        "acceptedReasonIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
         "fixOptions": {
           "type": "array",
           "minItems": 3,
@@ -158,6 +162,10 @@
           "items": { "$ref": "#/$defs/option" }
         },
         "correctFixId": { "type": "string" },
+        "acceptedFixIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
         "explanation": { "$ref": "#/$defs/localized" },
         "correctedCode": { "type": "string" },
         "title": { "$ref": "#/$defs/localized" }

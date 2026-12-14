@@ -1,15 +1,14 @@
 {
   "id": "sec-006",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "constant-time",
     "token"
   ],
   "title": {
-    "ja": "非定数時間のトークン比較",
-    "en": "Non-constant-time token comparison"
+    "ja": "API キーの照合",
+    "en": "API key comparison"
   },
   "context": {
     "ja": "API キーを照合する認証ヘルパー。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "比較時間が一致文字数に依存している",
             "en": "The comparison time depends on matching characters"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "got の長さを検証していない",
-            "en": "The length of got is not checked"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "エラー時に false を返している",
             "en": "It returns false on error"
           }
-        }
-      ],
-      "correctReasonId": "r1",
-      "fixOptions": [
-        {
-          "id": "f1",
-          "text": {
-            "ja": "crypto/subtle の ConstantTimeCompare を使う",
-            "en": "Use crypto/subtle ConstantTimeCompare"
-          }
         },
         {
-          "id": "f2",
+          "id": "r-f01-2",
+          "text": {
+            "ja": "got の長さを検証していない",
+            "en": "The length of got is not checked"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "ハッシュ化して比較する",
             "en": "Hash both values and compare"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "長さだけ比較する",
             "en": "Compare only the lengths"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "crypto/subtle の ConstantTimeCompare を使う",
+            "en": "Use crypto/subtle ConstantTimeCompare"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "文字列の == は先頭から比較し、異なる文字が見つかった時点で false を返します。応答時間を多数測定されると一致した文字数が推定でき、総当たりの手がかりになります。秘密の比較には定数時間比較を使います。",
         "en": "String == compares from the start and returns false at the first differing character. Measuring many responses reveals how many characters matched, helping brute force. Secret comparison needs constant-time comparison."

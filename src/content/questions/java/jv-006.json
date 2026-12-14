@@ -1,16 +1,15 @@
 {
   "id": "jv-006",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
-    "normal",
     "jdbc",
     "try-with-resources"
   ],
   "title": {
-    "ja": "PreparedStatement と try-with-resources（正常例）",
-    "en": "PreparedStatement and try-with-resources (clean example)"
+    "ja": "ID によるユーザー名検索",
+    "en": "Looking up user names by ID"
   },
   "context": {
     "ja": "ID からユーザー名を引く DAO メソッド。",

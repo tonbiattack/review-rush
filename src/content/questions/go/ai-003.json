@@ -1,16 +1,14 @@
 {
   "id": "ai-003",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
-    "ai-generated",
-    "type-assertion",
-    "panic"
+    "ai-generated"
   ],
   "title": {
-    "ja": "チェックしない型アサーション",
-    "en": "An unchecked type assertion"
+    "ja": "JSON ペイロードの型変換",
+    "en": "JSON payload conversion"
   },
   "context": {
     "ja": "AI が生成した JSON ペイロード処理。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "単一戻り値の型アサーションで失敗時に panic する",
             "en": "A single-value assertion panics on failure"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "map のキーが存在しない",
-            "en": "The map key may be missing"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "string への変換が不要",
             "en": "Converting to string is unnecessary"
           }
-        }
-      ],
-      "correctReasonId": "r1",
-      "fixOptions": [
-        {
-          "id": "f1",
-          "text": {
-            "ja": "value, ok := payload[\"name\"].(string) で確認する",
-            "en": "Check with value, ok := payload[\"name\"].(string)"
-          }
         },
         {
-          "id": "f2",
+          "id": "r-f01-2",
+          "text": {
+            "ja": "map のキーが存在しない",
+            "en": "The map key may be missing"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "recover で握りつぶす",
             "en": "Recover and ignore it"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "value, ok := payload[\"name\"].(string) で確認する",
+            "en": "Check with value, ok := payload[\"name\"].(string)"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "fmt.Sprint で変換する",
             "en": "Convert with fmt.Sprint"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "key が存在しない、または値が string でない場合、この型アサーションは panic を起こします。HTTP ハンドラで発生すると 500 になり、AI 生成コードでは comma-ok 形式の確認が抜けがちです。",
         "en": "If the key is missing or the value is not a string, this assertion panics. In an HTTP handler that becomes a 500, and AI-generated code often omits the comma-ok check."

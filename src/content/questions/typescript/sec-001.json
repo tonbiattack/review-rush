@@ -1,9 +1,13 @@
 {
   "id": "sec-001",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
-  "tags": ["jwt", "authentication", "security"],
+  "tags": [
+    "jwt",
+    "authentication",
+    "security"
+  ],
   "title": {
     "ja": "JWT の検証処理",
     "en": "JWT verification"
@@ -30,51 +34,145 @@
       "id": "f01",
       "category": "security",
       "severity": "critical",
-      "anchors": [{ "file": "auth", "side": "new", "start": 3, "end": 9 }],
+      "anchors": [
+        {
+          "file": "auth",
+          "side": "new",
+          "start": 3,
+          "end": 9
+        }
+      ],
       "reasonOptions": [
-        { "id": "decode-only", "text": { "ja": "decode は署名を検証しないため、誰でも任意の sub / role を詐称できる", "en": "decode does not verify the signature, so anyone can forge any sub or role" } },
-        { "id": "missing-expiry", "text": { "ja": "有効期限 (exp) を確認していない", "en": "The expiration (exp) claim is not checked" } },
-        { "id": "wrong-header", "text": { "ja": "Authorization ヘッダの形式が違う", "en": "The Authorization header format is wrong" } }
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "有効期限 (exp) を確認していない",
+            "en": "The expiration (exp) claim is not checked"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "Authorization ヘッダの形式が違う",
+            "en": "The Authorization header format is wrong"
+          }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "decode は署名を検証しないため、誰でも任意の sub / role を詐称できる",
+            "en": "decode does not verify the signature, so anyone can forge any sub or role"
+          }
+        }
       ],
-      "correctReasonId": "decode-only",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
-        { "id": "verify-signature", "text": { "ja": "jwt.verify で鍵とアルゴリズムを固定して署名を検証する", "en": "Verify the signature with jwt.verify using a fixed key and algorithm" } },
-        { "id": "check-shape", "text": { "ja": "ペイロードの型チェックだけ追加する", "en": "Only add a payload type check" } },
-        { "id": "decode-then-checks", "text": { "ja": "decode のまま exp と role を自前で確認する", "en": "Keep decode and check exp and role manually" } }
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "ペイロードの型チェックだけ追加する",
+            "en": "Only add a payload type check"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "decode のまま exp と role を自前で確認する",
+            "en": "Keep decode and check exp and role manually"
+          }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "jwt.verify で鍵とアルゴリズムを固定して署名を検証する",
+            "en": "Verify the signature with jwt.verify using a fixed key and algorithm"
+          }
+        }
       ],
-      "correctFixId": "verify-signature",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "jsonwebtoken の decode は Base64 を復号するだけで署名を検証しない。攻撃者が { sub: 'admin', role: 'admin' } を base64url で作ればそのまま通る。jwt.verify に秘密鍵（または公開鍵）と許可アルゴリズムを渡す。",
         "en": "jsonwebtoken's decode only base64-decodes the token and never verifies the signature. An attacker can craft { sub: 'admin', role: 'admin' } and pass. Use jwt.verify with the key and an explicit allowed algorithm."
       },
       "correctedCode": "const payload = jwt.verify(token, process.env.JWT_SECRET!, { algorithms: ['HS256'] }) as JwtPayload;",
-      "title": { "ja": "署名を検証せずクレームを信用", "en": "Claims trusted without signature verification" }
+      "title": {
+        "ja": "署名を検証せずクレームを信用",
+        "en": "Claims trusted without signature verification"
+      }
     },
     {
       "id": "f02",
       "category": "security",
       "severity": "high",
-      "anchors": [{ "file": "auth", "side": "new", "start": 11, "end": 17 }],
+      "anchors": [
+        {
+          "file": "auth",
+          "side": "new",
+          "start": 11,
+          "end": 17
+        }
+      ],
       "reasonOptions": [
-        { "id": "role-from-claim", "text": { "ja": "トークンの role クレームだけで管理者判定しており、権限昇格を防げない", "en": "The admin check trusts the role claim alone, allowing privilege escalation" } },
-        { "id": "case-sensitive", "text": { "ja": "role の比較が大文字小文字を区別する", "en": "The role comparison is case-sensitive" } },
-        { "id": "missing-audit", "text": { "ja": "管理者操作の監査ログが無い", "en": "Admin operations are not audited" } }
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "管理者操作の監査ログが無い",
+            "en": "Admin operations are not audited"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "role の比較が大文字小文字を区別する",
+            "en": "The role comparison is case-sensitive"
+          }
+        },
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "トークンの role クレームだけで管理者判定しており、権限昇格を防げない",
+            "en": "The admin check trusts the role claim alone, allowing privilege escalation"
+          }
+        }
       ],
-      "correctReasonId": "role-from-claim",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
-        { "id": "server-side-lookup", "text": { "ja": "検証済み sub からサーバー側で権限を引き直す", "en": "Re-fetch permissions server-side using the verified sub" } },
-        { "id": "upper-case", "text": { "ja": "role を大文字に正規化して比較する", "en": "Normalize roles to upper case before comparing" } },
-        { "id": "short-expiry", "text": { "ja": "トークンの有効期限を短くする", "en": "Shorten token lifetime" } }
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "検証済み sub からサーバー側で権限を引き直す",
+            "en": "Re-fetch permissions server-side using the verified sub"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "トークンの有効期限を短くする",
+            "en": "Shorten token lifetime"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "role を大文字に正規化して比較する",
+            "en": "Normalize roles to upper case before comparing"
+          }
+        }
       ],
-      "correctFixId": "server-side-lookup",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "role をトークンに埋め込むと、発行後の降格・退職が反映されない。また署名鍵が漏れた場合や別サービスが同じ鍵を使う場合に権限がそのまま通る。sub で DB を引き、現在の権限で判定する。",
         "en": "Embedding the role in the token means demotions and offboarding never take effect, and any key compromise or shared key grants the role. Look the user up by sub and use current permissions."
       },
       "correctedCode": "const user = await users.findById(payload.sub); if (user?.role !== 'admin') throw new Error('forbidden');",
-      "title": { "ja": "管理者判定がトークンの自己申告", "en": "Admin check trusts a self-declared claim" }
+      "title": {
+        "ja": "管理者判定がトークンの自己申告",
+        "en": "Admin check trusts a self-declared claim"
+      }
     }
   ],
-  "source": { "type": "original" },
+  "source": {
+    "type": "original"
+  },
   "reviewStatus": "reviewed"
 }

@@ -1,6 +1,6 @@
 {
   "id": "ai-002",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -9,12 +9,12 @@
     "error-handling"
   ],
   "title": {
-    "ja": "アップロード処理の握りつぶし",
-    "en": "Swallowed errors in an upload handler"
+    "ja": "ファイルアップロード処理",
+    "en": "File upload handler"
   },
   "context": {
-    "ja": "AI が生成したファイルアップロード処理。エラー時も nil を返している。",
-    "en": "An AI-generated file upload handler that returns nil even on errors."
+    "ja": "AI が生成したファイルアップロード処理。",
+    "en": "An AI-generated file upload handler."
   },
   "requirements": {
     "ja": "保存に失敗したらエラーを返し、サイズ上限で過大な入力を拒否する。",
@@ -44,52 +44,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-1",
           "text": {
             "ja": "FormFile のエラーを捨てて成功を返しており、呼び出し元が失敗を検知できない",
             "en": "The FormFile error is discarded and success returned, so callers cannot detect failure"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f01-2",
           "text": {
             "ja": "FormFile は常に成功する",
             "en": "FormFile always succeeds"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f01-3",
           "text": {
             "ja": "file が nil になる",
             "en": "file is nil"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f01-1",
           "text": {
             "ja": "エラーをラップして返す",
             "en": "Wrap and return the error"
           }
         },
         {
-          "id": "f-x1",
-          "text": {
-            "ja": "nil の代わりに空の error を返す",
-            "en": "Return an empty error instead of nil"
-          }
-        },
-        {
-          "id": "f-x2",
+          "id": "f-f01-3",
           "text": {
             "ja": "ログだけ出して nil を返す",
             "en": "Log and still return nil"
           }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "nil の代わりに空の error を返す",
+            "en": "Return an empty error instead of nil"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "マルチパートの解析失敗やファイル未添付は通常起こりうる。nil を返すと 200 が返り、利用者はアップロード成功と誤認する。",
         "en": "Malformed multipart input and missing files are expected failures. Returning nil yields a 200 and users believe the upload worked."
@@ -114,52 +114,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
-          "text": {
-            "ja": "コピー結果を捨てており、ディスク不足などで途中まで書けた場合も成功になる",
-            "en": "The copy result is discarded, so a partial write from a full disk still reports success"
-          }
-        },
-        {
-          "id": "r-x1",
+          "id": "r-f02-2",
           "text": {
             "ja": "io.Copy は常にエラーを返さない",
             "en": "io.Copy never returns an error"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f02-1",
+          "text": {
+            "ja": "コピー結果を捨てており、ディスク不足などで途中まで書けた場合も成功になる",
+            "en": "The copy result is discarded, so a partial write from a full disk still reports success"
+          }
+        },
+        {
+          "id": "r-f02-3",
           "text": {
             "ja": "dst が nil の可能性がある",
             "en": "dst may be nil"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f-correct",
-          "text": {
-            "ja": "io.Copy の戻り値を確認し、失敗ならエラーを返す",
-            "en": "Check the io.Copy result and return an error on failure"
-          }
-        },
-        {
-          "id": "f-x1",
+          "id": "f-f02-2",
           "text": {
             "ja": "io.Copy を io.CopyN に置き換える",
             "en": "Replace io.Copy with io.CopyN"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f02-3",
           "text": {
             "ja": "コピー後にファイルサイズを確認するだけ",
             "en": "Only check the size after copying"
           }
+        },
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "io.Copy の戻り値を確認し、失敗ならエラーを返す",
+            "en": "Check the io.Copy result and return an error on failure"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "io.Copy は書き込みエラーを返す。無視すると、切り詰められたファイルを保存済みとして扱い、後続処理で破損データを配信する。",
         "en": "io.Copy returns write errors. Ignoring them marks a truncated file as saved and serves corrupt data later."
@@ -184,52 +184,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
-          "text": {
-            "ja": "リクエストサイズの上限が無く、巨大ファイルでメモリやディスクを枯渇させられる",
-            "en": "There is no request size limit, so huge uploads can exhaust memory or disk"
-          }
-        },
-        {
-          "id": "r-x1",
+          "id": "r-f03-2",
           "text": {
             "ja": "FormFile は自動で上限を適用する",
             "en": "FormFile applies a limit automatically"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f03-3",
           "text": {
             "ja": "ファイル名を検証していない",
             "en": "The filename is not validated"
           }
-        }
-      ],
-      "correctReasonId": "r-correct",
-      "fixOptions": [
-        {
-          "id": "f-correct",
-          "text": {
-            "ja": "http.MaxBytesReader で読み取り量を制限する",
-            "en": "Limit the request body with http.MaxBytesReader"
-          }
         },
         {
-          "id": "f-x1",
+          "id": "r-f03-1",
+          "text": {
+            "ja": "リクエストサイズの上限が無く、巨大ファイルでメモリやディスクを枯渇させられる",
+            "en": "There is no request size limit, so huge uploads can exhaust memory or disk"
+          }
+        }
+      ],
+      "correctReasonId": "r-f03-1",
+      "fixOptions": [
+        {
+          "id": "f-f03-2",
           "text": {
             "ja": "Content-Length を信頼する",
             "en": "Trust Content-Length"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f03-1",
+          "text": {
+            "ja": "http.MaxBytesReader で読み取り量を制限する",
+            "en": "Limit the request body with http.MaxBytesReader"
+          }
+        },
+        {
+          "id": "f-f03-3",
           "text": {
             "ja": "ファイル名だけ検証する",
             "en": "Validate only the filename"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f03-1",
       "explanation": {
         "ja": "上限が無いと、認証済みの利用者でも数 GB のアップロードでサービスを圧迫できる。MaxBytesReader でボディ全体を制限する。",
         "en": "Without a cap, even an authenticated user can stress the service with multi-GB uploads. Cap the entire body with MaxBytesReader."

@@ -1,10 +1,9 @@
 {
   "id": "norm-002",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
-    "normal",
     "context",
     "retry"
   ],

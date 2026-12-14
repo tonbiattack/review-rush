@@ -1,20 +1,19 @@
 {
   "id": "conc-002",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
     "concurrency",
-    "ttl",
-    "goroutine-leak"
+    "ttl"
   ],
   "title": {
     "ja": "キャッシュの TTL 削除",
     "en": "TTL eviction in a cache"
   },
   "context": {
-    "ja": "TTL 付きのインメモリキャッシュ。Get のたびに削除用 goroutine を起動している。",
-    "en": "An in-memory cache with a TTL. Every Get starts a goroutine to delete the key later."
+    "ja": "TTL 付きのインメモリキャッシュ。",
+    "en": "An in-memory cache with TTLs."
   },
   "requirements": {
     "ja": "呼び出し頻度が高くても goroutine 数を一定に保つ。TTL は書き込み時刻から測る。",
@@ -44,52 +43,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-3",
+          "text": {
+            "ja": "map への同時アクセスで panic する",
+            "en": "Concurrent map access panics"
+          }
+        },
+        {
+          "id": "r-f01-1",
           "text": {
             "ja": "Get のたびに goroutine を起動し、高頻度アクセスで数が無制限に増える",
             "en": "Every Get starts a goroutine, so the count grows without bound under load"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f01-2",
           "text": {
             "ja": "Mutex が再帰ロックになる",
             "en": "The mutex becomes recursive"
           }
-        },
-        {
-          "id": "r-x2",
-          "text": {
-            "ja": "map への同時アクセスで panic する",
-            "en": "Concurrent map access panics"
-          }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
-          "text": {
-            "ja": "書き込み時に期限を記録し、読み取り時にその場で期限切れを判定する",
-            "en": "Record an expiry on write and check it inline on read"
-          }
-        },
-        {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "削除の Sleep を 10 分に伸ばす",
             "en": "Increase the deletion sleep to ten minutes"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "書き込み時に期限を記録し、読み取り時にその場で期限切れを判定する",
+            "en": "Record an expiry on write and check it inline on read"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "goroutine に panic 回復を入れる",
             "en": "Add a panic recovery to the goroutine"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "読み取りのたびに 1 分生きる goroutine が増えるため、毎秒数千リクエストでは goroutine とメモリが枯渇する。TTL は値と一緒に保持し、Get 時に期限切れなら削除する。",
         "en": "A goroutine living one minute per read accumulates fast at thousands of requests per second. Store the expiry with the value and evict lazily on Get."
@@ -114,52 +113,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f02-1",
           "text": {
             "ja": "TTL が書き込み時点ではなく Get 時点から再スタートする",
             "en": "The TTL restarts at each Get instead of counting from the write"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f02-2",
           "text": {
             "ja": "1 分は短すぎる",
             "en": "One minute is too short"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f02-3",
           "text": {
             "ja": "Sleep はブロッキングなので使えない",
             "en": "Sleep blocks, so it cannot be used"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f02-3",
           "text": {
-            "ja": "エントリの有効期限を Set 時に固定する",
-            "en": "Fix the expiry when the entry is written"
+            "ja": "Get で TTL を延長する",
+            "en": "Extend the TTL on every Get"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f02-2",
           "text": {
             "ja": "Sleep を time.AfterFunc に置き換える",
             "en": "Replace Sleep with time.AfterFunc"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f02-1",
           "text": {
-            "ja": "Get で TTL を延長する",
-            "en": "Extend the TTL on every Get"
+            "ja": "エントリの有効期限を Set 時に固定する",
+            "en": "Fix the expiry when the entry is written"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "アクセスが続くかぎり削除が後ろにずれ続け、期限切れにならない。TTL は書き込み時刻から測る必要がある。",
         "en": "As long as the key is read, deletion keeps being postponed and the entry never expires. The TTL must be measured from the write."

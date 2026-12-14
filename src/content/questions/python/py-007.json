@@ -1,15 +1,14 @@
 {
   "id": "py-007",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "beginner",
   "tags": [
-    "default-argument",
-    "mutable"
+    "code-review"
   ],
   "title": {
-    "ja": "可変デフォルト引数",
-    "en": "A mutable default argument"
+    "ja": "リストへの要素追加ヘルパー",
+    "en": "Helper to append to a list"
   },
   "context": {
     "ja": "リストに要素を追加して返すヘルパー。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
           "text": {
-            "ja": "可変オブジェクトがデフォルト値として共有されている",
-            "en": "A mutable object is shared as the default value"
+            "ja": "型ヒントが間違っている",
+            "en": "The type hint is wrong"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "append の戻り値を返している",
             "en": "It returns the result of append"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
           "text": {
-            "ja": "型ヒントが間違っている",
-            "en": "The type hint is wrong"
+            "ja": "可変オブジェクトがデフォルト値として共有されている",
+            "en": "A mutable object is shared as the default value"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-1",
           "text": {
             "ja": "items: list[str] | None = None にして関数内で新しいリストを作る",
             "en": "Use items: list[str] | None = None and create a new list inside"
           }
         },
         {
-          "id": "f2",
-          "text": {
-            "ja": "デフォルトを tuple にする",
-            "en": "Use a tuple as the default"
-          }
-        },
-        {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "呼び出し側で必ずリストを渡す",
             "en": "Always pass a list from the caller"
           }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "デフォルトを tuple にする",
+            "en": "Use a tuple as the default"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "デフォルト引数は関数定義時に一度だけ評価されます。引数を省略した呼び出しはすべて同じリストを共有し、2 回目以降の結果に以前の要素が残ります。テストの実行順で結果が変わる典型的なバグです。",
         "en": "Default arguments are evaluated once at definition time. Every call that omits the argument shares the same list, so later results contain earlier items: a classic order-dependent bug."

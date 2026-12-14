@@ -1,15 +1,14 @@
 {
   "id": "jv-012",
-  "version": 2,
+  "version": 3,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
-    "swallowed-exception",
-    "null"
+    "parsing"
   ],
   "title": {
-    "ja": "数値変換の失敗を握りつぶして null を返す",
-    "en": "Swallowing a number parse failure and returning null"
+    "ja": "入力文字列の数値変換",
+    "en": "Converting an input string to a number"
   },
   "context": {
     "ja": "入力文字列を数値に変換する処理。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "例外を握りつぶして null を返し、失敗が伝わらない",
-            "en": "It swallows the exception and returns null, losing the failure"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "printStackTrace が遅い",
             "en": "printStackTrace is slow"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "Integer がボクシングする",
             "en": "Integer boxes"
           }
-        }
-      ],
-      "correctReasonId": "r1",
-      "fixOptions": [
-        {
-          "id": "f1",
-          "text": {
-            "ja": "例外を投げるか、戻り値を OptionalInt にする",
-            "en": "Rethrow, or return OptionalInt"
-          }
         },
         {
-          "id": "f2",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "例外を握りつぶして null を返し、失敗が伝わらない",
+            "en": "It swallows the exception and returns null, losing the failure"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "0 を返す",
             "en": "Return 0"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "ログを追加する",
             "en": "Add logging"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "例外を投げるか、戻り値を OptionalInt にする",
+            "en": "Rethrow, or return OptionalInt"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "null を返すと呼び出し側は intValue() で NullPointerException を起こすまで失敗に気づけません。スタックトレースを標準エラーへ出すだけでは監視にも乗りません。失敗を型で表す（例外を投げ直す、Optional を返す）べきです。",
         "en": "A null return hides the failure until the caller hits a NullPointerException on unboxing. Printing to stderr does not reach monitoring. Express failure in the type: rethrow or return Optional."

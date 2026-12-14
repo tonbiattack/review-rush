@@ -1,15 +1,14 @@
 {
   "id": "design-005",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
-    "async-constructor",
     "initialization"
   ],
   "title": {
-    "ja": "非同期処理を待たないコンストラクタ",
-    "en": "A constructor that does not await async work"
+    "ja": "リポジトリクラスの読み込み",
+    "en": "Repository loading"
   },
   "context": {
     "ja": "DB から行を読み込むリポジトリクラス。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "コンストラクタ内の非同期処理を待てず、未初期化のまま使われる",
             "en": "The async work is not awaited, so the instance is used uninitialized"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "rows が public である",
             "en": "rows is public"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "Pool が同期 API を持つ",
             "en": "Pool has a sync API"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "static async create(): Promise<Repository> を用意して await させる",
-            "en": "Provide static async create(): Promise<Repository> and await it"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "load を public にして呼び出し側で await する",
             "en": "Make load public and await it at the call site"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "コンストラクタで同期 API を使う",
             "en": "Use a synchronous API in the constructor"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "static async create(): Promise<Repository> を用意して await させる",
+            "en": "Provide static async create(): Promise<Repository> and await it"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "load() を await せずに呼んでいるため、インスタンス生成直後は rows が空です。DB エラーも unhandled rejection になり、呼び出し側は失敗を検知できません。非同期初期化は static ファクトリ（Repository.create）に分けます。",
         "en": "load() is not awaited, so rows is empty right after construction. A database error becomes an unhandled rejection that callers cannot see. Move async initialization into a static factory such as Repository.create."

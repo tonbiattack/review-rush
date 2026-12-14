@@ -1,15 +1,14 @@
 {
   "id": "jv-003",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "intermediate",
   "tags": [
-    "thread-safety",
-    "SimpleDateFormat"
+    "date-time"
   ],
   "title": {
-    "ja": "共有された SimpleDateFormat",
-    "en": "A shared SimpleDateFormat"
+    "ja": "日付文字列の変換ユーティリティ",
+    "en": "Date formatting utility"
   },
   "context": {
     "ja": "日付を文字列に変換するユーティリティ。Web サーバの複数スレッドから呼ばれる。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
+          "text": {
+            "ja": "タイムゾーンの指定が無い",
+            "en": "The time zone is not set"
+          }
+        },
+        {
+          "id": "r-f01-1",
           "text": {
             "ja": "スレッドセーフでないインスタンスを static で共有している",
             "en": "A non-thread-safe instance is shared statically"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "フォーマット文字列が誤っている",
             "en": "The pattern is wrong"
           }
-        },
-        {
-          "id": "r3",
-          "text": {
-            "ja": "タイムゾーンの指定が無い",
-            "en": "The time zone is not set"
-          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "DateTimeFormatter を使う（不変でスレッドセーフ）",
-            "en": "Use DateTimeFormatter (immutable and thread-safe)"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "synchronized でメソッド全体を囲む",
             "en": "Wrap the whole method in synchronized"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "毎回 new SimpleDateFormat する",
             "en": "Create a new SimpleDateFormat each call"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "DateTimeFormatter を使う（不変でスレッドセーフ）",
+            "en": "Use DateTimeFormatter (immutable and thread-safe)"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "SimpleDateFormat は内部にカレンダー状態を持ち、スレッドセーフではありません。同時に format を呼ぶと結果が混ざったり ArrayIndexOutOfBoundsException が発生したりします。",
         "en": "SimpleDateFormat keeps calendar state internally and is not thread-safe. Concurrent format calls can produce mixed-up output or ArrayIndexOutOfBoundsException."

@@ -1,15 +1,14 @@
 {
   "id": "jv-008",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
-    "Optional",
-    "NoSuchElementException"
+    "optional"
   ],
   "title": {
-    "ja": "Optional.get() の無条件呼び出し",
-    "en": "Calling Optional.get() unconditionally"
+    "ja": "ニックネームの表示",
+    "en": "Displaying a nickname"
   },
   "context": {
     "ja": "ユーザーのニックネームを表示する処理。ニックネームは未設定があり得る。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "空の Optional に get() を呼び、例外になる",
             "en": "get() is called on an empty Optional and throws"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "nickname が null を返す",
             "en": "nickname returns null"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "Optional が非推奨",
             "en": "Optional is deprecated"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "orElse / orElseGet / map で既定値や変換を表現する",
-            "en": "Express defaults or mapping with orElse / orElseGet / map"
+            "ja": "orElseThrow に変える",
+            "en": "Change it to orElseThrow"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "isPresent で分岐する",
             "en": "Branch on isPresent"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "orElseThrow に変える",
-            "en": "Change it to orElseThrow"
+            "ja": "orElse / orElseGet / map で既定値や変換を表現する",
+            "en": "Express defaults or mapping with orElse / orElseGet / map"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "nickname() が Optional.empty() を返すと NoSuchElementException になります。Optional の目的は空の可能性を型で表すことなので、get で取り出してしまうと意味が失われます。",
         "en": "When nickname() returns Optional.empty(), get() throws NoSuchElementException. Optional exists to express absence in the type, so calling get() discards that benefit."

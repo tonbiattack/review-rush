@@ -1,16 +1,14 @@
 {
   "id": "err-006",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "http",
-    "defer",
-    "resource-leak"
+    "http"
   ],
   "title": {
-    "ja": "ループ内の defer によるレスポンス未クローズ",
-    "en": "Response bodies left open by defer in a loop"
+    "ja": "複数 URL の取得バッチ",
+    "en": "Batch fetch of multiple URLs"
   },
   "context": {
     "ja": "複数 URL を順に取得するバッチ。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
           "text": {
-            "ja": "defer がループ内で遅延され、ボディを閉じないまま反復する",
-            "en": "defer is deferred and the body stays open across iterations"
+            "ja": "http.Get がタイムアウトしない",
+            "en": "http.Get has no timeout"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "io.Copy が不要",
             "en": "io.Copy is unnecessary"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
           "text": {
-            "ja": "http.Get がタイムアウトしない",
-            "en": "http.Get has no timeout"
+            "ja": "defer がループ内で遅延され、ボディを閉じないまま反復する",
+            "en": "defer is deferred and the body stays open across iterations"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-1",
           "text": {
             "ja": "各反復のスコープ内で明示的に Close する（小さな関数に切り出す）",
             "en": "Close explicitly inside each iteration, e.g. in a small helper function"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "defer を関数の最初に移す",
             "en": "Move defer to the start of the function"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "Close を削除する",
             "en": "Remove Close"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "defer はループの各反復ではなく関数の終了時にまとめて実行されます。すべてのレスポンスボディが関数終了まで開いたままになり、URL が多いとファイルディスクリプタや接続プールを枯渇させます。",
         "en": "defer runs at function exit, not at each iteration. Every response body stays open until the function returns, exhausting file descriptors and the connection pool when there are many URLs."

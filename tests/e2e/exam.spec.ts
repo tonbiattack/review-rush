@@ -61,7 +61,7 @@ test.describe('模擬試験', () => {
   });
 
   test('実務試験の指摘は分類・重大度・根拠・修正案を独立に選び、候補は絞られない', async ({ page }) => {
-    // Go・初級は 13 問中 4 問が正常コード。5 問出題すれば必ず指摘候補のある問題が含まれる。
+    // Go・初級は 12 問中 4 問が正常コード。5 問出題すれば必ず指摘候補のある問題が含まれる。
     await startExam(page, 5);
     const panel = await openExamFindingEditor(page);
 
@@ -123,8 +123,12 @@ test.describe('模擬試験', () => {
     });
     expect(attempt.mode).toBe('exam');
     expect(attempt.schemaVersion).toBe(2);
-    expect(attempt.scoringVersion).toBe('2.0.0-exam');
-    const finding = attempt.results[0].answer.findings[0];
+    expect(attempt.scoringVersion).toBe('3.0.0-exam');
+    const result = attempt.results.find(
+      (r: { answer: { findings: unknown[] } }) => r.answer.findings.length > 0,
+    );
+    expect(result).toBeDefined();
+    const finding = result.answer.findings[0];
     expect(finding.category).toBe(picked.category);
     expect(finding.severity).toBe(picked.severity);
     expect(finding.reasonId).toBe(picked.reason);

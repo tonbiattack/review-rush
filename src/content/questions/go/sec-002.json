@@ -1,12 +1,11 @@
 {
   "id": "sec-002",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
     "security",
-    "redirect",
-    "open-redirect"
+    "redirect"
   ],
   "title": {
     "ja": "ログイン後のリダイレクト先",
@@ -44,52 +43,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
-          "text": {
-            "ja": "next を検証せずリダイレクトしており、オープンリダイレクトになる",
-            "en": "next is used unvalidated, creating an open redirect"
-          }
-        },
-        {
-          "id": "r-x1",
+          "id": "r-f01-2",
           "text": {
             "ja": "302 ではなく 301 を使うべき",
             "en": "It should use 301 instead of 302"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "next を検証せずリダイレクトしており、オープンリダイレクトになる",
+            "en": "next is used unvalidated, creating an open redirect"
+          }
+        },
+        {
+          "id": "r-f01-3",
           "text": {
             "ja": "next が空のときの分岐が無い",
             "en": "There is no branch for an empty next"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f01-1",
           "text": {
             "ja": "next が \"/\" で始まることを検証し、外部 URL を拒否する",
             "en": "Validate that next starts with \"/\" and reject external URLs"
           }
         },
         {
-          "id": "f-x1",
-          "text": {
-            "ja": "URL エンコードする",
-            "en": "URL-encode next"
-          }
-        },
-        {
-          "id": "f-x2",
+          "id": "f-f01-3",
           "text": {
             "ja": "next をそのまま使い、別オリジンならログに残す",
             "en": "Keep using next and log cross-origin values"
           }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "URL エンコードする",
+            "en": "URL-encode next"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "https://evil.example/?next=https://evil.example/ のようなリンクで、ログイン後に攻撃者のサイトへ飛ばせる。フィッシングの踏み台になるため、許可したパスだけを通す。",
         "en": "A link like /?next=https://evil.example/ sends users to an attacker site after login. Restrict redirects to an allowlist of local paths."

@@ -24,7 +24,7 @@ test.describe('練習（レビュー→採点）', () => {
     const finding = page.locator('.finding').first();
     await expect(finding.locator('.badge--sev-high')).toBeVisible();
 
-    const otherReason = finding.getByTestId('pick-reason-swallow-insert');
+    const otherReason = finding.getByTestId('pick-reason-r-f03-2');
     await otherReason.click();
     await expect(otherReason).toHaveClass(/is-active/);
 
@@ -58,7 +58,7 @@ test.describe('練習（レビュー→採点）', () => {
     await solveGoQuestion(page);
     await page.getByRole('link', { name: '問題一覧へ' }).click();
     await expect(page).toHaveURL(/#\/?$/);
-    const row = page.locator('.question-row').filter({ hasText: '決済' });
+    const row = page.locator('.question-row').filter({ hasText: '注文確定と決済の整合性' });
     await expect(row.getByText('回答済み')).toBeVisible();
   });
 });

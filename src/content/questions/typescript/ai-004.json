@@ -1,16 +1,15 @@
 {
   "id": "ai-004",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
     "ai-generated",
-    "use-effect",
-    "interval-leak"
+    "use-effect"
   ],
   "title": {
-    "ja": "後始末の無い setInterval",
-    "en": "setInterval without cleanup"
+    "ja": "経過時間カウンターのフック",
+    "en": "Elapsed-time counter hook"
   },
   "context": {
     "ja": "AI が生成した経過時間カウンターのフック。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
+          "text": {
+            "ja": "setSeconds が同期的である",
+            "en": "setSeconds is synchronous"
+          }
+        },
+        {
+          "id": "r-f01-1",
           "text": {
             "ja": "interval の ID を保持せず clearInterval していない",
             "en": "The interval id is dropped and never cleared"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "依存配列が空",
             "en": "The dependency array is empty"
           }
-        },
-        {
-          "id": "r3",
-          "text": {
-            "ja": "setSeconds が同期的である",
-            "en": "setSeconds is synchronous"
-          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "依存配列を削除する",
+            "en": "Remove the dependency array"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "ID を保持して return () => clearInterval(id) を返す",
             "en": "Keep the id and return () => clearInterval(id)"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "setTimeout を再帰させる",
             "en": "Recurse with setTimeout"
           }
-        },
-        {
-          "id": "f3",
-          "text": {
-            "ja": "依存配列を削除する",
-            "en": "Remove the dependency array"
-          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "setInterval の戻り値を捨てているため、クリーンアップで clearInterval できません。アンマウント後もカウントが続き、StrictMode の二重マウントでは間隔が 2 つになり倍速で進みます。",
         "en": "The return value of setInterval is discarded, so cleanup cannot clear it. Counting continues after unmount, and StrictMode double-mounting runs two intervals at double speed."

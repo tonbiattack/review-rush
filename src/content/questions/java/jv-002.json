@@ -1,15 +1,14 @@
 {
   "id": "jv-002",
-  "version": 2,
+  "version": 3,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
-    "exception-handling",
-    "null"
+    "exception-handling"
   ],
   "title": {
-    "ja": "環境変数の読み取り失敗を null で隠す",
-    "en": "Hiding an environment read failure behind null"
+    "ja": "環境変数を取得するヘルパー",
+    "en": "A helper for reading environment variables"
   },
   "context": {
     "ja": "環境変数を取得するヘルパー。取得できなければ null を返す。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "例外の原因を捨てて null を返し、呼び出し側で NPE になる",
-            "en": "It discards the cause and returns null, causing NPEs in callers"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "null を返すべきではない",
             "en": "It should never return null"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "static メソッドにしてはいけない",
             "en": "The method should not be static"
           }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "例外の原因を捨てて null を返し、呼び出し側で NPE になる",
+            "en": "It discards the cause and returns null, causing NPEs in callers"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-1",
           "text": {
             "ja": "Optional<String> を返すか、未設定を明示した例外を投げる。想定外の例外はそのまま伝播させる",
             "en": "Return Optional<String> or throw an explicit missing-value exception; let unexpected exceptions propagate"
           }
         },
         {
-          "id": "f2",
-          "text": {
-            "ja": "catch を Throwable に変える",
-            "en": "Change the catch to Throwable"
-          }
-        },
-        {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "空文字を返す",
             "en": "Return an empty string"
           }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "catch を Throwable に変える",
+            "en": "Change the catch to Throwable"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "System.getenv は通常 SecurityException 程度しか投げず、ここでの catch はほぼ想定外のバグを隠すためだけに働きます。null が返ると呼び出し側で NPE になり、元の例外もスタックトレースも失われます。",
         "en": "System.getenv normally throws only SecurityException, so this catch mostly hides unexpected bugs. Returning null pushes an NPE onto callers while the original exception and its stack trace are lost."

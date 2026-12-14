@@ -1,6 +1,6 @@
 {
   "id": "inc-002",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
@@ -10,8 +10,8 @@
     "guardrail"
   ],
   "title": {
-    "ja": "確認も dry-run も無い一括削除",
-    "en": "A bulk delete with no confirmation or dry run"
+    "ja": "プレフィックス配下の一括削除ツール",
+    "en": "Bulk delete tool for a prefix"
   },
   "context": {
     "ja": "プレフィックス配下を削除する運用ツール。実在の誤操作障害を題材にした創作シナリオ。",
@@ -49,52 +49,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "削除対象の確認・dry-run・件数表示が無く、誤入力がそのまま実行される",
             "en": "There is no confirmation, dry run or count, so a typo executes directly"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "context が未使用",
             "en": "context is unused"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "Prefix に誤りがあると panic する",
             "en": "A wrong Prefix panics"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "件数を表示し、dry-run を既定にし、本番は明示的なフラグ無しでは実行しない",
-            "en": "Print the count, default to dry run, and never execute in production without an explicit flag"
+            "ja": "prefix を定数にする",
+            "en": "Make prefix a constant"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "ログを追加する",
             "en": "Add logging"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "prefix を定数にする",
-            "en": "Make prefix a constant"
+            "ja": "件数を表示し、dry-run を既定にし、本番は明示的なフラグ無しでは実行しない",
+            "en": "Print the count, default to dry run, and never execute in production without an explicit flag"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "prefix を 1 文字間違えるだけで意図しない領域を消せます。削除対象の件数を表示し、--dry-run を既定にし、本番では明示的な確認を要求するのが運用ツールの最低条件です。実在の障害でも、単純なコマンドの誤入力が大規模障害の引き金になりました。",
         "en": "One wrong character in prefix deletes the wrong area. A destructive tool should print the target count, default to --dry-run, and require explicit confirmation in production. Real outages have been triggered by mistyping a simple operational command."

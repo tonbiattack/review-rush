@@ -1,10 +1,9 @@
 {
   "id": "norm-003",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
-    "normal",
     "result-type",
     "generics"
   ],

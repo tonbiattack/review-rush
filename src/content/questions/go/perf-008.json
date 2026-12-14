@@ -1,17 +1,14 @@
 {
   "id": "perf-008",
-  "version": 2,
+  "version": 3,
   "language": "go",
-  "difficulty": "beginner",
+  "difficulty": "intermediate",
   "tags": [
-    "mutex",
-    "copy",
-    "receiver",
-    "sync"
+    "concurrency"
   ],
   "title": {
-    "ja": "値レシーバで Mutex ごとコピーされる",
-    "en": "Value receivers copy the Counter along with its mutex"
+    "ja": "並行更新されるカウンタ",
+    "en": "A counter updated concurrently"
   },
   "context": {
     "ja": "goroutine から並行に更新するカウンタ。",
@@ -49,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "メソッドが値レシーバなのでロック対象と n が呼び出しごとにコピーされ、加算が元に反映されない",
-            "en": "The method uses a value receiver, so the mutex and n are copied per call and increments are lost"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "ロックの取得順序が他のメソッドと逆になっている",
             "en": "The lock order is reversed compared with other methods"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "sync.Mutex は defer でアンロックできない",
             "en": "sync.Mutex cannot be unlocked with defer"
           }
-        }
-      ],
-      "correctReasonId": "r1",
-      "fixOptions": [
-        {
-          "id": "f1",
-          "text": {
-            "ja": "ポインタレシーバ func (c *Counter) に変更し、Counter のコピーを避ける",
-            "en": "Switch to pointer receivers func (c *Counter) and avoid copying Counter"
-          }
         },
         {
-          "id": "f2",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "メソッドが値レシーバなのでロック対象と n が呼び出しごとにコピーされ、加算が元に反映されない",
+            "en": "The method uses a value receiver, so the mutex and n are copied per call and increments are lost"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "sync.Mutex を sync.RWMutex に変更する",
             "en": "Replace sync.Mutex with sync.RWMutex"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "Lock と Unlock の間に runtime.Gosched() を入れる",
             "en": "Call runtime.Gosched() between Lock and Unlock"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "ポインタレシーバ func (c *Counter) に変更し、Counter のコピーを避ける",
+            "en": "Switch to pointer receivers func (c *Counter) and avoid copying Counter"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "値レシーバのメソッドは呼び出し時に構造体全体（sync.Mutex を含む）をコピーします。ロックしているのはコピーなので、c.n++ はコピーだけを変更し、元のカウンタは増えません。コピーされた Mutex は同じロックを保護しないため排他制御も壊れます。ポインタレシーバにします。",
         "en": "A value receiver copies the whole struct, including sync.Mutex, on every call. Locking the copy protects nothing shared, and c.n++ only mutates the copy, so increments vanish. The copied mutex also breaks mutual exclusion. Use pointer receivers."

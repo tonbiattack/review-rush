@@ -1,16 +1,15 @@
 {
   "id": "conc-004",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
     "concurrency",
-    "promise",
-    "backpressure"
+    "promise"
   ],
   "title": {
-    "ja": "無制限の並列取得",
-    "en": "Unbounded parallel fetching"
+    "ja": "ID 一覧からのアイテム取得",
+    "en": "Fetching items by ID"
   },
   "context": {
     "ja": "ID の一覧から各アイテムを取得する。",
@@ -44,52 +43,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
-          "text": {
-            "ja": "全 ID を同時に実行しており、件数に比例して接続とメモリを消費する",
-            "en": "All IDs run at once, consuming connections and memory proportional to the input"
-          }
-        },
-        {
-          "id": "r-x1",
+          "id": "r-f01-2",
           "text": {
             "ja": "Promise.all は直列実行する",
             "en": "Promise.all runs tasks serially"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "全 ID を同時に実行しており、件数に比例して接続とメモリを消費する",
+            "en": "All IDs run at once, consuming connections and memory proportional to the input"
+          }
+        },
+        {
+          "id": "r-f01-3",
           "text": {
             "ja": "map は非同期関数を扱えない",
             "en": "map cannot handle async functions"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f01-3",
           "text": {
-            "ja": "同時実行数を制限する（プールやセマフォで 5〜20 件ずつ）",
-            "en": "Limit concurrency with a pool or semaphore, five to twenty at a time"
+            "ja": "setTimeout でずらす",
+            "en": "Stagger with setTimeout"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "for ループで 1 件ずつ await する",
             "en": "await one by one in a for loop"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-1",
           "text": {
-            "ja": "setTimeout でずらす",
-            "en": "Stagger with setTimeout"
+            "ja": "同時実行数を制限する（プールやセマフォで 5〜20 件ずつ）",
+            "en": "Limit concurrency with a pool or semaphore, five to twenty at a time"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "1 万件を一斉に投げると、ソケット枯渇・レート制限・メモリ増加を招く。同時実行数を絞ればスループットを保ちつつ安定する。",
         "en": "Firing ten thousand requests exhausts sockets, triggers rate limits and spikes memory. A concurrency cap keeps throughput while staying stable."
@@ -114,52 +113,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f02-3",
+          "text": {
+            "ja": "Promise.all は 2 件までしか扱えない",
+            "en": "Promise.all handles at most two items"
+          }
+        },
+        {
+          "id": "r-f02-1",
           "text": {
             "ja": "1 件でも失敗すると全体が reject し、成功済みの結果も失われる",
             "en": "A single failure rejects everything, discarding successful results"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f02-2",
           "text": {
             "ja": "エラーが握りつぶされる",
             "en": "Errors are swallowed"
           }
-        },
-        {
-          "id": "r-x2",
-          "text": {
-            "ja": "Promise.all は 2 件までしか扱えない",
-            "en": "Promise.all handles at most two items"
-          }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f-correct",
-          "text": {
-            "ja": "allSettled で部分結果を返し、失敗だけ呼び出し元へ伝える",
-            "en": "Use allSettled to return partial results and surface only failures"
-          }
-        },
-        {
-          "id": "f-x1",
+          "id": "f-f02-2",
           "text": {
             "ja": "catch で空配列を返す",
             "en": "Return an empty array in catch"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f02-3",
           "text": {
             "ja": "再試行を 10 回にする",
             "en": "Retry ten times"
           }
+        },
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "allSettled で部分結果を返し、失敗だけ呼び出し元へ伝える",
+            "en": "Use allSettled to return partial results and surface only failures"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "大量取得では 1 件の 404 で全件が失敗扱いになるのは過剰。成功分を活かし、失敗 ID を別に返す设计与する。",
         "en": "For bulk loads, failing everything on one 404 is excessive. Keep successes and report failed IDs separately."

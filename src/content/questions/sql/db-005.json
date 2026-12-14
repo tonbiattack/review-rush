@@ -1,6 +1,6 @@
 {
   "id": "db-005",
-  "version": 1,
+  "version": 2,
   "language": "sql",
   "difficulty": "advanced",
   "tags": [
@@ -9,8 +9,8 @@
     "locking"
   ],
   "title": {
-    "ja": "大量行を一度に更新するマイグレーション",
-    "en": "A migration updating every row at once"
+    "ja": "メール確認フラグのバックフィル",
+    "en": "Backfilling a verified-email flag"
   },
   "context": {
     "ja": "users にメール確認済みフラグを追加し、過去の確認履歴から一括で埋める。",
@@ -44,52 +44,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
-          "text": {
-            "ja": "全対象行を 1 文で更新しており、長時間ロックと大量の WAL を発生させる",
-            "en": "It updates every matching row in one statement, causing a long lock and heavy WAL"
-          }
-        },
-        {
-          "id": "r-x1",
+          "id": "r-f01-2",
           "text": {
             "ja": "IN サブクエリは使えない",
             "en": "IN subqueries cannot be used"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f01-3",
           "text": {
             "ja": "boolean は PostgreSQL に無い",
             "en": "PostgreSQL has no boolean type"
           }
-        }
-      ],
-      "correctReasonId": "r-correct",
-      "fixOptions": [
-        {
-          "id": "f-correct",
-          "text": {
-            "ja": "主キー範囲で分割して少しずつ更新する（バッチバックフィル）",
-            "en": "Backfill in batches by primary-key range"
-          }
         },
         {
-          "id": "f-x1",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "全対象行を 1 文で更新しており、長時間ロックと大量の WAL を発生させる",
+            "en": "It updates every matching row in one statement, causing a long lock and heavy WAL"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "トランザクションを外す",
             "en": "Remove the transaction"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-3",
           "text": {
             "ja": "WHERE を削除して全行を更新する",
             "en": "Drop the WHERE and update every row"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "主キー範囲で分割して少しずつ更新する（バッチバックフィル）",
+            "en": "Backfill in batches by primary-key range"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "数百万行の UPDATE はロック保持時間が長く、レプリケーション遅延やタイムアウトを招く。1 万行ずつなどに分割し、進捗を記録しながら実行する。",
         "en": "A multi-million-row UPDATE holds locks for a long time and causes replication lag and timeouts. Split it into batches of ten thousand and track progress."
@@ -114,52 +114,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f02-3",
+          "text": {
+            "ja": "既存行の値が NULL になる",
+            "en": "Existing rows become NULL"
+          }
+        },
+        {
+          "id": "r-f02-1",
           "text": {
             "ja": "NOT NULL DEFAULT 付きの列追加は ACCESS EXCLUSIVE ロックを取り、書き込みが待たされる",
             "en": "Adding a NOT NULL DEFAULT column takes an ACCESS EXCLUSIVE lock and blocks writes"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f02-2",
           "text": {
             "ja": "DEFAULT false は文法エラー",
             "en": "DEFAULT false is a syntax error"
           }
-        },
-        {
-          "id": "r-x2",
-          "text": {
-            "ja": "既存行の値が NULL になる",
-            "en": "Existing rows become NULL"
-          }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f02-3",
+          "text": {
+            "ja": "列を別テーブルへ移す",
+            "en": "Move the column to another table"
+          }
+        },
+        {
+          "id": "f-f02-1",
           "text": {
             "ja": "NULL 許容の列を追加し、バックフィル後に NOT NULL 制約を付ける",
             "en": "Add a nullable column, backfill, then add the NOT NULL constraint"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f02-2",
           "text": {
             "ja": "DEFAULT を外す",
             "en": "Drop the DEFAULT"
           }
-        },
-        {
-          "id": "f-x2",
-          "text": {
-            "ja": "列を別テーブルへ移す",
-            "en": "Move the column to another table"
-          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "PostgreSQL 11 以降は DEFAULT 付き追加でも全行書き換えは避けられるが、ロック自体は依然として強く、短時間でも書き込み停止が起きる。段階的に制約を付ける。",
         "en": "Since PostgreSQL 11 the rewrite is avoided, but the lock is still strong and briefly blocks writes. Add constraints in stages."

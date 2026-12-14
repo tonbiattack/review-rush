@@ -1,16 +1,14 @@
 {
   "id": "gx-004",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "normal",
-    "sync.Once",
-    "lazy-init"
+    "initialization"
   ],
   "title": {
-    "ja": "sync.Once による安全な遅延初期化（正常例）",
-    "en": "Safe lazy initialization with sync.Once (clean example)"
+    "ja": "設定の遅延読み込み",
+    "en": "Lazy configuration loading"
   },
   "context": {
     "ja": "設定を一度だけ読み込むパッケージレベル関数。",

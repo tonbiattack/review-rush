@@ -1,9 +1,12 @@
 {
   "id": "err-001",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
-  "tags": ["error-handling", "database", "clean"],
+  "tags": [
+    "error-handling",
+    "database"
+  ],
   "title": {
     "ja": "ユーザー取得のエラー処理",
     "en": "Error handling in a user lookup"
@@ -26,6 +29,8 @@
     }
   ],
   "findings": [],
-  "source": { "type": "original" },
+  "source": {
+    "type": "original"
+  },
   "reviewStatus": "verified"
 }

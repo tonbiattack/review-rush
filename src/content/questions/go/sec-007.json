@@ -1,15 +1,14 @@
 {
   "id": "sec-007",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "xss",
-    "html-template"
+    "html"
   ],
   "title": {
-    "ja": "HTML に text/template を使っている",
-    "en": "Using text/template for HTML"
+    "ja": "コメント表示ページのテンプレート",
+    "en": "Template for a comments page"
   },
   "context": {
     "ja": "コメントを表示するページのテンプレート。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "HTML 用でない text/template を使い、出力がエスケープされない",
             "en": "It uses text/template rather than html/template, so output is not escaped"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "コメントが長すぎる",
             "en": "The comment is too long"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "io.Writer を使っている",
             "en": "It uses io.Writer"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "html/template に置き換える",
-            "en": "Switch to html/template"
+            "ja": "Content-Security-Policy だけに頼る",
+            "en": "Rely only on Content-Security-Policy"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "template.HTMLEscapeString で手動エスケープする",
             "en": "Escape manually with template.HTMLEscapeString"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "Content-Security-Policy だけに頼る",
-            "en": "Rely only on Content-Security-Policy"
+            "ja": "html/template に置き換える",
+            "en": "Switch to html/template"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "text/template は値をそのまま出力します。コメントに <script> を含めると全閲覧者のブラウザで実行される XSS になります。HTML には html/template を使うか、明示的にエスケープが必要です。",
         "en": "text/template writes values verbatim. A comment containing <script> executes in every visitor's browser: XSS. Use html/template for HTML, or escape explicitly."

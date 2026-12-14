@@ -1,16 +1,14 @@
 {
   "id": "sql-004",
-  "version": 1,
+  "version": 2,
   "language": "sql",
   "difficulty": "intermediate",
   "tags": [
-    "index",
-    "select-star",
-    "composite-index"
+    "index"
   ],
   "title": {
-    "ja": "複合インデックスに合わない検索と SELECT *",
-    "en": "A search that misses the composite index, with SELECT *"
+    "ja": "テナントごとの直近イベント取得",
+    "en": "Recent events per tenant"
   },
   "context": {
     "ja": "テナントごとの直近イベントを取得するクエリ。events には (tenant_id, created_at) の複合インデックスがある。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "一覧に不要な大きな列まで取得している",
             "en": "It fetches large columns the list does not need"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "LIMIT が無い",
             "en": "There is no LIMIT"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "WHERE が無い",
             "en": "There is no WHERE"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "必要な列だけを列挙する",
-            "en": "List only the needed columns"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "DISTINCT を付ける",
             "en": "Add DISTINCT"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "必要な列だけを列挙する",
+            "en": "List only the needed columns"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "ORDER BY を外す",
             "en": "Remove ORDER BY"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "SELECT * は payload などの大きな列も含めて取得します。一覧表示に必要な列だけを選べば、転送量とメモリを削減できます。",
         "en": "SELECT * fetches large columns such as payload too. Selecting only the columns the list needs cuts transfer size and memory."
@@ -118,52 +116,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f02-1",
           "text": {
             "ja": "ソート順とインデックス定義が一致せずソートが残る",
             "en": "The sort order does not match the index and the sort remains"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f02-2",
           "text": {
             "ja": "LIMIT が大きすぎる",
             "en": "The LIMIT is too large"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f02-3",
           "text": {
             "ja": "tenant_id の型が違う",
             "en": "The tenant_id type is wrong"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f02-3",
           "text": {
-            "ja": "(tenant_id, created_at DESC) のインデックスを用意するか、昇順インデックスの逆順スキャンになるよう条件を保つ",
-            "en": "Provide an index on (tenant_id, created_at DESC), or keep the predicate so an ascending index is scanned backwards"
+            "ja": "アプリ側でソートする",
+            "en": "Sort in the application"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f02-2",
           "text": {
             "ja": "ソートをやめる",
             "en": "Drop the sort"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f02-1",
           "text": {
-            "ja": "アプリ側でソートする",
-            "en": "Sort in the application"
+            "ja": "(tenant_id, created_at DESC) のインデックスを用意するか、昇順インデックスの逆順スキャンになるよう条件を保つ",
+            "en": "Provide an index on (tenant_id, created_at DESC), or keep the predicate so an ascending index is scanned backwards"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "(tenant_id, created_at) の複合インデックスは昇順です。ORDER BY created_at DESC はインデックスを逆順にたどれば済みますが、プランナが日付条件を範囲と認識できないとソートが残ります。tenant_id の等値条件と created_at の範囲を明示し、インデックス定義に DESC を合わせます。",
         "en": "The composite index is ascending. ORDER BY created_at DESC can be served by scanning it backwards, but if the planner cannot treat the date predicate as a range the sort remains. Keep the tenant equality plus created_at range, and match the index definition with DESC."

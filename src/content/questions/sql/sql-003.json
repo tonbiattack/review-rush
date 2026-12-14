@@ -1,15 +1,14 @@
 {
   "id": "sql-003",
-  "version": 1,
+  "version": 2,
   "language": "sql",
   "difficulty": "beginner",
   "tags": [
-    "index",
-    "function-on-column"
+    "index"
   ],
   "title": {
-    "ja": "列に関数を適用した検索条件",
-    "en": "A search condition with a function on the column"
+    "ja": "指定日の注文検索",
+    "en": "Orders from a given date"
   },
   "context": {
     "ja": "指定日の注文を取得するクエリ。created_at には B-tree インデックスがある。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "列を関数で包むとインデックスが使えず全件スキャンになる",
-            "en": "Wrapping the column in a function defeats the index and forces a full scan"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "ORDER BY が無い",
             "en": "ORDER BY is missing"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "SELECT * にしていない",
             "en": "It does not use SELECT *"
           }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "列を関数で包むとインデックスが使えず全件スキャンになる",
+            "en": "Wrapping the column in a function defeats the index and forces a full scan"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "ORDER BY を外す",
+            "en": "Remove ORDER BY"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "created_at >= 開始 AND created_at < 翌日 の範囲条件にする",
             "en": "Use a range condition: created_at >= start AND created_at < next day"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "date(created_at) にインデックスを追加する",
             "en": "Add an index on date(created_at)"
           }
-        },
-        {
-          "id": "f3",
-          "text": {
-            "ja": "ORDER BY を外す",
-            "en": "Remove ORDER BY"
-          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "WHERE 句で列に関数を適用すると、インデックスは式ではなく元の列に張られているため利用できません。対象日の 1 行を見つけるために全行を評価するフルスキャンになり、データ量に比例して遅くなります。",
         "en": "Applying a function to the column in WHERE hides the index, which is built on the bare column rather than the expression. Finding one day's rows requires evaluating every row: a full scan that slows down with data volume."

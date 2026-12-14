@@ -1,16 +1,15 @@
 {
   "id": "test-005",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
     "testing",
-    "assertion",
     "exception"
   ],
   "title": {
-    "ja": "例外が投げられなくても通るテスト",
-    "en": "A test that passes even when no exception is thrown"
+    "ja": "メールアドレス検証のテスト",
+    "en": "Email validation test"
   },
   "context": {
     "ja": "メールアドレスの検証処理が不正入力を拒否することを確認するテスト。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "例外が投げられなかった場合にアサーションが実行されず、成功として扱われる",
-            "en": "If no exception is thrown, no assertion runs and the test passes"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "validateEmail が同期関数なのに await していない",
             "en": "It never awaits validateEmail even though it is async"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "例外が投げられなかった場合にアサーションが実行されず、成功として扱われる",
+            "en": "If no exception is thrown, no assertion runs and the test passes"
+          }
+        },
+        {
+          "id": "r-f01-3",
           "text": {
             "ja": "expect の引数に error を渡すと型エラーになる",
             "en": "Passing error to expect is a type error"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "expect(() => validateEmail(\"\")).toThrow(Error) を使う",
-            "en": "Use expect(() => validateEmail(\"\")).toThrow(Error)"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "catch の中で console.log する",
             "en": "Log the error with console.log inside catch"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "expect(() => validateEmail(\"\")).toThrow(Error) を使う",
+            "en": "Use expect(() => validateEmail(\"\")).toThrow(Error)"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "catch を finally に変える",
             "en": "Change catch to finally"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "try/catch で例外を捕まえ、アサーションを catch ブロックの中だけに置くと、validateEmail が例外を投げずに戻った場合もテストは成功します。テストしたい失敗条件が起きなかったときに落ちるよう、expect(...).toThrow を使うか、履行後に fail() を呼びます。",
         "en": "When the try block never throws, control skips the catch block and the test passes without checking anything. Use expect(...).toThrow or call fail() after the call so a missing exception fails the test."

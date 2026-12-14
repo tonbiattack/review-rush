@@ -1,11 +1,10 @@
 {
   "id": "sec-004",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
     "security",
-    "prototype-pollution",
     "merge"
   ],
   "title": {
@@ -44,52 +43,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
-          "text": {
-            "ja": "キーを検証しておらず、__proto__ や constructor でプロトタイプ汚染ができる",
-            "en": "Keys are not validated, so __proto__ or constructor enables prototype pollution"
-          }
-        },
-        {
-          "id": "r-x1",
+          "id": "r-f01-2",
           "text": {
             "ja": "target が null の可能性がある",
             "en": "target may be null"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "キーを検証しておらず、__proto__ や constructor でプロトタイプ汚染ができる",
+            "en": "Keys are not validated, so __proto__ or constructor enables prototype pollution"
+          }
+        },
+        {
+          "id": "r-f01-3",
           "text": {
             "ja": "typeof の判定が間違っている",
             "en": "The typeof check is wrong"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "merge を再帰ではなくループにする",
+            "en": "Make merge iterative instead of recursive"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "__proto__ / prototype / constructor を拒否し、Object.create(null) など安全なオブジェクトを使う",
             "en": "Reject __proto__, prototype and constructor, and use null-prototype objects"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "JSON.stringify で比較する",
             "en": "Compare with JSON.stringify"
           }
-        },
-        {
-          "id": "f-x2",
-          "text": {
-            "ja": "merge を再帰ではなくループにする",
-            "en": "Make merge iterative instead of recursive"
-          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "{\"__proto__\":{\"isAdmin\":true}} をマージすると、以後すべてのオブジェクトが isAdmin を持つ。許可したキーだけをコピーするか、危険なキーを弾く。",
         "en": "Merging {\"__proto__\":{\"isAdmin\":true}} makes every object appear to be an admin afterwards. Copy allowlisted keys or reject dangerous ones."
@@ -114,52 +113,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
-          "text": {
-            "ja": "for...in は継承したプロパティも列挙するため、意図しないキーまでコピーする",
-            "en": "for...in also enumerates inherited properties and copies unintended keys"
-          }
-        },
-        {
-          "id": "r-x1",
+          "id": "r-f02-2",
           "text": {
             "ja": "for...in は配列でしか使えない",
             "en": "for...in only works on arrays"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f02-1",
+          "text": {
+            "ja": "for...in は継承したプロパティも列挙するため、意図しないキーまでコピーする",
+            "en": "for...in also enumerates inherited properties and copies unintended keys"
+          }
+        },
+        {
+          "id": "r-f02-3",
           "text": {
             "ja": "key が string でない",
             "en": "key is not a string"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f02-1",
           "text": {
             "ja": "Object.keys / Object.entries で自身のキーだけを列挙する",
             "en": "Enumerate only own keys with Object.keys or Object.entries"
           }
         },
         {
-          "id": "f-x1",
-          "text": {
-            "ja": "Object.prototype を freeze する",
-            "en": "Freeze Object.prototype"
-          }
-        },
-        {
-          "id": "f-x2",
+          "id": "f-f02-3",
           "text": {
             "ja": "hasOwnProperty を付けずに続行する",
             "en": "Continue without hasOwnProperty"
           }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "Object.prototype を freeze する",
+            "en": "Freeze Object.prototype"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "プロトタイプに追加されたプロパティまでコピーされ、設定に不要な値が混入する。自身の列挙可能キーだけを対象にする。",
         "en": "Properties added to the prototype are copied too, polluting the config. Iterate only own enumerable keys."

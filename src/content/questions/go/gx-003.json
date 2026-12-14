@@ -1,15 +1,14 @@
 {
   "id": "gx-003",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "normal",
-    "graceful-shutdown"
+    "http"
   ],
   "title": {
-    "ja": "graceful shutdown（正常例）",
-    "en": "Graceful shutdown (clean example)"
+    "ja": "シグナルによるサーバ停止",
+    "en": "Stopping a server on signals"
   },
   "context": {
     "ja": "HTTP サーバを起動し、SIGINT/SIGTERM で安全に停止する main。",

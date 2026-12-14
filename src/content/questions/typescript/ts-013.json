@@ -1,0 +1,275 @@
+{
+  "id": "ts-013",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "advanced",
+  "tags": [
+    "idempotency",
+    "http",
+    "api",
+    "transactions"
+  ],
+  "title": {
+    "ja": "決済 API のリクエスト処理",
+    "en": "Request handling for a payments API"
+  },
+  "context": {
+    "ja": "決済 API の POST /payments ハンドラ。クライアントは Idempotency-Key ヘッダを送り、同じキーの再送では同じ結果を受け取る契約。記録は 24 時間保持し、期限切れのキーは新しいリクエストとして扱う。今回の PR は冪等キー対応と上流クライアントの再試行を追加した。",
+    "en": "The POST /payments handler for a payments API. Clients send an Idempotency-Key header and receive the same result when the same key is retried. Records are kept for 24 hours, and expired keys are treated as new requests. This pull request adds idempotency-key support and client retries."
+  },
+  "requirements": {
+    "ja": "同じ Idempotency-Key の同時リクエストでも課金は 1 回だけ行い、同じ応答を返すこと。24 時間を過ぎたキーは再利用可能にすること。上流の一時障害では二重課金せずに再試行できること。",
+    "en": "Concurrent requests with the same Idempotency-Key must charge exactly once and return the same response. Keys older than 24 hours must become reusable. Transient upstream failures must be retried without double charging."
+  },
+  "environment": {
+    "ja": "TypeScript 5 / Node.js 22 / 上流決済 API は冪等キーを受け付ける（同じキーの再送は同じ結果）",
+    "en": "TypeScript 5 / Node.js 22 / the upstream payments API accepts an idempotency key (replays return the same result)"
+  },
+  "files": [
+    {
+      "id": "route",
+      "path": "src/server/payment-route.ts",
+      "language": "typescript",
+      "before": "import { getRecord, putRecord } from '../store/idempotency';\nimport { createCharge } from '../upstream/payment-client';\n\ninterface Request {\n  headers: Record<string, string | undefined>;\n  body: { orderId: string; amount: number; currency: string };\n}\n\nexport async function handlePayment(req: Request) {\n  const key = req.headers['idempotency-key'];\n  if (!key) {\n    return { status: 400, body: { error: 'missing idempotency key' } };\n  }\n\n  const existing = await getRecord(key);\n  if (existing) {\n    return { status: existing.status, body: existing.body };\n  }\n\n  const charge = await createCharge(req.body);\n\n  return { status: 201, body: { chargeId: charge.id, amount: charge.amount } };\n}\n",
+      "after": "import { getRecord, putRecord } from '../store/idempotency';\nimport { createCharge } from '../upstream/payment-client';\n\ninterface Request {\n  headers: Record<string, string | undefined>;\n  body: { orderId: string; amount: number; currency: string };\n}\n\nexport async function handlePayment(req: Request) {\n  const key = req.headers['idempotency-key'];\n  if (!key) {\n    return { status: 400, body: { error: 'missing idempotency key' } };\n  }\n\n  const existing = await getRecord(key);\n  if (existing) {\n    return { status: existing.status, body: existing.body };\n  }\n\n  const charge = await createCharge(req.body);\n\n  await putRecord(key, {\n    status: 201,\n    body: { chargeId: charge.id, amount: charge.amount },\n    expiresAt: Date.now() + 24 * 60 * 60 * 1000,\n  });\n\n  return { status: 201, body: { chargeId: charge.id, amount: charge.amount } };\n}\n"
+    },
+    {
+      "id": "store",
+      "path": "src/store/idempotency.ts",
+      "language": "typescript",
+      "before": "export interface StoredResponse {\n  status: number;\n  body: { chargeId?: string; amount?: number; error?: string };\n  expiresAt: number;\n}\n\nconst records = new Map<string, StoredResponse>();\n\nexport async function getRecord(key: string): Promise<StoredResponse | undefined> {\n  const record = records.get(key);\n  if (!record) return undefined;\n  return record;\n}\n\nexport async function putRecord(key: string, record: StoredResponse): Promise<void> {\n  records.set(key, record);\n}\n\nexport function pruneExpired(now: number): void {\n  for (const [key, record] of records) {\n    if (record.expiresAt <= now) records.delete(key);\n  }\n}\n",
+      "after": "export interface StoredResponse {\n  status: number;\n  body: { chargeId?: string; amount?: number; error?: string };\n  expiresAt: number;\n}\n\nconst records = new Map<string, StoredResponse>();\n\nexport async function getRecord(key: string): Promise<StoredResponse | undefined> {\n  const record = records.get(key);\n  if (!record) return undefined;\n  return record;\n}\n\nexport async function putRecord(key: string, record: StoredResponse): Promise<void> {\n  records.set(key, record);\n}\n\nexport function pruneExpired(now: number): void {\n  for (const [key, record] of records) {\n    if (record.expiresAt <= now) records.delete(key);\n  }\n}\n"
+    },
+    {
+      "id": "client",
+      "path": "src/upstream/payment-client.ts",
+      "language": "typescript",
+      "before": "export interface ChargeInput {\n  orderId: string;\n  amount: number;\n  currency: string;\n}\n\nexport interface ChargeResult {\n  id: string;\n  amount: number;\n}\n\n\nconst MAX_ATTEMPTS = 1;\n\nexport async function createCharge(input: ChargeInput): Promise<ChargeResult> {\n  const res = await fetch('https://payments.example.com/charges', {\n    method: 'POST',\n    headers: { 'content-type': 'application/json' },\n    body: JSON.stringify(input),\n  });\n  if (!res.ok) throw new Error('charge rejected: ' + res.status);\n  return (await res.json()) as ChargeResult;\n}\n",
+      "after": "export interface ChargeInput {\n  orderId: string;\n  amount: number;\n  currency: string;\n}\n\nexport interface ChargeResult {\n  id: string;\n  amount: number;\n}\n\nconst MAX_ATTEMPTS = 3;\n\nexport async function createCharge(input: ChargeInput): Promise<ChargeResult> {\n  let lastError: unknown;\n  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {\n    try {\n      const res = await fetch('https://payments.example.com/charges', {\n        method: 'POST',\n        headers: { 'content-type': 'application/json' },\n        body: JSON.stringify(input),\n      });\n      if (res.status >= 500) {\n        lastError = new Error('upstream error: ' + res.status);\n        continue;\n      }\n      if (!res.ok) {\n        throw new Error('charge rejected: ' + res.status);\n      }\n      return (await res.json()) as ChargeResult;\n    } catch (err) {\n      lastError = err;\n    }\n  }\n  throw lastError;\n}\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "route",
+          "side": "new",
+          "start": 15,
+          "end": 22
+        }
+      ],
+      "title": {
+        "ja": "同じキーの同時リクエストで課金が重複する",
+        "en": "Concurrent requests with the same key charge twice"
+      },
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "取得・課金・保存が原子的でなく、同時リクエストがどちらも未登録を観測して課金まで進む",
+            "en": "The lookup, charge, and save are not atomic, so concurrent requests both see no record and proceed to charge"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "putRecord が同じキーを上書きするため、後の応答が前の応答を消す",
+            "en": "putRecord overwrites the same key, so the later response erases the earlier one"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "Idempotency-Key の大文字小文字を正規化していない",
+            "en": "The Idempotency-Key header is not normalized for case"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "キーを一意制約で先行予約し、先行リクエストがあれば完了を待って同じ応答を返す",
+            "en": "Reserve the key with a uniqueness constraint first and, if another request holds it, wait for completion and return the same response"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "同じキーの処理を同一キー単位のロック/直列化されたトランザクションで直列化する",
+            "en": "Serialize processing for the same key with a per-key lock or serializable transaction"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "putRecord を getRecord より先に呼ぶ順序へ変える",
+            "en": "Reorder the calls so putRecord runs before getRecord"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
+      ],
+      "explanation": {
+        "ja": "getRecord で未登録を確認してから課金し、最後に putRecord するため、同じキーの 2 リクエストが同時に来ると両方が未登録を観測して 2 回課金される。キーを一意制約で先に予約するか、同一キーを直列化して 1 回目の結果を待たせる。正しい根拠は「確認と登録が原子的でない」こと。",
+        "en": "After getRecord reports no record, the handler charges and only later stores the result. Two concurrent requests with the same key both observe no record and both charge. Reserve the key with a uniqueness constraint first, or serialize per key and wait for the first attempt. The cause is that lookup and registration are not atomic."
+      },
+      "correctedCode": "  const reservation = await reserveKey(key);\n  if (!reservation.inserted) {\n    return await waitForRecord(key);\n  }\n  // reservation を持ったリクエストだけが課金し、結果を保存する。"
+    },
+    {
+      "id": "f02",
+      "category": "business-logic",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "client",
+          "side": "new",
+          "start": 16,
+          "end": 35
+        }
+      ],
+      "title": {
+        "ja": "再試行で同じ課金が二重に送られる",
+        "en": "Retries can send the same charge twice"
+      },
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "上流へ冪等キーを渡さずに POST を 5xx や例外で再試行しており、応答の届かない初回成功後に二重課金できる",
+            "en": "The POST is retried on 5xx or exceptions without an upstream idempotency key, so a first success whose response was lost can be charged again"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "4xx を再試行していないため一時障害を乗り越えられない",
+            "en": "4xx responses are not retried, so transient failures are not handled"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "res.status >= 500 の分岐でエラーを continue せず握りつぶしている",
+            "en": "The res.status >= 500 branch swallows the error instead of continuing"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "上流へ同じ Idempotency-Key を送り、タイムアウトを含む再試行でも同一キーを使う",
+            "en": "Send the same Idempotency-Key upstream and use that same key for retries, including timeouts"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "課金リクエストは自動再試行せず、失敗を呼び出し元へ返す",
+            "en": "Do not retry the charge automatically; return the failure to the caller"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "再試行回数を 5 回に増やし、待機時間を 0 にする",
+            "en": "Increase retries to five and set the delay to zero"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1",
+        "f-f02-2"
+      ],
+      "explanation": {
+        "ja": "Charge は非冪等な POST で、5xx やタイムアウトでは上流で実際に課金が成立している可能性がある。同じキーを付けて再試行すれば上流が結果を返すが、キーなしで再試行すると二重課金になる。自動再試行しない選択も許容される。",
+        "en": "Charge is a non-idempotent POST; on 5xx or a timeout the upstream may already have captured the payment. Retrying with the same key lets the upstream replay the result, while retrying without one double-charges. Not retrying automatically is also acceptable."
+      },
+      "correctedCode": "      const res = await fetch('https://payments.example.com/charges', {\n        method: 'POST',\n        headers: {\n          'content-type': 'application/json',\n          'idempotency-key': input.orderId,\n        },\n        body: JSON.stringify(input),\n      });"
+    },
+    {
+      "id": "f03",
+      "category": "business-logic",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "store",
+          "side": "new",
+          "start": 10,
+          "end": 12
+        }
+      ],
+      "title": {
+        "ja": "期限切れの記録が再利用されない",
+        "en": "Expired records are still returned"
+      },
+      "reasonOptions": [
+        {
+          "id": "r-f03-1",
+          "text": {
+            "ja": "getRecord が expiresAt を確認せずに記録を返し、24 時間を過ぎたキーでも古い応答を返す",
+            "en": "getRecord returns the record without checking expiresAt, so a key older than 24 hours still gets the stale response"
+          }
+        },
+        {
+          "id": "r-f03-2",
+          "text": {
+            "ja": "pruneExpired が <= ではなく < で比較しており、ちょうどの時刻で消えない",
+            "en": "pruneExpired compares with < instead of <=, so records are not deleted at the exact boundary"
+          }
+        },
+        {
+          "id": "r-f03-3",
+          "text": {
+            "ja": "Map のキーが文字列以外も受け付ける",
+            "en": "The Map accepts non-string keys"
+          }
+        }
+      ],
+      "correctReasonId": "r-f03-1",
+      "fixOptions": [
+        {
+          "id": "f-f03-1",
+          "text": {
+            "ja": "getRecord で expiresAt <= Date.now() の記録を削除して undefined を返す",
+            "en": "In getRecord, delete records whose expiresAt <= Date.now() and return undefined"
+          }
+        },
+        {
+          "id": "f-f03-2",
+          "text": {
+            "ja": "putRecord 時に期限を 48 時間へ延ばす",
+            "en": "Extend the expiry to 48 hours in putRecord"
+          }
+        },
+        {
+          "id": "f-f03-3",
+          "text": {
+            "ja": "pruneExpired を呼び出し側の責任にして getRecord は変えない",
+            "en": "Keep getRecord as is and leave calling pruneExpired to the caller"
+          }
+        }
+      ],
+      "correctFixId": "f-f03-1",
+      "explanation": {
+        "ja": "仕様では記録は 24 時間で失効し、期限切れのキーは新しいリクエストとして扱う。しかし getRecord は expiresAt を見ずに返すため、pruneExpired が走るまで古い応答が返り続ける。取得時に期限を確認して削除する。",
+        "en": "The contract says records expire after 24 hours and expired keys become new requests. getRecord returns records without looking at expiresAt, so stale responses keep coming back until pruneExpired runs. Check and delete the expired record on read."
+      },
+      "correctedCode": "export async function getRecord(key: string): Promise<StoredResponse | undefined> {\n  const record = records.get(key);\n  if (!record) return undefined;\n  if (record.expiresAt <= Date.now()) {\n    records.delete(key);\n    return undefined;\n  }\n  return record;\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "verified"
+}

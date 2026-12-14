@@ -1,16 +1,15 @@
 {
   "id": "norm-010",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
-    "normal",
     "group-by",
     "types"
   ],
   "title": {
-    "ja": "型安全な groupBy（正常例）",
-    "en": "A type-safe groupBy (clean example)"
+    "ja": "配列のグループ化ユーティリティ",
+    "en": "Grouping utility for arrays"
   },
   "context": {
     "ja": "配列をキーでグループ化するユーティリティ。",

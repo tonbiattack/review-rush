@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   categoryChoices,
   collectOptions,
+  findingForReason,
   optionText,
   severityChoices,
 } from '../../src/features/review/options';
@@ -105,5 +106,13 @@ describe('optionText', () => {
 
   it('存在しない ID は null', () => {
     expect(optionText(question, 'reason', 'missing', 'ja')).toBeNull();
+  });
+});
+
+describe('findingForReason — カジュアル練習の分類・重大度の導出', () => {
+  it('根拠の選択肢が属する正解指摘を返す', () => {
+    expect(findingForReason(question, 'r1')?.id).toBe('f1');
+    expect(findingForReason(question, 'r3')?.id).toBe('f2');
+    expect(findingForReason(question, 'missing')).toBeUndefined();
   });
 });

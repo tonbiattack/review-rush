@@ -1,16 +1,14 @@
 {
   "id": "db-004",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
-    "database",
-    "orm",
-    "n+1"
+    "database"
   ],
   "title": {
-    "ja": "ORM のループ内クエリ",
-    "en": "Queries inside an ORM loop"
+    "ja": "ユーザー一覧と投稿の API",
+    "en": "Users and posts API"
   },
   "context": {
     "ja": "ユーザー一覧と各ユーザーの投稿を返す API。Prisma を使っている。",
@@ -44,52 +42,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-1",
           "text": {
             "ja": "ユーザーごとに投稿クエリを発行する N+1 になっている",
             "en": "It issues one post query per user: an N+1 problem"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f01-2",
           "text": {
             "ja": "findMany はトランザクションを開始する",
             "en": "findMany starts a transaction"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f01-3",
           "text": {
             "ja": "authorId が外部キーでない",
             "en": "authorId is not a foreign key"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
-          "text": {
-            "ja": "include で関連を 1 クエリ（または 2 クエリ）にまとめる",
-            "en": "Load the relation with include in one or two queries"
-          }
-        },
-        {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "for を Promise.all にする",
             "en": "Wrap the loop in Promise.all"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "include で関連を 1 クエリ（または 2 クエリ）にまとめる",
+            "en": "Load the relation with include in one or two queries"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "findMany に LIMIT を付ける",
             "en": "Add a LIMIT to findMany"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "ユーザー 100 人で 101 クエリになる。Prisma の include や relationLoadStrategy を使えば、関連をまとめて取得できる。",
         "en": "A hundred users means 101 queries. Use include or relation load strategies to fetch relations in bulk."
@@ -114,52 +112,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f02-1",
           "text": {
             "ja": "全ユーザーを無制限に取得しており、データ増加でレスポンスが破綻する",
             "en": "It fetches every user without a limit, so responses collapse as data grows"
           }
         },
         {
-          "id": "r-x1",
-          "text": {
-            "ja": "findMany は常に全件を返す",
-            "en": "findMany always returns every row"
-          }
-        },
-        {
-          "id": "r-x2",
+          "id": "r-f02-3",
           "text": {
             "ja": "user.id が文字列でない",
             "en": "user.id is not a string"
           }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "findMany は常に全件を返す",
+            "en": "findMany always returns every row"
+          }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f02-3",
           "text": {
-            "ja": "カーソルかページネーションで上限を設ける",
-            "en": "Add a bound with cursor or page pagination"
+            "ja": "include を外す",
+            "en": "Remove include"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f02-2",
           "text": {
             "ja": "キャッシュを追加する",
             "en": "Add a cache"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f02-1",
           "text": {
-            "ja": "include を外す",
-            "en": "Remove include"
+            "ja": "カーソルかページネーションで上限を設ける",
+            "en": "Add a bound with cursor or page pagination"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "ユーザーが数万人になると全件取得はメモリと転送量で破綻する。API では必ず件数上限を設ける。",
         "en": "At tens of thousands of users, fetching all of them exhausts memory and bandwidth. Always bound API queries."
