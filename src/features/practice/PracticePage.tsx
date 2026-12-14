@@ -5,7 +5,7 @@ import { getQuestion } from '../../content';
 import { scoreQuestion } from '../../domain/scoring';
 import {
   ATTEMPT_SCHEMA_VERSION,
-  SCORING_VERSION,
+  scoringVersionFor,
   type Answer,
   type AnswerFinding,
   type Attempt,
@@ -51,7 +51,7 @@ export function PracticePage({ questionId }: PracticePageProps) {
 
   function submit() {
     if (!question || submitting) return;
-    const incomplete = findings.some((finding) => !isComplete(finding));
+    const incomplete = findings.some((finding) => !isComplete(finding, 'practice'));
     if (incomplete) {
       setNotice(t('review.submitIncomplete'));
       return;
@@ -65,11 +65,11 @@ export function PracticePage({ questionId }: PracticePageProps) {
       elapsedMs: now - startedAt,
       aiAllowed: false,
     };
-    const questionScore = scoreQuestion(question, answer);
+    const questionScore = scoreQuestion(question, answer, 'practice');
     const attempt: Attempt = {
       id: makeId('attempt'),
       schemaVersion: ATTEMPT_SCHEMA_VERSION,
-      scoringVersion: SCORING_VERSION,
+      scoringVersion: scoringVersionFor('practice'),
       mode: 'practice',
       questions: [{ id: question.id, version: question.version }],
       results: [
@@ -119,7 +119,12 @@ export function PracticePage({ questionId }: PracticePageProps) {
         <span className="hud__pill">{t('review.answerCount', { count: findings.length })}</span>
       </div>
 
-      <ReviewWorkspace question={question} findings={findings} onFindingsChange={setFindings} />
+      <ReviewWorkspace
+        question={question}
+        findings={findings}
+        onFindingsChange={setFindings}
+        mode="practice"
+      />
 
       {notice ? (
         <p className="callout callout--warn" role="status">

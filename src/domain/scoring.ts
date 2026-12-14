@@ -1,14 +1,15 @@
 import { anchorContains } from './anchors';
 import { maxWeightMatching } from './matching';
 import {
-  SCORING_VERSION,
   SEVERITY_WEIGHT,
+  scoringVersionFor,
   type Answer,
   type Attempt,
   type Category,
   type CategoryStat,
   type CorrectFinding,
   type Diagnostics,
+  type ExamMode,
   type MatchDetail,
   type MissedFinding,
   type Question,
@@ -90,12 +91,16 @@ function buildCandidates(question: Question, answer: Answer): Candidate[] {
   return candidates;
 }
 
-export function scoreQuestion(question: Question, answer: Answer): QuestionScore {
+export function scoreQuestion(
+  question: Question,
+  answer: Answer,
+  mode: ExamMode = 'practice',
+): QuestionScore {
   const clean = question.findings.length === 0;
   const base = {
     questionId: question.id,
     questionVersion: question.version,
-    scoringVersion: SCORING_VERSION,
+    scoringVersion: scoringVersionFor(mode),
     clean,
   };
 
@@ -216,10 +221,11 @@ export function scoreQuestion(question: Question, answer: Answer): QuestionScore
 /** 模擬試験の得点。未回答は 0 点として平均する。 */
 export function scoreQuestions(
   entries: Array<{ question: Question; answer: Answer | null }>,
+  mode: ExamMode = 'exam',
 ): { results: Array<{ question: Question; answer: Answer; score: QuestionScore }>; score: number } {
   const results = entries.map(({ question, answer }) => {
     const a = answer ?? emptyAnswer(question);
-    return { question, answer: a, score: scoreQuestion(question, a) };
+    return { question, answer: a, score: scoreQuestion(question, a, mode) };
   });
   const score =
     results.length === 0

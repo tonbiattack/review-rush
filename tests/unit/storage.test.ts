@@ -170,11 +170,40 @@ describe('エクスポート / インポート', () => {
     expect(() => parseAttemptsFile('{"attempts":[{"id":"a"}]}')).toThrow(ImportError);
   });
 
-  it('旧スキーマ版は現在の版に揃える', () => {
+  it('取り込み時は答案に保存された schemaVersion と scoringVersion を保持する', () => {
     const parsed = parseAttemptsFile(
-      JSON.stringify({ format: 'review-rush-history', schemaVersion: 0, attempts: [makeAttempt({ schemaVersion: 0 })] }),
+      JSON.stringify({
+        format: 'review-rush-history',
+        schemaVersion: 0,
+        attempts: [makeAttempt({ schemaVersion: 0, scoringVersion: '1.0.0' })],
+      }),
+    );
+    expect(parsed[0].schemaVersion).toBe(0);
+    expect(parsed[0].scoringVersion).toBe('1.0.0');
+  });
+
+  it('版がない旧答案は旧版として補完し、そのまま読める', () => {
+    const legacy = makeAttempt({ id: 'legacy' }) as unknown as Record<string, unknown>;
+    delete legacy.schemaVersion;
+    delete legacy.scoringVersion;
+    const parsed = parseAttemptsFile(
+      JSON.stringify({ format: 'review-rush-history', attempts: [legacy] }),
     );
     expect(parsed[0].schemaVersion).toBe(1);
+    expect(parsed[0].scoringVersion).toBe('1.0.0');
+  });
+
+  it('保存済みの旧履歴は書き換えずに版だけ補って読み込む', () => {
+    const legacy = makeAttempt({ id: 'old' }) as unknown as Record<string, unknown>;
+    delete legacy.schemaVersion;
+    delete legacy.scoringVersion;
+    localStorage.setItem('rr:attempts:v1', JSON.stringify([legacy]));
+    const loaded = loadAttempts();
+    expect(loaded[0].id).toBe('old');
+    expect(loaded[0].schemaVersion).toBe(1);
+    expect(loaded[0].scoringVersion).toBe('1.0.0');
+    // 読み込みで localStorage の生データは書き換えない。
+    expect(JSON.parse(localStorage.getItem('rr:attempts:v1') ?? '[]')[0].schemaVersion).toBeUndefined();
   });
 
   it('エクスポートの骨組み', () => {

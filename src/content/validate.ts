@@ -37,6 +37,10 @@ function formatAjvError(error: ErrorObject): string {
   return `${path} ${error.message ?? 'invalid'}`;
 }
 
+/** 選択肢の文言から正解が判別できる表現（回答 UI の漏洩防止）。 */
+const LEAKY_OPTION_TEXT =
+  /正解|正しい答え|明確な答え|明らかに正しい|correct answer|the answer is|obviously correct|clearly correct/i;
+
 /** 1 問の意味的な検証（スキーマでは表せない条件）。 */
 export function validateQuestionSemantics(question: Question): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
@@ -95,6 +99,17 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
         if (option.text.ja.trim() === '' || option.text.en.trim() === '') {
           issues.push(
             issue('error', 'empty-option-text', id, `${finding.id}: ${label}.${option.id} の文言が空`),
+          );
+        }
+        // 選択肢文言で正解を明示しない（「正解は〜」「correct answer」等）。
+        if (LEAKY_OPTION_TEXT.test(option.text.ja) || LEAKY_OPTION_TEXT.test(option.text.en)) {
+          issues.push(
+            issue(
+              'error',
+              'leaky-option-text',
+              id,
+              `${finding.id}: ${label}.${option.id} が正解を明示している: "${option.text.ja}"`,
+            ),
           );
         }
       }

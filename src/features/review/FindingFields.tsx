@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import type { Question } from '../../domain/types';
+import type { ExamMode, Question } from '../../domain/types';
 import { useI18n } from '../../i18n/I18nProvider';
-import { collectOptions } from './options';
+import { categoryChoices, collectOptions, severityChoices, type LocalizedOption } from './options';
 import { missingRequired, type FindingValues } from './findingValues';
 
 interface FindingFieldsProps {
@@ -9,17 +9,151 @@ interface FindingFieldsProps {
   value: FindingValues;
   onChange: (patch: Partial<FindingValues>) => void;
   idPrefix: string;
+  /** 練習（カジュアル）は根拠+任意修正案、模擬試験（実務試験）は 4 項目を独立回答。 */
+  mode: ExamMode;
+}
+
+interface ChoiceStepProps {
+  idPrefix: string;
+  step: number;
+  label: string;
+  hint: string;
+  options: LocalizedOption[];
+  activeId: string;
+  testPrefix: string;
+  onPick: (id: string) => void;
+  skip?: { active: boolean; label: string; testId: string; onPick: () => void };
+}
+
+function ChoiceStep({
+  idPrefix,
+  step,
+  label,
+  hint,
+  options,
+  activeId,
+  testPrefix,
+  onPick,
+  skip,
+}: ChoiceStepProps) {
+  return (
+    <section className="composer__step" aria-labelledby={`${idPrefix}-${testPrefix}-label`}>
+      <div className="composer__head">
+        <span className="composer__step-no" aria-hidden="true">
+          {step}
+        </span>
+        <span className="composer__label" id={`${idPrefix}-${testPrefix}-label`}>
+          {label}
+        </span>
+      </div>
+      <p className="hint">{hint}</p>
+      <div className="choice-list" role="radiogroup" aria-labelledby={`${idPrefix}-${testPrefix}-label`}>
+        {skip ? (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={skip.active}
+            className={skip.active ? 'choice choice--skip is-active' : 'choice choice--skip'}
+            data-testid={skip.testId}
+            onClick={skip.onPick}
+          >
+            <span className="choice__dot" aria-hidden="true" />
+            <span className="choice__text">{skip.label}</span>
+          </button>
+        ) : null}
+        {options.map((option) => {
+          const active = activeId === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              className={active ? 'choice is-active' : 'choice'}
+              data-testid={`${testPrefix}-${option.id}`}
+              onClick={() => onPick(option.id)}
+            >
+              <span className="choice__dot" aria-hidden="true" />
+              <span className="choice__text">{option.text}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 /**
- * 指摘 1 件分の入力。選ぶのは根拠（と任意の修正案）だけ。
- * 分類・重大度は選んだ根拠から自動で決まる（呼び出し側が導出して保存する）。
- * 修正案は根拠の親の指摘が持つものだけを見せ、正解の総当たりを避ける。
+ * 指摘 1 件分の入力。
+ * - カジュアル練習: 根拠（と任意の修正案）だけを選ぶ。分類・重大度は根拠から自動で決まる。
+ * - 模擬試験（実務試験）: 分類・重大度・根拠・修正案をそれぞれ独立に選ぶ。
+ *   正解からの自動補完や、正解の分類だけに絞った候補表示はしない。候補は常に全件を文言順で出す。
  */
-export function FindingFields({ question, value, onChange, idPrefix }: FindingFieldsProps) {
+export function FindingFields({ question, value, onChange, idPrefix, mode }: FindingFieldsProps) {
   const { t, lang } = useI18n();
   const reasons = useMemo(() => collectOptions(question, 'reason', lang), [question, lang]);
   const fixes = useMemo(() => collectOptions(question, 'fix', lang), [question, lang]);
+  const categories = useMemo(
+    () => categoryChoices(lang, (category) => t(`category.${category}`)),
+    [lang, t],
+  );
+  const severities = useMemo(
+    () => severityChoices(lang, (severity) => t(`severity.${severity}`)),
+    [lang, t],
+  );
+
+  const exam = mode === 'exam';
+  const missing = missingRequired(value, mode);
+
+  if (exam) {
+    return (
+      <div className="composer">
+        <ChoiceStep
+          idPrefix={idPrefix}
+          step={1}
+          label={t('review.category')}
+          hint={t('review.categoryExamHint')}
+          options={categories}
+          activeId={value.category}
+          testPrefix="pick-category"
+          onPick={(id) => onChange({ category: id as FindingValues['category'] })}
+        />
+        <ChoiceStep
+          idPrefix={idPrefix}
+          step={2}
+          label={t('review.severity')}
+          hint={t('review.severityExamHint')}
+          options={severities}
+          activeId={value.severity}
+          testPrefix="pick-severity"
+          onPick={(id) => onChange({ severity: id as FindingValues['severity'] })}
+        />
+        <ChoiceStep
+          idPrefix={idPrefix}
+          step={3}
+          label={t('review.reason')}
+          hint={t('review.examReasonHint')}
+          options={reasons}
+          activeId={value.reasonId}
+          testPrefix="pick-reason"
+          onPick={(id) => onChange({ reasonId: id })}
+        />
+        <ChoiceStep
+          idPrefix={idPrefix}
+          step={4}
+          label={t('review.fix')}
+          hint={t('review.examFixHint')}
+          options={fixes}
+          activeId={value.fixId}
+          testPrefix="pick-fix"
+          onPick={(id) => onChange({ fixId: id })}
+        />
+        <p className="composer__progress" role="status">
+          {missing > 0 ? t('review.leftToPick', { count: missing }) : t('review.readyToAdd')}
+        </p>
+      </div>
+    );
+  }
 
   const parentFinding = question.findings.find((finding) =>
     finding.reasonOptions.some((option) => option.id === value.reasonId),
@@ -28,41 +162,18 @@ export function FindingFields({ question, value, onChange, idPrefix }: FindingFi
     ? fixes.filter((option) => parentFinding.fixOptions.some((candidate) => candidate.id === option.id))
     : fixes;
 
-  const missing = missingRequired(value);
-
   return (
     <div className="composer">
-      <section className="composer__step" aria-labelledby={`${idPrefix}-reason-label`}>
-        <div className="composer__head">
-          <span className="composer__step-no" aria-hidden="true">
-            1
-          </span>
-          <span className="composer__label" id={`${idPrefix}-reason-label`}>
-            {t('review.reason')}
-          </span>
-        </div>
-        <p className="hint">{t('review.reasonAutoHint')}</p>
-        <div className="choice-list" role="radiogroup" aria-labelledby={`${idPrefix}-reason-label`}>
-          {reasons.map((option) => {
-            const active = value.reasonId === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                className={active ? 'choice is-active' : 'choice'}
-                data-testid={`pick-reason-${option.id}`}
-                onClick={() => onChange({ reasonId: option.id, fixId: '' })}
-              >
-                <span className="choice__dot" aria-hidden="true" />
-                <span className="choice__text">{option.text}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
+      <ChoiceStep
+        idPrefix={idPrefix}
+        step={1}
+        label={t('review.reason')}
+        hint={t('review.reasonAutoHint')}
+        options={reasons}
+        activeId={value.reasonId}
+        testPrefix="pick-reason"
+        onPick={(id) => onChange({ reasonId: id, fixId: '' })}
+      />
       <section className="composer__step" aria-labelledby={`${idPrefix}-fix-label`}>
         <div className="composer__head">
           <span className="composer__step-no" aria-hidden="true">
