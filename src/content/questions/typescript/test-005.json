@@ -1,31 +1,31 @@
 {
   "id": "test-005",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
-    "flaky",
-    "sleep",
-    "clock"
+    "testing",
+    "assertion",
+    "exception"
   ],
   "title": {
-    "ja": "実時間の sleep に依存するテスト",
-    "en": "A test that depends on real sleeping"
+    "ja": "例外が投げられなくても通るテスト",
+    "en": "A test that passes even when no exception is thrown"
   },
   "context": {
-    "ja": "トークンの有効期限を検証するテスト。",
-    "en": "A test that checks token expiry."
+    "ja": "メールアドレスの検証処理が不正入力を拒否することを確認するテスト。",
+    "en": "A test checking that email validation rejects invalid input."
   },
   "requirements": {
-    "ja": "短時間で決定的に実行でき、CI の負荷でも揺れない。",
-    "en": "Run quickly and deterministically without flaking under CI load."
+    "ja": "不正入力で例外が投げられたことを、投げられない場合に失敗する形で確認する。",
+    "en": "Fail the test whenever invalid input does not throw."
   },
   "files": [
     {
       "before": "",
-      "id": "expiry-test",
-      "path": "src/auth/expiry.test.ts",
-      "after": "import { expect, test } from \"vitest\";\n\ntest(\"token expires\", async () => {\n  const token = createToken({ ttlMs: 50 });\n  await new Promise((resolve) => setTimeout(resolve, 100));\n  expect(isExpired(token)).toBe(true);\n});",
+      "id": "email-test",
+      "path": "src/auth/email.test.ts",
+      "after": "import { expect, test } from \"vitest\";\nimport { validateEmail } from \"./email\";\n\ntest(\"rejects an empty email\", () => {\n  try {\n    validateEmail(\"\");\n  } catch (error) {\n    expect(error).toBeInstanceOf(Error);\n  }\n});",
       "language": "typescript"
     }
   ],
@@ -36,36 +36,36 @@
       "severity": "medium",
       "anchors": [
         {
-          "file": "expiry-test",
+          "file": "email-test",
           "side": "new",
           "start": 5,
-          "end": 5
+          "end": 9
         }
       ],
       "title": {
-        "ja": "実時間の待機で期限切れを再現している",
-        "en": "Reproducing expiry by waiting in real time"
+        "ja": "アサーションが catch の中にしかない",
+        "en": "The only assertion sits inside the catch block"
       },
       "reasonOptions": [
         {
           "id": "r1",
           "text": {
-            "ja": "実時間の sleep に依存しており、環境で結果が変わる",
-            "en": "It depends on real sleeping, so results vary by environment"
+            "ja": "例外が投げられなかった場合にアサーションが実行されず、成功として扱われる",
+            "en": "If no exception is thrown, no assertion runs and the test passes"
           }
         },
         {
           "id": "r2",
           "text": {
-            "ja": "ttl が長すぎる",
-            "en": "The ttl is too long"
+            "ja": "validateEmail が同期関数なのに await していない",
+            "en": "It never awaits validateEmail even though it is async"
           }
         },
         {
           "id": "r3",
           "text": {
-            "ja": "isExpired が非同期でない",
-            "en": "isExpired is not async"
+            "ja": "expect の引数に error を渡すと型エラーになる",
+            "en": "Passing error to expect is a type error"
           }
         }
       ],
@@ -74,31 +74,31 @@
         {
           "id": "f1",
           "text": {
-            "ja": "vi.useFakeTimers で時計を進める、または時計を注入する",
-            "en": "Advance a fake clock with vi.useFakeTimers, or inject the clock"
+            "ja": "expect(() => validateEmail(\"\")).toThrow(Error) を使う",
+            "en": "Use expect(() => validateEmail(\"\")).toThrow(Error)"
           }
         },
         {
           "id": "f2",
           "text": {
-            "ja": "sleep を 1000ms に増やす",
-            "en": "Increase the sleep to 1000ms"
+            "ja": "catch の中で console.log する",
+            "en": "Log the error with console.log inside catch"
           }
         },
         {
           "id": "f3",
           "text": {
-            "ja": "retry を付ける",
-            "en": "Add retries"
+            "ja": "catch を finally に変える",
+            "en": "Change catch to finally"
           }
         }
       ],
       "correctFixId": "f1",
       "explanation": {
-        "ja": "setTimeout で 100ms 待つテストは、CI の負荷やタイマーの粒度に左右されます。ttl が 50ms に近いため、環境によっては期限内と判定されて flaky になります。偽タイマーや時刻を注入する設計が必要です。",
-        "en": "Waiting 100ms with setTimeout depends on CI load and timer granularity. Since the ttl is 50ms, some environments still see the token as valid and the test flakes. Use fake timers or inject the clock."
+        "ja": "try/catch で例外を捕まえ、アサーションを catch ブロックの中だけに置くと、validateEmail が例外を投げずに戻った場合もテストは成功します。テストしたい失敗条件が起きなかったときに落ちるよう、expect(...).toThrow を使うか、履行後に fail() を呼びます。",
+        "en": "When the try block never throws, control skips the catch block and the test passes without checking anything. Use expect(...).toThrow or call fail() after the call so a missing exception fails the test."
       },
-      "correctedCode": "vi.useFakeTimers();\nconst token = createToken({ ttlMs: 50, now: Date.now() });\nvi.advanceTimersByTime(51);\nexpect(isExpired(token, Date.now())).toBe(true);"
+      "correctedCode": "expect(() => validateEmail(\"\")).toThrow(Error);"
     }
   ],
   "source": {

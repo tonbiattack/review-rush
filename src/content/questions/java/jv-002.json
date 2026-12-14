@@ -1,6 +1,6 @@
 {
   "id": "jv-002",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
@@ -8,8 +8,8 @@
     "null"
   ],
   "title": {
-    "ja": "例外を握りつぶして null を返す",
-    "en": "Swallowing the exception and returning null"
+    "ja": "環境変数の読み取り失敗を null で隠す",
+    "en": "Hiding an environment read failure behind null"
   },
   "context": {
     "ja": "環境変数を取得するヘルパー。取得できなければ null を返す。",
