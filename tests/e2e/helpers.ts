@@ -9,7 +9,8 @@ export async function addFinding(
   line: number,
   values: { reason?: string; fix?: string } = {},
 ) {
-  const row = page.locator(`[data-testid="diff-row"][data-new="${line}"]`);
+  // 複数ファイルの問題では同じ行番号がファイルごとに現れるため、最初の該当行を使う。
+  const row = page.locator(`[data-testid="diff-row"][data-new="${line}"]`).first();
   await expect(row).toBeVisible();
   await row.click();
   await page.getByRole('button', { name: 'この範囲に指摘を追加' }).click();
@@ -27,7 +28,7 @@ export async function addFinding(
 
 /** 差分の指定行（新サイド）を選んで指摘エディタを開く。 */
 export async function openFindingEditor(page: Page, line: number) {
-  const row = page.locator(`[data-testid="diff-row"][data-new="${line}"]`);
+  const row = page.locator(`[data-testid="diff-row"][data-new="${line}"]`).first();
   await expect(row).toBeVisible();
   await row.click();
   await page.getByRole('button', { name: 'この範囲に指摘を追加' }).click();
