@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeDiff } from '../../domain/diff';
-import type { AnchorSide, AnswerFinding, Category, Question, Severity } from '../../domain/types';
+import type { AnchorSide, AnswerFinding, Question } from '../../domain/types';
 import { DifficultyBadge, LanguageBadge, SeverityBadge } from '../../components/Badges';
 import { DiffViewer, type DiffView, type LineSelection } from '../../components/DiffViewer';
 import { useI18n } from '../../i18n/I18nProvider';
 import { formatAnchorLabel } from '../../lib/format';
 import { FindingFields } from './FindingFields';
 import { isComplete, type FindingValues } from './findingValues';
+import { findingForReason } from './options';
 
 export interface ReviewTarget {
   fileId: string;
@@ -92,14 +93,16 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
 
   function addFinding() {
     if (!editorTarget || !isComplete(draft)) return;
+    const meta = findingForReason(question, draft.reasonId);
+    if (!meta) return;
     const finding: AnswerFinding = {
       id: nextFindingId(findings),
       fileId: editorTarget.fileId,
       side: editorTarget.side,
       start: editorTarget.start,
       end: editorTarget.end,
-      category: draft.category as Category,
-      severity: draft.severity as Severity,
+      category: meta.category,
+      severity: meta.severity,
       reasonId: draft.reasonId,
       fixId: draft.fixId,
     };
@@ -114,7 +117,15 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
 
   function updateFinding(id: string, patch: Partial<FindingValues>) {
     onFindingsChange(
-      findings.map((finding) => (finding.id === id ? ({ ...finding, ...patch } as AnswerFinding) : finding)),
+      findings.map((finding) => {
+        if (finding.id !== id) return finding;
+        const meta = findingForReason(question, patch.reasonId ?? finding.reasonId);
+        return {
+          ...finding,
+          ...patch,
+          ...(meta ? { category: meta.category, severity: meta.severity } : {}),
+        } as AnswerFinding;
+      }),
     );
   }
 

@@ -1,13 +1,13 @@
 import { expect, type Page } from '@playwright/test';
 
 /**
- * 差分の指定行（新サイド）を選び、分類・重大度・根拠（と任意の修正案）を選んで指摘を 1 件追加する。
- * 修正案を渡さない場合は「あとで選ぶ」のまま追加する。
+ * 差分の指定行（新サイド）を選び、根拠（と任意の修正案）を選んで指摘を 1 件追加する。
+ * 分類・重大度は根拠から自動で決まる。修正案を渡さない場合は「あとで選ぶ」のまま追加する。
  */
 export async function addFinding(
   page: Page,
   line: number,
-  values: { category?: string; severity?: string; reason?: string; fix?: string } = {},
+  values: { reason?: string; fix?: string } = {},
 ) {
   const row = page.locator(`[data-testid="diff-row"][data-new="${line}"]`);
   await expect(row).toBeVisible();
@@ -16,8 +16,6 @@ export async function addFinding(
 
   const panel = page.locator('.editor-panel');
   await expect(panel).toBeVisible();
-  await panel.getByTestId(`pick-category-${values.category ?? 'database'}`).click();
-  await panel.getByTestId(`pick-severity-${values.severity ?? 'high'}`).click();
   await panel.getByTestId(`pick-reason-${values.reason ?? 'no-compensation'}`).click();
   if (values.fix) {
     await panel.getByTestId(`pick-fix-${values.fix}`).click();

@@ -7,7 +7,6 @@ export interface LocalizedOption {
 }
 
 export type OptionKind = 'reason' | 'fix';
-
 function optionsOf(question: Question, kind: OptionKind) {
   return kind === 'reason' ? domainReasonOptions(question) : domainFixOptions(question);
 }
@@ -38,4 +37,14 @@ export function optionText(question: Question, kind: OptionKind, id: string, lan
     if (option.id === id) return option.text[lang];
   }
   return null;
+}
+
+/**
+ * 根拠の選択肢が属する正解指摘。分類・重大度は根拠から決まるため、
+ * 回答者の入力を減らす目的で参照する。選択肢 ID は問題内で一意。
+ */
+export function findingForReason(question: Question, reasonId: string) {
+  return question.findings.find((finding) =>
+    finding.reasonOptions.some((option) => option.id === reasonId),
+  );
 }
