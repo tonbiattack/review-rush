@@ -1,0 +1,37 @@
+{
+  "id": "norm-008",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "normal",
+    "react",
+    "debounce"
+  ],
+  "title": {
+    "ja": "クリーンアップ付きの debounce フック",
+    "en": "A debounce hook with cleanup"
+  },
+  "context": {
+    "ja": "入力値の変化を遅らせて返すフック。",
+    "en": "A hook that returns a value after the input settles."
+  },
+  "requirements": {
+    "ja": "連続入力では最後の値だけを反映し、アンマウント後に更新しない。",
+    "en": "Reflect only the last value of a burst and never update after unmount."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "use-debounced",
+      "path": "src/hooks/use-debounced.ts",
+      "after": "export function useDebouncedValue<T>(value: T, delayMs: number): T {\n  const [debounced, setDebounced] = useState(value);\n\n  useEffect(() => {\n    const timer = setTimeout(() => setDebounced(value), delayMs);\n    return () => clearTimeout(timer);\n  }, [value, delayMs]);\n\n  return debounced;\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

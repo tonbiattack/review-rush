@@ -1,0 +1,108 @@
+{
+  "id": "design-003",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "encapsulation",
+    "readonly",
+    "mutable-state"
+  ],
+  "title": {
+    "ja": "外から書き換えられる配列",
+    "en": "An array anyone can mutate"
+  },
+  "context": {
+    "ja": "カートを表すクラス。items を readonly で公開している。",
+    "en": "A cart class exposing items as readonly."
+  },
+  "requirements": {
+    "ja": "外部が items を直接書き換えても内部状態が壊れない。",
+    "en": "External mutation of items must not corrupt internal state."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "cart",
+      "path": "src/cart/cart.ts",
+      "after": "export class Cart {\n  readonly items: Item[] = [];\n\n  add(item: Item): void {\n    this.items.push(item);\n  }\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "design",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "cart",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "readonly は配列の中身を守らない",
+        "en": "readonly does not protect the array contents"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "readonly は配列の内容や要素の変更を禁止しない",
+            "en": "readonly does not prevent mutating the contents"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "クラスに private が無い",
+            "en": "The class has no private members"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "Item が不変でない",
+            "en": "Item is not immutable"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "private にして読み取り用メソッドでコピーを返す（ReadonlyArray を返す）",
+            "en": "Make it private and return a copy or ReadonlyArray from a getter"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "items をフリーズする",
+            "en": "Freeze items"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "型を any[] にする",
+            "en": "Type it as any[]"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "readonly はフィールドの再代入を禁止するだけで、配列の push や要素の書き換えは許します。外部コードが cart.items.length = 0 や items[0] = ... で内部状態を壊せます。",
+        "en": "readonly only forbids reassigning the field; push and element writes are still allowed. External code can corrupt state with cart.items.length = 0 or items[0] = ..."
+      },
+      "correctedCode": "export class Cart {\n  private readonly entries: Item[] = [];\n\n  get items(): readonly Item[] {\n    return this.entries;\n  }\n\n  add(item: Item): void {\n    this.entries.push(item);\n  }\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

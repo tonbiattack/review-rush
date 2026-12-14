@@ -1,0 +1,108 @@
+{
+  "id": "sql-006",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "intermediate",
+  "tags": [
+    "null",
+    "not-in",
+    "three-valued-logic"
+  ],
+  "title": {
+    "ja": "NULL を含むサブクエリの NOT IN",
+    "en": "NOT IN against a nullable subquery"
+  },
+  "context": {
+    "ja": "BAN されていないユーザーを取得するクエリ。bans.user_id は NULL 可。",
+    "en": "A query for non-banned users. bans.user_id is nullable."
+  },
+  "requirements": {
+    "ja": "BAN されていないユーザーを全件返し、NULL の存在で結果が消えない。",
+    "en": "Return every non-banned user; NULLs must not erase the result."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "users",
+      "path": "queries/users.sql",
+      "after": "SELECT id, name\nFROM users\nWHERE id NOT IN (SELECT user_id FROM bans);",
+      "language": "sql"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "database",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "users",
+          "side": "new",
+          "start": 3,
+          "end": 3
+        }
+      ],
+      "title": {
+        "ja": "NOT IN は NULL があると常に UNKNOWN になる",
+        "en": "NOT IN becomes UNKNOWN when the subquery has NULL"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "NOT IN と NULL の三値論理で結果が空になる",
+            "en": "NOT IN with NULL follows three-valued logic and yields no rows"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "bans テーブルが空",
+            "en": "The bans table is empty"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "id の型が違う",
+            "en": "The id types differ"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "NOT EXISTS に書き換える（correlated subquery）",
+            "en": "Rewrite with NOT EXISTS"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "サブクエリに WHERE user_id IS NOT NULL を足す",
+            "en": "Add WHERE user_id IS NOT NULL to the subquery"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "LEFT JOIN にする",
+            "en": "Use a LEFT JOIN"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "id NOT IN (1, NULL) は id <> 1 AND id <> NULL と同義で、NULL との比較は UNKNOWN です。サブクエリに NULL が 1 行でもあると WHERE 全体が成立せず、BAN されていないユーザーも含めて 0 件になります。",
+        "en": "id NOT IN (1, NULL) means id <> 1 AND id <> NULL, and comparisons with NULL are UNKNOWN. One NULL row in the subquery makes the whole WHERE fail, returning zero rows even for non-banned users."
+      },
+      "correctedCode": "SELECT u.id, u.name\nFROM users u\nWHERE NOT EXISTS (\n    SELECT 1 FROM bans b WHERE b.user_id = u.id\n);"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
