@@ -1,0 +1,107 @@
+{
+  "id": "sec-007",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "xss",
+    "html-template"
+  ],
+  "title": {
+    "ja": "HTML に text/template を使っている",
+    "en": "Using text/template for HTML"
+  },
+  "context": {
+    "ja": "コメントを表示するページのテンプレート。",
+    "en": "A page template rendering comments."
+  },
+  "requirements": {
+    "ja": "HTML として解釈される文字をエスケープし、スクリプトを実行させない。",
+    "en": "Escape characters interpreted as HTML so scripts never run."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "render",
+      "path": "internal/web/render.go",
+      "after": "import \"text/template\"\n\nvar page = template.Must(template.New(\"page\").Parse(\n\t`<div class=\"comment\">{{.Comment}}</div>`,\n))\n\nfunc Render(w io.Writer, comment string) error {\n\treturn page.Execute(w, struct{ Comment string }{Comment: comment})\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "security",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "render",
+          "side": "new",
+          "start": 1,
+          "end": 1
+        }
+      ],
+      "title": {
+        "ja": "text/template はエスケープしない",
+        "en": "text/template does not escape"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "HTML 用でない text/template を使い、出力がエスケープされない",
+            "en": "It uses text/template rather than html/template, so output is not escaped"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "コメントが長すぎる",
+            "en": "The comment is too long"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "io.Writer を使っている",
+            "en": "It uses io.Writer"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "html/template に置き換える",
+            "en": "Switch to html/template"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "template.HTMLEscapeString で手動エスケープする",
+            "en": "Escape manually with template.HTMLEscapeString"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "Content-Security-Policy だけに頼る",
+            "en": "Rely only on Content-Security-Policy"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "text/template は値をそのまま出力します。コメントに <script> を含めると全閲覧者のブラウザで実行される XSS になります。HTML には html/template を使うか、明示的にエスケープが必要です。",
+        "en": "text/template writes values verbatim. A comment containing <script> executes in every visitor's browser: XSS. Use html/template for HTML, or escape explicitly."
+      },
+      "correctedCode": "import \"html/template\"\n\nvar page = template.Must(template.New(\"page\").Parse(\n\t`<div class=\"comment\">{{.Comment}}</div>`,\n))"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

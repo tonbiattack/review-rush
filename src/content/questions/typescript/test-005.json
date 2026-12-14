@@ -1,0 +1,108 @@
+{
+  "id": "test-005",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": [
+    "flaky",
+    "sleep",
+    "clock"
+  ],
+  "title": {
+    "ja": "実時間の sleep に依存するテスト",
+    "en": "A test that depends on real sleeping"
+  },
+  "context": {
+    "ja": "トークンの有効期限を検証するテスト。",
+    "en": "A test that checks token expiry."
+  },
+  "requirements": {
+    "ja": "短時間で決定的に実行でき、CI の負荷でも揺れない。",
+    "en": "Run quickly and deterministically without flaking under CI load."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "expiry-test",
+      "path": "src/auth/expiry.test.ts",
+      "after": "import { expect, test } from \"vitest\";\n\ntest(\"token expires\", async () => {\n  const token = createToken({ ttlMs: 50 });\n  await new Promise((resolve) => setTimeout(resolve, 100));\n  expect(isExpired(token)).toBe(true);\n});",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "testing",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "expiry-test",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "title": {
+        "ja": "実時間の待機で期限切れを再現している",
+        "en": "Reproducing expiry by waiting in real time"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "実時間の sleep に依存しており、環境で結果が変わる",
+            "en": "It depends on real sleeping, so results vary by environment"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "ttl が長すぎる",
+            "en": "The ttl is too long"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "isExpired が非同期でない",
+            "en": "isExpired is not async"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "vi.useFakeTimers で時計を進める、または時計を注入する",
+            "en": "Advance a fake clock with vi.useFakeTimers, or inject the clock"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "sleep を 1000ms に増やす",
+            "en": "Increase the sleep to 1000ms"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "retry を付ける",
+            "en": "Add retries"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "setTimeout で 100ms 待つテストは、CI の負荷やタイマーの粒度に左右されます。ttl が 50ms に近いため、環境によっては期限内と判定されて flaky になります。偽タイマーや時刻を注入する設計が必要です。",
+        "en": "Waiting 100ms with setTimeout depends on CI load and timer granularity. Since the ttl is 50ms, some environments still see the token as valid and the test flakes. Use fake timers or inject the clock."
+      },
+      "correctedCode": "vi.useFakeTimers();\nconst token = createToken({ ttlMs: 50, now: Date.now() });\nvi.advanceTimersByTime(51);\nexpect(isExpired(token, Date.now())).toBe(true);"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

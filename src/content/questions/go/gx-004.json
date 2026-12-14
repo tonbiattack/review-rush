@@ -1,0 +1,37 @@
+{
+  "id": "gx-004",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "normal",
+    "sync.Once",
+    "lazy-init"
+  ],
+  "title": {
+    "ja": "sync.Once による安全な遅延初期化（正常例）",
+    "en": "Safe lazy initialization with sync.Once (clean example)"
+  },
+  "context": {
+    "ja": "設定を一度だけ読み込むパッケージレベル関数。",
+    "en": "A package-level function that loads config exactly once."
+  },
+  "requirements": {
+    "ja": "並行呼び出しでも 1 回だけ読み込み、失敗も共有する。",
+    "en": "Load once under concurrency and share failures too."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "config",
+      "path": "internal/config/config.go",
+      "after": "var (\n\tonce   sync.Once\n\tconfig *Config\n\terr    error\n)\n\nfunc Load() (*Config, error) {\n\tonce.Do(func() {\n\t\tconfig, err = loadFromEnv()\n\t})\n\treturn config, err\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

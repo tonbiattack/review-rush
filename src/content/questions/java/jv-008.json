@@ -1,0 +1,107 @@
+{
+  "id": "jv-008",
+  "version": 1,
+  "language": "java",
+  "difficulty": "beginner",
+  "tags": [
+    "Optional",
+    "NoSuchElementException"
+  ],
+  "title": {
+    "ja": "Optional.get() の無条件呼び出し",
+    "en": "Calling Optional.get() unconditionally"
+  },
+  "context": {
+    "ja": "ユーザーのニックネームを表示する処理。ニックネームは未設定があり得る。",
+    "en": "Displaying a user nickname, which may be unset."
+  },
+  "requirements": {
+    "ja": "未設定でも例外を投げず、既定の表示名を返す。",
+    "en": "Return a default name instead of throwing when unset."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "nickname",
+      "path": "src/main/java/app/Profile.java",
+      "after": "public String displayName(User user) {\n    return user.nickname().get();\n}",
+      "language": "java"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "nickname",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "Optional.get() は空で例外を投げる",
+        "en": "Optional.get() throws when empty"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "空の Optional に get() を呼び、例外になる",
+            "en": "get() is called on an empty Optional and throws"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "nickname が null を返す",
+            "en": "nickname returns null"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "Optional が非推奨",
+            "en": "Optional is deprecated"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "orElse / orElseGet / map で既定値や変換を表現する",
+            "en": "Express defaults or mapping with orElse / orElseGet / map"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "isPresent で分岐する",
+            "en": "Branch on isPresent"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "orElseThrow に変える",
+            "en": "Change it to orElseThrow"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "nickname() が Optional.empty() を返すと NoSuchElementException になります。Optional の目的は空の可能性を型で表すことなので、get で取り出してしまうと意味が失われます。",
+        "en": "When nickname() returns Optional.empty(), get() throws NoSuchElementException. Optional exists to express absence in the type, so calling get() discards that benefit."
+      },
+      "correctedCode": "public String displayName(User user) {\n    return user.nickname().orElse(user.email());\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
