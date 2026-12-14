@@ -12,6 +12,7 @@ import { applyTheme, watchSystemTheme } from './theme';
 const THEME_CYCLE: ThemePreference[] = ['system', 'light', 'dark'];
 
 const REPOSITORY_URL = 'https://github.com/tonbiattack/review-rush';
+const PORTFOLIO_URL = 'https://tonbiattack.github.io/';
 
 function renderRoute(route: Route) {
   switch (route.name) {
@@ -133,6 +134,15 @@ export function App() {
       <footer className="app-footer">
         <p>{t('app.footerNote')}</p>
         <div className="app-footer__meta">
+          <a
+            href={PORTFOLIO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('app.portfolioLinkLabel')}
+          >
+            {t('app.portfolioLink')}
+            <span aria-hidden="true"> ↗</span>
+          </a>
           <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
             GitHub
           </a>
