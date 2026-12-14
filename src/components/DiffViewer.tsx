@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { changedLineCounts, type DiffRow } from '../domain/diff';
 import { useI18n } from '../i18n/I18nProvider';
+import { highlightLines, type CodeToken } from '../lib/highlight';
+import { TokenSpans } from './CodeBlock';
 
 export interface LineSelection {
   fileId: string;
@@ -66,7 +68,10 @@ function buildItems(rows: DiffRow[], view: DiffView): Item[] {
 interface DiffViewerProps {
   fileId: string;
   path: string;
+  language: string;
   rows: DiffRow[];
+  oldCode: string;
+  newCode: string;
   view: DiffView;
   onViewChange: (view: DiffView) => void;
   selection: LineSelection | null;
@@ -81,7 +86,10 @@ interface DiffViewerProps {
 export function DiffViewer({
   fileId,
   path,
+  language,
   rows,
+  oldCode,
+  newCode,
   view,
   onViewChange,
   selection,
@@ -99,6 +107,15 @@ export function DiffViewer({
     [items],
   );
   const counts = useMemo(() => changedLineCounts(rows), [rows]);
+  const oldLines = useMemo(() => highlightLines(oldCode, language), [oldCode, language]);
+  const newLines = useMemo(() => highlightLines(newCode, language), [newCode, language]);
+
+  function tokensOf(row: DiffRow): CodeToken[] {
+    const side = row.type === 'del' ? 'old' : 'new';
+    const lineNo = side === 'old' ? row.oldLine : row.newLine;
+    if (lineNo === null) return [];
+    return (side === 'old' ? oldLines : newLines)[lineNo - 1] ?? [];
+  }
 
   const gridId = `diff-${fileId}`;
 
@@ -267,7 +284,7 @@ export function DiffViewer({
                 {row.type === 'add' ? '+' : row.type === 'del' ? '−' : ' '}
               </span>
               <span role="gridcell" className="diff-code">
-                {row.text === '' ? '\u00A0' : row.text}
+                {row.text === '' ? '\u00A0' : <TokenSpans tokens={tokensOf(row)} />}
               </span>
             </div>
           );

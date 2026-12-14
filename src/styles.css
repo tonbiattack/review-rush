@@ -18,6 +18,16 @@
   --danger: #ff7a7a;
   --diff-add-bg: rgba(79, 209, 161, 0.11);
   --diff-del-bg: rgba(255, 122, 122, 0.11);
+  --syntax-comment: #8b949e;
+  --syntax-keyword: #ff7b9c;
+  --syntax-string: #a5d6a7;
+  --syntax-number: #79c0ff;
+  --syntax-type: #ffa657;
+  --syntax-function: #d2a8ff;
+  --syntax-builtin: #79c0ff;
+  --syntax-operator: #c9d1d9;
+  --syntax-punct: #8b949e;
+  --syntax-mark: rgba(90, 169, 247, 0.16);
   --radius: 12px;
   --max-width: 1120px;
   --mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
@@ -41,6 +51,16 @@
   --danger: #b52d2d;
   --diff-add-bg: rgba(15, 122, 88, 0.09);
   --diff-del-bg: rgba(181, 45, 45, 0.09);
+  --syntax-comment: #57606a;
+  --syntax-keyword: #a40e26;
+  --syntax-string: #0a3069;
+  --syntax-number: #0550ae;
+  --syntax-type: #953800;
+  --syntax-function: #6639ba;
+  --syntax-builtin: #0550ae;
+  --syntax-operator: #24292f;
+  --syntax-punct: #57606a;
+  --syntax-mark: rgba(31, 111, 209, 0.12);
 }
 
 * {
@@ -175,6 +195,7 @@ h5 {
 .app-nav {
   display: flex;
   gap: 0.25rem;
+  min-width: 0;
   margin-left: auto;
 }
 
@@ -1077,10 +1098,12 @@ h5 {
 
 .result-cards {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 
 .result-card {
+  min-width: 0;
   padding: 1.25rem;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -1116,6 +1139,7 @@ h5 {
 
 .match-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   margin: 0;
   padding: 0;
@@ -1123,6 +1147,7 @@ h5 {
 }
 
 .match-item {
+  min-width: 0;
   padding: 0.85rem;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -1150,12 +1175,13 @@ h5 {
 
 .compare {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
 
 .compare__col {
+  min-width: 0;
   padding: 0.7rem;
   border-radius: 8px;
   background: var(--bg-elev-2);
@@ -1225,6 +1251,8 @@ details summary {
 }
 
 .code {
+  min-width: 0;
+  max-width: 100%;
   margin: 0.5rem 0 0;
   padding: 0.75rem;
   border: 1px solid var(--border);
@@ -1232,6 +1260,140 @@ details summary {
   background: var(--bg-elev-2);
   font-size: 0.8rem;
   overflow: auto;
+}
+
+/* 構文ハイライト */
+.tok--keyword {
+  color: var(--syntax-keyword);
+  font-weight: 600;
+}
+
+.tok--builtin {
+  color: var(--syntax-builtin);
+}
+
+.tok--type {
+  color: var(--syntax-type);
+}
+
+.tok--function {
+  color: var(--syntax-function);
+}
+
+.tok--string {
+  color: var(--syntax-string);
+}
+
+.tok--comment {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+
+.tok--number {
+  color: var(--syntax-number);
+}
+
+.tok--operator {
+  color: var(--syntax-operator);
+}
+
+.tok--punct {
+  color: var(--syntax-punct);
+}
+
+.code.code--syntax {
+  padding: 0.45rem 0;
+}
+
+.code-line {
+  display: grid;
+  grid-template-columns: minmax(2.4rem, auto) 1fr;
+  line-height: 1.55;
+}
+
+.code-line__no {
+  padding: 0 0.6rem;
+  border-right: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-align: right;
+  user-select: none;
+}
+
+.code-line__text {
+  padding: 0 0.75rem;
+  white-space: pre;
+}
+
+.code-line.is-marked {
+  background: var(--syntax-mark);
+}
+
+.code-line.is-marked .code-line__no {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+/* 修正例の挿入位置パネル */
+.placement {
+  min-width: 0;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elev);
+}
+
+.placement__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.placement__label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.placement__target {
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: var(--bg-elev-2);
+  color: var(--accent-strong);
+  font-size: 0.8rem;
+}
+
+.placement__hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+
+.placement__arrow {
+  color: var(--accent);
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.placement__caption {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.placement__note {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
 }
 
 .related {

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { routeHref } from '../../app/router';
 import { CategoryBadge, DifficultyBadge, SeverityBadge } from '../../components/Badges';
+import { CodeBlock } from '../../components/CodeBlock';
 import { getQuestion, questions } from '../../content';
 import type {
   AnchorSide,
@@ -33,6 +34,61 @@ function anchorText(
 
 function Verdict({ ok, labelOk, labelBad }: { ok: boolean; labelOk: string; labelBad: string }) {
   return <span className={ok ? 'verdict is-ok' : 'verdict is-bad'}>{ok ? labelOk : labelBad}</span>;
+}
+
+/**
+ * 修正例が「どのファイルの何行目に入るのか」を示すパネル。
+ * 対象箇所の前後をハイライト付きで並べ、修正コードを真下に置く。
+ */
+function CorrectionPanel({ question, finding }: { question: Question; finding: CorrectFinding }) {
+  const { t } = useI18n();
+  const anchor = finding.anchors[0];
+  if (!anchor || !finding.correctedCode) return null;
+
+  const file = question.files.find((candidate) => candidate.id === anchor.file);
+  const source = anchor.side === 'old' ? file?.before : file?.after;
+  const lines = (source ?? '').split('\n');
+  const start = anchor.side === 'file' || !anchor.start ? 1 : anchor.start;
+  const end = anchor.side === 'file' ? lines.length : Math.max(start, anchor.end ?? start);
+  const from = Math.max(1, start - 2);
+  const to = Math.min(lines.length, end + 2);
+  const path = file?.path ?? anchor.file;
+  const language = file?.language ?? 'go';
+
+  const hint =
+    anchor.side === 'file'
+      ? t('results.placementHintFile', { path })
+      : start === end
+        ? t('results.placementHintLine', { path, line: start })
+        : t('results.placementHintRange', { path, start, end });
+
+  return (
+    <figure className="placement">
+      <figcaption className="placement__head">
+        <span className="placement__label">{t('results.whereToApply')}</span>
+        <code className="placement__target">{path}</code>
+      </figcaption>
+      <p className="placement__hint">{hint}</p>
+      {source ? (
+        <div className="placement__context" aria-label={t('results.contextLabel')}>
+          <CodeBlock
+            code={lines.slice(from - 1, to).join('\n')}
+            language={language}
+            startLine={from}
+            mark={anchor.side === 'file' ? undefined : { start, end }}
+          />
+        </div>
+      ) : null}
+      <div className="placement__arrow" aria-hidden="true">
+        ↓
+      </div>
+      <div className="placement__after">
+        <span className="placement__caption">{t('results.correctedCode')}</span>
+        <CodeBlock code={finding.correctedCode} language={language} startLine={start} />
+      </div>
+      <p className="placement__note">{t('results.placementNote')}</p>
+    </figure>
+  );
 }
 
 function AnswerReview({ questionId, result }: { questionId: string; result: AttemptQuestionResult }) {
@@ -151,14 +207,9 @@ function AnswerReview({ questionId, result }: { questionId: string; result: Atte
                     <div className="explanation">
                       <h5>{t('results.explanation')}</h5>
                       <p>{correct.explanation[lang]}</p>
-                      {correct.correctedCode ? (
-                        <details>
-                          <summary>{t('results.correctedCode')}</summary>
-                          <pre className="code">{correct.correctedCode}</pre>
-                        </details>
-                      ) : null}
                     </div>
                   ) : null}
+                  {question && correct ? <CorrectionPanel question={question} finding={correct} /> : null}
                 </li>
               );
             })}
@@ -196,12 +247,7 @@ function AnswerReview({ questionId, result }: { questionId: string; result: Atte
                     </p>
                   ) : null}
                   {correct ? <p>{correct.explanation[lang]}</p> : null}
-                  {correct?.correctedCode ? (
-                    <details>
-                      <summary>{t('results.correctedCode')}</summary>
-                      <pre className="code">{correct.correctedCode}</pre>
-                    </details>
-                  ) : null}
+                  {question && correct ? <CorrectionPanel question={question} finding={correct} /> : null}
                 </li>
               );
             })}

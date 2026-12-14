@@ -153,6 +153,9 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
             key={file.id}
             fileId={file.id}
             path={file.path}
+            language={file.language}
+            oldCode={file.before}
+            newCode={file.after}
             rows={rows}
             view={view}
             onViewChange={setView}
