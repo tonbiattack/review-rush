@@ -361,6 +361,43 @@ h5 {
   margin-bottom: 1.25rem;
 }
 
+.share-box {
+  margin-top: 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+
+.share-box__title {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+}
+
+.share-box__hint {
+  margin: 0;
+}
+
+.share-box__preview {
+  margin: 0.6rem 0 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elev-2);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.share-box__actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.6rem;
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;

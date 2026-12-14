@@ -20,7 +20,7 @@ export default defineConfig({
     timezoneId: 'Asia/Tokyo',
   },
   webServer: {
-    command: 'npx vite build && npx vite preview --port 4879 --strictPort --host 127.0.0.1',
+    command: 'npm run build && npx vite preview --port 4879 --strictPort --host 127.0.0.1',
     url: 'http://127.0.0.1:4879',
     reuseExistingServer: false,
     timeout: 180_000,

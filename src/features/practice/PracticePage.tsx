@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { navigate } from '../../app/router';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ShareBox } from '../../components/ShareBox';
 import { getQuestion } from '../../content';
 import { scoreQuestion } from '../../domain/scoring';
 import {
@@ -13,6 +14,7 @@ import {
 import { useI18n } from '../../i18n/I18nProvider';
 import { makeId } from '../../lib/id';
 import { formatDuration } from '../../lib/format';
+import { questionShareText } from '../../lib/share';
 import { addAttempt, StorageFullError } from '../../lib/storage';
 import { isComplete } from '../review/findingValues';
 import { ReviewWorkspace } from '../review/ReviewWorkspace';
@@ -22,7 +24,7 @@ interface PracticePageProps {
 }
 
 export function PracticePage({ questionId }: PracticePageProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const question = getQuestion(questionId);
   const [findings, setFindings] = useState<AnswerFinding[]>([]);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
@@ -151,6 +153,12 @@ export function PracticePage({ questionId }: PracticePageProps) {
           {t('review.submit')}
         </button>
       </div>
+
+      <ShareBox
+        title={t('share.questionTitle')}
+        hint={t('share.questionHint')}
+        text={questionShareText(question, lang)}
+      />
 
       <ConfirmDialog
         open={confirmEmpty}
