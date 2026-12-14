@@ -1,0 +1,36 @@
+{
+  "id": "gx-003",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "normal",
+    "graceful-shutdown"
+  ],
+  "title": {
+    "ja": "graceful shutdown（正常例）",
+    "en": "Graceful shutdown (clean example)"
+  },
+  "context": {
+    "ja": "HTTP サーバを起動し、SIGINT/SIGTERM で安全に停止する main。",
+    "en": "A main that starts an HTTP server and stops it safely on SIGINT/SIGTERM."
+  },
+  "requirements": {
+    "ja": "シグナルで新規接続を止め、処理中リクエストを期限内に完了させる。",
+    "en": "On a signal stop accepting connections and let in-flight requests finish within a deadline."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "main",
+      "path": "cmd/server/main.go",
+      "after": "func run() error {\n\tctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)\n\tdefer stop()\n\n\tserver := &http.Server{Addr: \":8080\", Handler: newRouter()}\n\tgo func() {\n\t\tif err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {\n\t\t\tlog.Printf(\"server error: %v\", err)\n\t\t}\n\t}()\n\n\t<-ctx.Done()\n\tshutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)\n\tdefer cancel()\n\treturn server.Shutdown(shutdownCtx)\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

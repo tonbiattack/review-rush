@@ -1,0 +1,37 @@
+{
+  "id": "norm-007",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "normal",
+    "zod",
+    "result"
+  ],
+  "title": {
+    "ja": "safeParse と Result 型の境界",
+    "en": "A boundary between safeParse and a Result type"
+  },
+  "context": {
+    "ja": "リクエストボディを検証して Result を返す関数。",
+    "en": "A function that validates a request body and returns a Result."
+  },
+  "requirements": {
+    "ja": "不正な入力を例外ではなく戻り値で表現し、型を絞り込む。",
+    "en": "Express invalid input as a value instead of throwing, and narrow the type."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "parse",
+      "path": "src/http/parse.ts",
+      "after": "export type Result<T> =\n  | { ok: true; value: T }\n  | { ok: false; error: string };\n\nexport function parseBody<T>(schema: ZodSchema<T>, input: unknown): Result<T> {\n  const result = schema.safeParse(input);\n  if (!result.success) {\n    return { ok: false, error: result.error.issues[0]?.message ?? \"invalid body\" };\n  }\n  return { ok: true, value: result.data };\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

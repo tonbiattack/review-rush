@@ -1,0 +1,108 @@
+{
+  "id": "ai-003",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "ai-generated",
+    "type-assertion",
+    "panic"
+  ],
+  "title": {
+    "ja": "チェックしない型アサーション",
+    "en": "An unchecked type assertion"
+  },
+  "context": {
+    "ja": "AI が生成した JSON ペイロード処理。",
+    "en": "AI-generated handling of a JSON payload."
+  },
+  "requirements": {
+    "ja": "想定外の型でも panic せず、呼び出し元にエラーを返す。",
+    "en": "Never panic on unexpected types; return an error to the caller."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "payload",
+      "path": "internal/api/payload.go",
+      "after": "func UserName(payload map[string]any) string {\n\treturn payload[\"name\"].(string)\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "ai-generated-errors",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "payload",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "型アサーション失敗で panic する",
+        "en": "A failed assertion panics"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "単一戻り値の型アサーションで失敗時に panic する",
+            "en": "A single-value assertion panics on failure"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "map のキーが存在しない",
+            "en": "The map key may be missing"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "string への変換が不要",
+            "en": "Converting to string is unnecessary"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "value, ok := payload[\"name\"].(string) で確認する",
+            "en": "Check with value, ok := payload[\"name\"].(string)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "recover で握りつぶす",
+            "en": "Recover and ignore it"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "fmt.Sprint で変換する",
+            "en": "Convert with fmt.Sprint"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "key が存在しない、または値が string でない場合、この型アサーションは panic を起こします。HTTP ハンドラで発生すると 500 になり、AI 生成コードでは comma-ok 形式の確認が抜けがちです。",
+        "en": "If the key is missing or the value is not a string, this assertion panics. In an HTTP handler that becomes a 500, and AI-generated code often omits the comma-ok check."
+      },
+      "correctedCode": "func UserName(payload map[string]any) (string, error) {\n\tvalue, ok := payload[\"name\"].(string)\n\tif !ok {\n\t\treturn \"\", errors.New(\"name must be a string\")\n\t}\n\treturn value, nil\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

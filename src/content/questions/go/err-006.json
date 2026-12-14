@@ -1,0 +1,108 @@
+{
+  "id": "err-006",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "http",
+    "defer",
+    "resource-leak"
+  ],
+  "title": {
+    "ja": "ループ内の defer によるレスポンス未クローズ",
+    "en": "Response bodies left open by defer in a loop"
+  },
+  "context": {
+    "ja": "複数 URL を順に取得するバッチ。",
+    "en": "A batch that fetches several URLs in order."
+  },
+  "requirements": {
+    "ja": "件数が増えても接続とメモリを解放し続ける。",
+    "en": "Keep releasing connections and memory as the count grows."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "batch",
+      "path": "internal/fetch/batch.go",
+      "after": "func FetchAll(urls []string) error {\n\tfor _, url := range urls {\n\t\tresponse, err := http.Get(url)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tdefer response.Body.Close()\n\n\t\tif _, err := io.Copy(io.Discard, response.Body); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\treturn nil\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "batch",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "title": {
+        "ja": "defer は関数終了まで実行されない",
+        "en": "defer runs only when the function returns"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "defer がループ内で遅延され、ボディを閉じないまま反復する",
+            "en": "defer is deferred and the body stays open across iterations"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "io.Copy が不要",
+            "en": "io.Copy is unnecessary"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "http.Get がタイムアウトしない",
+            "en": "http.Get has no timeout"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "各反復のスコープ内で明示的に Close する（小さな関数に切り出す）",
+            "en": "Close explicitly inside each iteration, e.g. in a small helper function"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "defer を関数の最初に移す",
+            "en": "Move defer to the start of the function"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "Close を削除する",
+            "en": "Remove Close"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "defer はループの各反復ではなく関数の終了時にまとめて実行されます。すべてのレスポンスボディが関数終了まで開いたままになり、URL が多いとファイルディスクリプタや接続プールを枯渇させます。",
+        "en": "defer runs at function exit, not at each iteration. Every response body stays open until the function returns, exhausting file descriptors and the connection pool when there are many URLs."
+      },
+      "correctedCode": "for _, url := range urls {\n\tif err := fetchOne(url); err != nil {\n\t\treturn err\n\t}\n}\n\nfunc fetchOne(url string) error {\n\tresponse, err := http.Get(url)\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer response.Body.Close()\n\t_, err = io.Copy(io.Discard, response.Body)\n\treturn err\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

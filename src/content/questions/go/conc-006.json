@@ -1,0 +1,107 @@
+{
+  "id": "conc-006",
+  "version": 1,
+  "language": "go",
+  "difficulty": "advanced",
+  "tags": [
+    "waitgroup",
+    "race"
+  ],
+  "title": {
+    "ja": "goroutine 内での WaitGroup.Add",
+    "en": "WaitGroup.Add inside the goroutine"
+  },
+  "context": {
+    "ja": "複数の項目を並列に処理する関数。",
+    "en": "A function processing several items concurrently."
+  },
+  "requirements": {
+    "ja": "全 goroutine の完了を確実に待ち、レースを起こさない。",
+    "en": "Reliably wait for every goroutine and avoid races."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "workers",
+      "path": "internal/workers/workers.go",
+      "after": "func ProcessAll(items []Item) {\n\tvar group sync.WaitGroup\n\tfor _, item := range items {\n\t\tgo func() {\n\t\t\tgroup.Add(1)\n\t\t\tdefer group.Done()\n\t\t\tprocess(item)\n\t\t}()\n\t}\n\tgroup.Wait()\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "workers",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "title": {
+        "ja": "Add と Wait が競合し得る",
+        "en": "Add can race with Wait"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "Add を goroutine 内で呼び、Wait と競合している",
+            "en": "Add is called inside the goroutine and races with Wait"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "Done を defer にしている",
+            "en": "Done is deferred"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "item をキャプチャしている",
+            "en": "item is captured"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "group.Add(1) を go の直前に移す",
+            "en": "Move group.Add(1) to just before go"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "WaitGroup をやめてチャネルで待つ",
+            "en": "Stop using WaitGroup and wait on a channel"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "Wait を先に呼ぶ",
+            "en": "Call Wait first"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "group.Wait() は Add より先に実行される可能性があり、カウンタが 0 のまま返って未完了の処理を残します。また Add と Wait の並行呼び出しは未定義動作です。Add は goroutine を起動する前に呼びます。",
+        "en": "group.Wait() can run before Add, returning while the counter is zero and leaving work unfinished. Concurrent Add and Wait is undefined behaviour. Call Add before starting the goroutine."
+      },
+      "correctedCode": "for _, item := range items {\n\tgroup.Add(1)\n\tgo func(item Item) {\n\t\tdefer group.Done()\n\t\tprocess(item)\n\t}(item)\n}\ngroup.Wait()"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
