@@ -1,0 +1,80 @@
+{
+  "id": "perf-001",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": ["performance", "array", "lookup"],
+  "title": {
+    "ja": "一覧 API の結合処理",
+    "en": "Joining data for a list API"
+  },
+  "context": {
+    "ja": "注文一覧に利用者名を付ける表示用の変換。件数は最大で 5,000 件程度、利用者は 10,000 人規模。",
+    "en": "A presentation transform that adds user names to an order list. Up to ~5,000 orders and ~10,000 users."
+  },
+  "requirements": {
+    "ja": "出力は現状と同じ。レスポンスタイムを 200ms 以内に収める。",
+    "en": "Keep the output identical while staying under 200 ms."
+  },
+  "files": [
+    {
+      "id": "enrich",
+      "path": "src/report/enrich.ts",
+      "language": "typescript",
+      "before": "",
+      "after": "export function enrich(orders: Order[], users: User[]) {\n  return orders.map((order) => {\n    const user = users.find((candidate) => candidate.id === order.userId);\n    if (!user) {\n      return { ...order, userName: 'unknown' };\n    }\n    return { ...order, userName: user.name };\n  });\n}\n\nexport function summarize(rows: Row[]) {\n  return rows.map((row) => rows.filter((other) => other.group === row.group).length);\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "performance",
+      "severity": "medium",
+      "anchors": [{ "file": "enrich", "side": "new", "start": 1, "end": 9 }],
+      "reasonOptions": [
+        { "id": "linear-scan", "text": { "ja": "注文ごとに users.find で線形探索しており O(注文数 × 利用者数) になる", "en": "users.find scans linearly per order, giving O(orders × users)" } },
+        { "id": "spread-cost", "text": { "ja": "オブジェクトスプレッドが遅い", "en": "Object spread is slow" } },
+        { "id": "map-missing", "text": { "ja": "map ではなく for ループを使うべき", "en": "A for loop should be used instead of map" } }
+      ],
+      "correctReasonId": "linear-scan",
+      "fixOptions": [
+        { "id": "index-map", "text": { "ja": "利用者を id の Map に前処理して O(1) 参照にする", "en": "Pre-index users into a Map keyed by id for O(1) lookups" } },
+        { "id": "sort-both", "text": { "ja": "両方をソートしてマージする", "en": "Sort both and merge" } },
+        { "id": "paginate", "text": { "ja": "ページサイズを小さくする", "en": "Reduce the page size" } }
+      ],
+      "correctFixId": "index-map",
+      "explanation": {
+        "ja": "5,000 注文 × 10,000 利用者の線形探索は最大 5,000 万回の比較になり、200ms を超える。最初に Map<string, User> を作れば 1 回の走査で済む。",
+        "en": "5,000 orders × 10,000 users means up to 50 million comparisons, exceeding 200 ms. Build a Map<string, User> once and look up in O(1)."
+      },
+      "correctedCode": "const byId = new Map(users.map((u) => [u.id, u]));",
+      "title": { "ja": "ネストした線形探索", "en": "Nested linear scans" }
+    },
+    {
+      "id": "f02",
+      "category": "performance",
+      "severity": "medium",
+      "anchors": [{ "file": "enrich", "side": "new", "start": 11, "end": 13 }],
+      "reasonOptions": [
+        { "id": "quadratic-filter", "text": { "ja": "行ごとに filter で全行走査しており O(n²) になる", "en": "filter scans all rows for each row, giving O(n²)" } },
+        { "id": "wrong-count", "text": { "ja": "件数の計算が間違っている", "en": "The count is computed incorrectly" } },
+        { "id": "mutation", "text": { "ja": "元の配列を変更している", "en": "The source array is mutated" } }
+      ],
+      "correctReasonId": "quadratic-filter",
+      "fixOptions": [
+        { "id": "single-pass", "text": { "ja": "1 回の走査で group ごとの件数を集計する", "en": "Count per group in a single pass" } },
+        { "id": "memoize", "text": { "ja": "結果をメモ化する", "en": "Memoize the result" } },
+        { "id": "limit-rows", "text": { "ja": "行数を 100 件に制限する", "en": "Cap rows at 100" } }
+      ],
+      "correctFixId": "single-pass",
+      "explanation": {
+        "ja": "行数が増えると二乗で遅くなる。group ごとの件数は 1 回の走査で Map に集計し、2 回目の走査で参照すれば O(n)。",
+        "en": "Cost grows quadratically. Count each group in one pass into a Map, then look up counts in a second pass for O(n)."
+      },
+      "correctedCode": "const counts = new Map<string, number>(); for (const r of rows) counts.set(r.group, (counts.get(r.group) ?? 0) + 1);",
+      "title": { "ja": "filter を map の中で呼ぶ", "en": "filter called inside map" }
+    }
+  ],
+  "source": { "type": "original" },
+  "reviewStatus": "reviewed"
+}

@@ -7,23 +7,27 @@ test.describe('問題一覧', () => {
 
   test('教材の問題を並べ、絞り込みと解除ができる', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: '問題一覧' })).toBeVisible();
-    await expect(page.locator('.question-row')).toHaveCount(2);
+    const rows = page.locator('.question-row');
+    const total = await rows.count();
+    expect(total).toBeGreaterThan(1);
 
     const language = page.getByRole('combobox', { name: '言語' });
     await language.selectOption('typescript');
-    await expect(page.locator('.question-row')).toHaveCount(1);
-    await expect(page.locator('.question-row')).toContainText('TypeScript');
+    const tsCount = await rows.count();
+    expect(tsCount).toBeGreaterThan(0);
+    expect(tsCount).toBeLessThan(total);
+    await expect(rows.first()).toContainText('TypeScript');
 
     await language.selectOption('go');
+    const goTotal = await rows.count();
     await page.getByLabel('キーワード', { exact: true }).fill('決済');
-    const filtered = page.locator('.question-row');
-    if ((await filtered.count()) === 0) {
-      await expect(page.getByText('条件に合う問題がありません。絞り込みを変えてください。')).toBeVisible();
-      await page.getByRole('button', { name: '絞り込みを解除' }).click();
-      await expect(page.locator('.question-row')).toHaveCount(2);
-    } else {
-      await expect(filtered).toHaveCount(1);
-    }
+    const matched = await rows.count();
+    expect(matched).toBeGreaterThan(0);
+    expect(matched).toBeLessThan(goTotal);
+    await expect(rows.first()).toContainText('決済');
+
+    await page.getByRole('button', { name: '絞り込みを解除' }).click();
+    await expect(rows).toHaveCount(total);
   });
 
   test('ランダム出題と URL 直リンク', async ({ page }) => {

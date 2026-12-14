@@ -1,0 +1,31 @@
+{
+  "id": "err-001",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": ["error-handling", "database", "clean"],
+  "title": {
+    "ja": "ユーザー取得のエラー処理",
+    "en": "Error handling in a user lookup"
+  },
+  "context": {
+    "ja": "HTTP ハンドラからユーザーを 1 件取得して JSON を返す処理。DB エラー時の扱いを整理した PR。",
+    "en": "A handler that loads one user and returns JSON, with DB error handling cleaned up in this PR."
+  },
+  "requirements": {
+    "ja": "見つからない場合は 404、DB 障害は 500 を返し、内部エラーをクライアントへ漏らさない。",
+    "en": "Return 404 when missing, 500 on database failures, and never leak internal errors to clients."
+  },
+  "files": [
+    {
+      "id": "handler",
+      "path": "internal/http/user.go",
+      "language": "go",
+      "before": "",
+      "after": "func (h *Handler) GetUser(w http.ResponseWriter, r *http.Request) {\n\tuser, err := h.repo.Find(r.Context(), r.PathValue(\"id\"))\n\tif errors.Is(err, sql.ErrNoRows) {\n\t\thttp.Error(w, \"user not found\", http.StatusNotFound)\n\t\treturn\n\t}\n\tif err != nil {\n\t\th.logger.Error(\"find user\", \"err\", err)\n\t\thttp.Error(w, \"internal error\", http.StatusInternalServerError)\n\t\treturn\n\t}\n\twriteJSON(w, http.StatusOK, user)\n}"
+    }
+  ],
+  "findings": [],
+  "source": { "type": "original" },
+  "reviewStatus": "verified"
+}
