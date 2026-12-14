@@ -1,0 +1,108 @@
+{
+  "id": "test-006",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": [
+    "snapshot",
+    "time",
+    "flaky"
+  ],
+  "title": {
+    "ja": "時刻に依存するインラインスナップショット",
+    "en": "An inline snapshot that depends on the clock"
+  },
+  "context": {
+    "ja": "タイムスタンプ文字列を生成する関数のテスト。",
+    "en": "A test for a timestamp formatting function."
+  },
+  "requirements": {
+    "ja": "何度実行しても同じ結果で、環境のロケールや時刻に左右されない。",
+    "en": "Deterministic across runs and independent of clock and locale."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "stamp-test",
+      "path": "src/time/stamp.test.ts",
+      "after": "import { expect, test } from \"vitest\";\n\ntest(\"formats a timestamp\", () => {\n  expect(formatStamp(new Date())).toMatchInlineSnapshot();\n});",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "testing",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "stamp-test",
+          "side": "new",
+          "start": 4,
+          "end": 4
+        }
+      ],
+      "title": {
+        "ja": "現在時刻を渡してスナップショットを取っている",
+        "en": "Snapshotting the current time"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "非決定的な現在時刻を期待値に埋め込んでいる",
+            "en": "A non-deterministic current time is baked into the expectation"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "ロケールが固定されていない",
+            "en": "The locale is not fixed"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "スナップショットが大きすぎる",
+            "en": "The snapshot is too large"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "固定日時を渡してテストする",
+            "en": "Pass a fixed date"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "vi.setSystemTime で時刻を固定する",
+            "en": "Freeze time with vi.setSystemTime"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "toMatch で部分一致にする",
+            "en": "Use toMatch for partial matching"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "new Date() は実行のたびに変わるため、初回実行時の値がスナップショットに固定され、翌日以降は必ず失敗します。時間のテストは固定した日時を渡すか、fake timers で現在時刻を固定します。",
+        "en": "new Date() changes on every run, so the first value is frozen into the snapshot and later runs fail. Pass a fixed date or freeze the clock with fake timers."
+      },
+      "correctedCode": "test(\"formats a timestamp\", () => {\n  const date = new Date(\"2026-01-02T03:04:05Z\");\n  expect(formatStamp(date)).toBe(\"2026-01-02 03:04:05\");\n});"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

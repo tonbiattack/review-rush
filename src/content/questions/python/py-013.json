@@ -1,0 +1,107 @@
+{
+  "id": "py-013",
+  "version": 1,
+  "language": "python",
+  "difficulty": "beginner",
+  "tags": [
+    "mutable-class-attribute",
+    "shared-state"
+  ],
+  "title": {
+    "ja": "クラス属性に置いた可変リスト",
+    "en": "A mutable list on the class"
+  },
+  "context": {
+    "ja": "カートを表すクラス。",
+    "en": "A cart class."
+  },
+  "requirements": {
+    "ja": "インスタンスごとに独立した内容を持つ。",
+    "en": "Each instance holds its own contents."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "cart",
+      "path": "app/cart.py",
+      "after": "class Cart:\n    items: list[str] = []\n\n    def add(self, item: str) -> None:\n        self.items.append(item)",
+      "language": "python"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "cart",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "全インスタンスが同じリストを共有している",
+        "en": "Every instance shares one list"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "可変オブジェクトがクラス属性で共有され、インスタンス間で状態が混ざる",
+            "en": "The mutable object is a shared class attribute, mixing state across instances"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "list がイミュータブルでない",
+            "en": "list is not immutable"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "add が new list を作る",
+            "en": "add creates a new list"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "__init__ で self.items = [] とインスタンス属性にする",
+            "en": "Create a per-instance attribute with self.items = [] in __init__"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "tuple にする",
+            "en": "Use a tuple"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "items を削除する",
+            "en": "Remove items"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "クラス属性のリストはクラス定義時に 1 度だけ作られ、全インスタンスで共有されます。Cart() を 2 つ作ると片方の追加がもう片方にも現れ、カートが混ざります。__init__ でインスタンス属性として作ります。",
+        "en": "The list is created once at class definition and shared by every instance. Two Carts see each other's items, mixing carts. Create it per instance in __init__."
+      },
+      "correctedCode": "class Cart:\n    def __init__(self) -> None:\n        self.items: list[str] = []\n\n    def add(self, item: str) -> None:\n        self.items.append(item)"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

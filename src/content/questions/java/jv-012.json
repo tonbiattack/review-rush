@@ -1,0 +1,107 @@
+{
+  "id": "jv-012",
+  "version": 1,
+  "language": "java",
+  "difficulty": "beginner",
+  "tags": [
+    "swallowed-exception",
+    "null"
+  ],
+  "title": {
+    "ja": "例外を握りつぶして null を返す",
+    "en": "Swallowing the exception and returning null"
+  },
+  "context": {
+    "ja": "入力文字列を数値に変換する処理。",
+    "en": "Parsing a numeric input."
+  },
+  "requirements": {
+    "ja": "呼び出し側が失敗を検知して適切に扱える。",
+    "en": "Callers can detect and handle failure."
+  },
+  "files": [
+    {
+      "id": "parse",
+      "path": "src/main/java/app/Parse.java",
+      "language": "java",
+      "before": "public Integer parse(String input) {\n    return Integer.valueOf(input);\n}",
+      "after": "public Integer parse(String input) {\n    try {\n        return Integer.valueOf(input);\n    } catch (NumberFormatException e) {\n        e.printStackTrace();\n        return null;\n    }\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "parse",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "title": {
+        "ja": "例外をログに出して null で隠している",
+        "en": "The exception is logged then hidden behind null"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "例外を握りつぶして null を返し、失敗が伝わらない",
+            "en": "It swallows the exception and returns null, losing the failure"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "printStackTrace が遅い",
+            "en": "printStackTrace is slow"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "Integer がボクシングする",
+            "en": "Integer boxes"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "例外を投げるか、戻り値を OptionalInt にする",
+            "en": "Rethrow, or return OptionalInt"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "0 を返す",
+            "en": "Return 0"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "ログを追加する",
+            "en": "Add logging"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "null を返すと呼び出し側は intValue() で NullPointerException を起こすまで失敗に気づけません。スタックトレースを標準エラーへ出すだけでは監視にも乗りません。失敗を型で表す（例外を投げ直す、Optional を返す）べきです。",
+        "en": "A null return hides the failure until the caller hits a NullPointerException on unboxing. Printing to stderr does not reach monitoring. Express failure in the type: rethrow or return Optional."
+      },
+      "correctedCode": "public OptionalInt parse(String input) {\n    try {\n        return OptionalInt.of(Integer.parseInt(input));\n    } catch (NumberFormatException e) {\n        return OptionalInt.empty();\n    }\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

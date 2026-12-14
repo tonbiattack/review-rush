@@ -1,0 +1,107 @@
+{
+  "id": "conc-008",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "closed-channel",
+    "panic"
+  ],
+  "title": {
+    "ja": "close してから送信している",
+    "en": "Closing before sending"
+  },
+  "context": {
+    "ja": "値をまとめて配信する関数。",
+    "en": "A function that broadcasts a batch of values."
+  },
+  "requirements": {
+    "ja": "受信側が全件を受け取れ、panic しない。",
+    "en": "Receivers get every value and nothing panics."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "broadcast",
+      "path": "internal/bus/broadcast.go",
+      "after": "func Broadcast(ch chan<- int, values []int) {\n\tclose(ch)\n\tfor _, value := range values {\n\t\tch <- value\n\t}\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "broadcast",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "閉じたチャネルへ送信している",
+        "en": "Sending on a closed channel"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "close が送信より先にあり、閉じたチャネルへ送って panic する",
+            "en": "close comes before the sends, so it panics on a closed channel"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "チャネルがバッファ付きなら安全",
+            "en": "A buffered channel would be safe"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "close は受信側の役割",
+            "en": "The receiver should close it"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "全件送信した後に close する（通常は defer close(ch)）",
+            "en": "Close after sending everything (usually defer close(ch))"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "close を削除する",
+            "en": "Remove the close"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "buffered チャネルにする",
+            "en": "Use a buffered channel"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "チャネルを閉じた後に送信すると panic: send on closed channel になります。close は送信側の完了を伝える操作なので、全値を送り終えた後に 1 回だけ行います。",
+        "en": "Sending after close panics with \"send on closed channel\". close signals that the sender finished, so it happens once, after all values are sent."
+      },
+      "correctedCode": "func Broadcast(ch chan<- int, values []int) {\n\tdefer close(ch)\n\tfor _, value := range values {\n\t\tch <- value\n\t}\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

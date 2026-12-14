@@ -1,0 +1,108 @@
+{
+  "id": "sql-007",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "intermediate",
+  "tags": [
+    "left-join",
+    "where",
+    "inner-join"
+  ],
+  "title": {
+    "ja": "LEFT JOIN を WHERE で絞って INNER JOIN 化",
+    "en": "A WHERE filter turns LEFT JOIN into INNER JOIN"
+  },
+  "context": {
+    "ja": "全ユーザーと、そのユーザーの支払い済み注文を取得するつもりのクエリ。",
+    "en": "A query meant to list every user with their paid orders."
+  },
+  "requirements": {
+    "ja": "注文の無いユーザーも 1 行として返す。",
+    "en": "Users without orders still appear as one row."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "users",
+      "path": "queries/users.sql",
+      "after": "SELECT u.id, u.name, o.total\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE o.status = 'paid';",
+      "language": "sql"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "database",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "users",
+          "side": "new",
+          "start": 4,
+          "end": 4
+        }
+      ],
+      "title": {
+        "ja": "右表の条件を WHERE に書いたため行が消える",
+        "en": "A right-table filter in WHERE removes rows"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "右表の条件を WHERE に置き、LEFT JOIN の外側結合が壊れる",
+            "en": "The right-table condition sits in WHERE, breaking the outer join"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "o.total が NULL 可",
+            "en": "o.total is nullable"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "users が空",
+            "en": "users is empty"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "条件を ON 句に移す（LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'）",
+            "en": "Move the condition into ON"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "WHERE を削除する",
+            "en": "Remove the WHERE"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "INNER JOIN に変える",
+            "en": "Change to INNER JOIN"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "LEFT JOIN で注文が無いユーザーは o.* が NULL になります。その後に WHERE o.status = 'paid' を評価すると NULL = 'paid' は UNKNOWN となり、注文の無いユーザーも支払い済みでないユーザーも除外されます。右表の条件は ON 句に書きます。",
+        "en": "For users without orders, o.* is NULL. WHERE o.status = 'paid' then evaluates NULL = 'paid' to UNKNOWN, dropping users with no orders and users without paid orders alike. Put right-table conditions in the ON clause."
+      },
+      "correctedCode": "SELECT u.id, u.name, o.total\nFROM users u\nLEFT JOIN orders o\n  ON o.user_id = u.id\n AND o.status = 'paid';"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

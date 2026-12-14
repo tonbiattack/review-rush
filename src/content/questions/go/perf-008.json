@@ -1,0 +1,107 @@
+{
+  "id": "perf-008",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "goroutine-leak",
+    "channel"
+  ],
+  "title": {
+    "ja": "読み手のいないゴルーチン",
+    "en": "A goroutine nobody reads from"
+  },
+  "context": {
+    "ja": "通知を非同期に送る関数。呼び出し側はチャネルを読み取らない。",
+    "en": "A function sending a notification asynchronously; callers never read the channel."
+  },
+  "requirements": {
+    "ja": "呼び出しが増えてもゴルーチンが溜まらない。",
+    "en": "Goroutines must not accumulate as calls grow."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "notify",
+      "path": "internal/notify/notify.go",
+      "after": "func Notify(ch chan string, msg string) {\n\tgo func() {\n\t\tch <- msg\n\t}()\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "notify",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "受信されないチャネルへの送信でゴルーチンが永久に残る",
+        "en": "Sending on an unread channel leaves the goroutine forever"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "読み手がいない場合に送信が永久ブロックしゴルーチンが漏れる",
+            "en": "Without a reader the send blocks forever and the goroutine leaks"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "バッファを増やせば解決する",
+            "en": "A bigger buffer would solve it"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "context が無い",
+            "en": "There is no context"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "context を受け取り select でキャンセル可能にする、または同期送信にする",
+            "en": "Accept a context and select on cancellation, or send synchronously"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "バッファを 1 にする",
+            "en": "Buffer it by one"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "送信を別 goroutine にする",
+            "en": "Send from another goroutine"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "バッファ無しチャネルへ送るゴルーチンは、読み手が現れるまでブロックし続けます。読み手がいなければゴルーチンとスタックは GC されず、呼び出しのたびにリークします。go test のゴルーチンリーク検出でも検出されます。",
+        "en": "A goroutine sending on an unbuffered channel blocks until a reader appears. Without a reader the goroutine and its stack are never collected, leaking on every call. Goroutine-leak detectors in go test catch this."
+      },
+      "correctedCode": "func Notify(ctx context.Context, ch chan<- string, msg string) error {\n\tselect {\n\tcase ch <- msg:\n\t\treturn nil\n\tcase <-ctx.Done():\n\t\treturn ctx.Err()\n\t}\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

@@ -1,0 +1,108 @@
+{
+  "id": "py-012",
+  "version": 1,
+  "language": "python",
+  "difficulty": "intermediate",
+  "tags": [
+    "timezone",
+    "naive-datetime",
+    "expiry"
+  ],
+  "title": {
+    "ja": "naive な datetime 同士の比較",
+    "en": "Comparing naive datetimes"
+  },
+  "context": {
+    "ja": "トークンの有効期限を判定する関数。DB には UTC の aware datetime が保存されている。",
+    "en": "A function checking token expiry; the database stores aware UTC datetimes."
+  },
+  "requirements": {
+    "ja": "タイムゾーンの有無に関わらず正しく期限判定する。",
+    "en": "Judge expiry correctly regardless of timezone awareness."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "expired",
+      "path": "app/auth.py",
+      "after": "from datetime import datetime\n\n\ndef is_expired(expires_at: datetime) -> bool:\n    return datetime.now() > expires_at",
+      "language": "python"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "expired",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "title": {
+        "ja": "aware と naive を比較している",
+        "en": "Comparing an aware datetime with a naive one"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "naive と aware が混在して TypeError か時刻ずれになる",
+            "en": "Naive and aware values mix, causing TypeError or a wrong offset"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "datetime.now が遅い",
+            "en": "datetime.now is slow"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "DB が UTC でない",
+            "en": "The database is not UTC"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "datetime.now(timezone.utc) を使い、DB は aware UTC で統一する（保存時に tzinfo を付ける）",
+            "en": "Use datetime.now(timezone.utc) and keep aware UTC everywhere (attach tzinfo on write)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "date だけで比較する",
+            "en": "Compare dates only"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "タイムスタンプ数値で比較する",
+            "en": "Compare numeric timestamps"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "datetime.now() は naive（タイムゾーン無し）、DB の値が aware だと TypeError: can't compare offset-naive and offset-aware datetimes になります。逆に両方 naive だとサーバーのローカル時刻で比較され、UTC 保存の値とずれます。",
+        "en": "datetime.now() is naive while database values are aware, raising TypeError: can't compare offset-naive and offset-aware datetimes. If both are naive, the comparison uses server-local time and is wrong against UTC-stored values."
+      },
+      "correctedCode": "from datetime import datetime, timezone\n\n\ndef is_expired(expires_at: datetime) -> bool:\n    if expires_at.tzinfo is None:\n        expires_at = expires_at.replace(tzinfo=timezone.utc)\n    return datetime.now(timezone.utc) > expires_at"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

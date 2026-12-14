@@ -1,0 +1,37 @@
+{
+  "id": "norm-010",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": [
+    "normal",
+    "group-by",
+    "types"
+  ],
+  "title": {
+    "ja": "型安全な groupBy（正常例）",
+    "en": "A type-safe groupBy (clean example)"
+  },
+  "context": {
+    "ja": "配列をキーでグループ化するユーティリティ。",
+    "en": "A utility that groups an array by a key."
+  },
+  "requirements": {
+    "ja": "キーごとの配列を返し、元配列を変更しない。",
+    "en": "Return arrays per key without mutating the input."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "group-by",
+      "path": "src/lib/group-by.ts",
+      "after": "export function groupBy<T, K extends PropertyKey>(\n  items: readonly T[],\n  key: (item: T) => K,\n): Record<K, T[]> {\n  const result = {} as Record<K, T[]>;\n  for (const item of items) {\n    (result[key(item)] ??= []).push(item);\n  }\n  return result;\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

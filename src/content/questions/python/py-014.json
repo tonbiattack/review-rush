@@ -1,0 +1,37 @@
+{
+  "id": "py-014",
+  "version": 1,
+  "language": "python",
+  "difficulty": "intermediate",
+  "tags": [
+    "normal",
+    "contextmanager",
+    "file"
+  ],
+  "title": {
+    "ja": "contextmanager で書く安全なライタ（正常例）",
+    "en": "A safe writer built with contextmanager (clean example)"
+  },
+  "context": {
+    "ja": "書き込み用ファイルハンドルを提供するユーティリティ。",
+    "en": "A utility that provides a write handle."
+  },
+  "requirements": {
+    "ja": "例外時も必ずクローズし、呼び出し側を with で使える。",
+    "en": "Always close, even on exceptions, and support with."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "writer",
+      "path": "app/writer.py",
+      "after": "from contextlib import contextmanager\n\n\n@contextmanager\ndef open_writer(path: str):\n    handle = open(path, \"w\", encoding=\"utf-8\")\n    try:\n        yield handle\n    finally:\n        handle.close()",
+      "language": "python"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

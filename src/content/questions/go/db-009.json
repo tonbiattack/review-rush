@@ -1,0 +1,107 @@
+{
+  "id": "db-009",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "n+1",
+    "batch-query"
+  ],
+  "title": {
+    "ja": "ループ内のクエリ（N+1）",
+    "en": "A query inside a loop (N+1)"
+  },
+  "context": {
+    "ja": "指定ユーザー群の注文をまとめて取得する関数。",
+    "en": "A function loading orders for a set of users."
+  },
+  "requirements": {
+    "ja": "ユーザー数に比例してクエリが増えない。",
+    "en": "Query count must not grow with the number of users."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "load-orders",
+      "path": "internal/orders/load.go",
+      "after": "func LoadOrders(ctx context.Context, db *sql.DB, userIDs []int64) ([]Order, error) {\n\tvar orders []Order\n\tfor _, userID := range userIDs {\n\t\trows, err := db.QueryContext(ctx, \"SELECT id, user_id, total FROM orders WHERE user_id = $1\", userID)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tfor rows.Next() {\n\t\t\tvar order Order\n\t\t\tif err := rows.Scan(&order.ID, &order.UserID, &order.Total); err != nil {\n\t\t\t\treturn nil, err\n\t\t\t}\n\t\t\torders = append(orders, order)\n\t\t}\n\t}\n\treturn orders, nil\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "performance",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "load-orders",
+          "side": "new",
+          "start": 3,
+          "end": 3
+        }
+      ],
+      "title": {
+        "ja": "N+1 クエリになっている",
+        "en": "This is an N+1 query"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "ユーザー数だけクエリを発行しており N+1 になっている",
+            "en": "It issues one query per user: N+1"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "rows を閉じていない",
+            "en": "rows is not closed"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "Scan が遅い",
+            "en": "Scan is slow"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "WHERE user_id = ANY($1) で 1 回にまとめる",
+            "en": "Batch it with WHERE user_id = ANY($1)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "並列にクエリを投げる",
+            "en": "Run the queries in parallel"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "キャッシュする",
+            "en": "Cache the result"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "ユーザー 1000 人なら 1000 回クエリを発行します。ネットワーク往復とプランニングのコストが積み上がり、1 リクエストで数百 ms かかります。WHERE user_id = ANY($1) で 1 回にまとめるか、JOIN で取得します。",
+        "en": "A thousand users means a thousand queries, multiplying round trips and planning cost into hundreds of milliseconds per request. Batch with WHERE user_id = ANY($1), or JOIN."
+      },
+      "correctedCode": "rows, err := db.QueryContext(ctx,\n\t\"SELECT id, user_id, total FROM orders WHERE user_id = ANY($1)\",\n\tpq.Array(userIDs),\n)\nif err != nil {\n\treturn nil, err\n}\ndefer rows.Close()"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

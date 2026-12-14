@@ -1,0 +1,37 @@
+{
+  "id": "jv-011",
+  "version": 1,
+  "language": "java",
+  "difficulty": "intermediate",
+  "tags": [
+    "normal",
+    "record",
+    "defensive-copy"
+  ],
+  "title": {
+    "ja": "防御的コピーを持つ record（正常例）",
+    "en": "A record with defensive copies (clean example)"
+  },
+  "context": {
+    "ja": "注文を表す不変の値オブジェクト。",
+    "en": "An immutable value object for an order."
+  },
+  "requirements": {
+    "ja": "渡したリストを後から変更しても注文が変わらない。",
+    "en": "Mutating the passed list must not change the order."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "order",
+      "path": "src/main/java/app/Order.java",
+      "after": "public record Order(String id, List<LineItem> lines) {\n    public Order {\n        lines = List.copyOf(lines);\n    }\n}",
+      "language": "java"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
