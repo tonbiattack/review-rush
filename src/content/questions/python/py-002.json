@@ -1,0 +1,108 @@
+{
+  "id": "py-002",
+  "version": 1,
+  "language": "python",
+  "difficulty": "beginner",
+  "tags": [
+    "pytest",
+    "fixture",
+    "isolation"
+  ],
+  "title": {
+    "ja": "テスト間で共有される fixture",
+    "en": "A fixture shared across tests"
+  },
+  "context": {
+    "ja": "キャッシュ機能のテスト。fixture がモジュールレベルの dict を返している。",
+    "en": "Tests for a cache feature. The fixture returns a module-level dict."
+  },
+  "requirements": {
+    "ja": "各テストが独立して実行でき、実行順に依存しない。",
+    "en": "Each test must run independently and must not depend on execution order."
+  },
+  "files": [
+    {
+      "id": "test-cache",
+      "path": "tests/test_cache.py",
+      "before": "",
+      "after": "import pytest\n\nCACHE = {}\n\n\n@pytest.fixture\ndef cache():\n    return CACHE\n\n\ndef test_add(cache):\n    cache[\"k\"] = 1\n    assert cache[\"k\"] == 1\n\n\ndef test_empty(cache):\n    assert cache == {}",
+      "language": "python"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "testing",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "test-cache",
+          "side": "new",
+          "start": 8,
+          "end": 8
+        }
+      ],
+      "title": {
+        "ja": "テスト間で状態が共有される",
+        "en": "State is shared between tests"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "fixture が共有オブジェクトを返し、テスト間で状態が残る",
+            "en": "The fixture returns a shared object, leaving state between tests"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "assert の書き方が誤っている",
+            "en": "The assertions are wrong"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "pytest が fixture を解決できない",
+            "en": "pytest cannot resolve the fixture"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "fixture ごとに新しい dict を作り、必要なら後始末する",
+            "en": "Create a fresh dict per fixture and clean up when needed"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "test_empty を先に実行する",
+            "en": "Run test_empty first"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "assert を削除する",
+            "en": "Delete the assertions"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "fixture がモジュールレベルの dict をそのまま返すため、test_add が書き込んだ内容が test_empty に残ります。実行順や並列実行で結果が変わり、単体では通るのに全体では落ちるテストになります。",
+        "en": "The fixture returns the module-level dict itself, so what test_add writes remains visible to test_empty. Results change with execution order or parallelism, producing tests that pass alone and fail together."
+      },
+      "correctedCode": "@pytest.fixture\ndef cache():\n    value = {}\n    yield value\n    value.clear()"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

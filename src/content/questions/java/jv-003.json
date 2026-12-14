@@ -1,0 +1,107 @@
+{
+  "id": "jv-003",
+  "version": 1,
+  "language": "java",
+  "difficulty": "intermediate",
+  "tags": [
+    "thread-safety",
+    "SimpleDateFormat"
+  ],
+  "title": {
+    "ja": "共有された SimpleDateFormat",
+    "en": "A shared SimpleDateFormat"
+  },
+  "context": {
+    "ja": "日付を文字列に変換するユーティリティ。Web サーバの複数スレッドから呼ばれる。",
+    "en": "A date formatting utility called from multiple web-server threads."
+  },
+  "requirements": {
+    "ja": "同時呼び出しでも正しい文字列を返し、例外を投げない。",
+    "en": "Return correct strings under concurrent calls and never throw."
+  },
+  "files": [
+    {
+      "id": "date-format",
+      "path": "src/main/java/app/DateFormats.java",
+      "before": "",
+      "after": "import java.text.SimpleDateFormat;\nimport java.util.Date;\n\npublic final class DateFormats {\n    private static final SimpleDateFormat FORMAT = new SimpleDateFormat(\"yyyy-MM-dd\");\n\n    private DateFormats() {}\n\n    public static String format(Date date) {\n        return FORMAT.format(date);\n    }\n}",
+      "language": "java"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "date-format",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "title": {
+        "ja": "スレッドセーフでない SimpleDateFormat を共有している",
+        "en": "Sharing a non-thread-safe SimpleDateFormat"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "スレッドセーフでないインスタンスを static で共有している",
+            "en": "A non-thread-safe instance is shared statically"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "フォーマット文字列が誤っている",
+            "en": "The pattern is wrong"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "タイムゾーンの指定が無い",
+            "en": "The time zone is not set"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "DateTimeFormatter を使う（不変でスレッドセーフ）",
+            "en": "Use DateTimeFormatter (immutable and thread-safe)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "synchronized でメソッド全体を囲む",
+            "en": "Wrap the whole method in synchronized"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "毎回 new SimpleDateFormat する",
+            "en": "Create a new SimpleDateFormat each call"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "SimpleDateFormat は内部にカレンダー状態を持ち、スレッドセーフではありません。同時に format を呼ぶと結果が混ざったり ArrayIndexOutOfBoundsException が発生したりします。",
+        "en": "SimpleDateFormat keeps calendar state internally and is not thread-safe. Concurrent format calls can produce mixed-up output or ArrayIndexOutOfBoundsException."
+      },
+      "correctedCode": "private static final DateTimeFormatter FORMAT =\n    DateTimeFormatter.ofPattern(\"yyyy-MM-dd\").withZone(ZoneOffset.UTC);\n\npublic static String format(Instant instant) {\n    return FORMAT.format(instant);\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

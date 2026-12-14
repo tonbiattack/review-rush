@@ -1,0 +1,37 @@
+{
+  "id": "gx-001",
+  "version": 1,
+  "language": "go",
+  "difficulty": "advanced",
+  "tags": [
+    "normal",
+    "errgroup",
+    "semaphore"
+  ],
+  "title": {
+    "ja": "上限付き並列実行のリークしない形",
+    "en": "Bounded parallel execution without leaks"
+  },
+  "context": {
+    "ja": "外部 API を同時に呼ぶバッチ処理。同時実行数を制限し、失敗時は全体を止める。",
+    "en": "A batch job calling an external API. Concurrency is capped and a failure stops the whole batch."
+  },
+  "requirements": {
+    "ja": "同時実行数は引数で指定した上限を超えず、失敗時に残りの goroutine が残らない。",
+    "en": "Never exceed the given concurrency limit and leave no goroutines behind after a failure."
+  },
+  "files": [
+    {
+      "id": "pool",
+      "path": "internal/batch/pool.go",
+      "before": "",
+      "after": "package batch\n\nimport (\n\t\"context\"\n\n\t\"golang.org/x/sync/errgroup\"\n)\n\ntype Job func(ctx context.Context, id int) error\n\nfunc Run(ctx context.Context, ids []int, limit int, job Job) error {\n\tgroup, ctx := errgroup.WithContext(ctx)\n\tsemaphore := make(chan struct{}, limit)\n\tfor _, id := range ids {\n\t\tid := id\n\t\tgroup.Go(func() error {\n\t\t\tsemaphore <- struct{}{}\n\t\t\tdefer func() { <-semaphore }()\n\t\t\treturn job(ctx, id)\n\t\t})\n\t}\n\treturn group.Wait()\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

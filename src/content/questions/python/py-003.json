@@ -1,0 +1,37 @@
+{
+  "id": "py-003",
+  "version": 1,
+  "language": "python",
+  "difficulty": "beginner",
+  "tags": [
+    "normal",
+    "dataclass",
+    "validation"
+  ],
+  "title": {
+    "ja": "dataclass による設定値の検証",
+    "en": "Validating settings with a dataclass"
+  },
+  "context": {
+    "ja": "リトライ回数と待機時間を保持する設定オブジェクト。",
+    "en": "A settings object holding retry count and delay."
+  },
+  "requirements": {
+    "ja": "不正な設定は生成時点で拒否し、値が変わらないことを保証する。",
+    "en": "Reject invalid settings at construction time and guarantee the values cannot change."
+  },
+  "files": [
+    {
+      "id": "retry-config",
+      "path": "app/config.py",
+      "before": "",
+      "after": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass RetryConfig:\n    attempts: int = 3\n    delay_seconds: float = 0.5\n\n    def __post_init__(self) -> None:\n        if self.attempts < 1:\n            raise ValueError(\"attempts must be positive\")\n        if self.delay_seconds < 0:\n            raise ValueError(\"delay_seconds must be non-negative\")",
+      "language": "python"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

@@ -1,0 +1,108 @@
+{
+  "id": "py-004",
+  "version": 1,
+  "language": "python",
+  "difficulty": "intermediate",
+  "tags": [
+    "asyncio",
+    "gather",
+    "partial-failure"
+  ],
+  "title": {
+    "ja": "1 件の失敗で全体が失われる gather",
+    "en": "gather that loses everything on one failure"
+  },
+  "context": {
+    "ja": "複数の外部データを並列に取得して返す関数。",
+    "en": "A function that fetches several external items in parallel and returns them."
+  },
+  "requirements": {
+    "ja": "一部の取得が失敗しても、成功した分は返し、失敗は呼び出し側に伝える。",
+    "en": "Return the successful results even when some fetches fail, and report the failures to the caller."
+  },
+  "files": [
+    {
+      "id": "refresh",
+      "path": "app/refresh.py",
+      "before": "",
+      "after": "import asyncio\n\n\nasync def refresh_all(client, ids: list[str]) -> list[dict]:\n    return await asyncio.gather(*(refresh(client, item) for item in ids))",
+      "language": "python"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "refresh",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "title": {
+        "ja": "gather の既定動作で部分結果が失われる",
+        "en": "gather's default loses partial results"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "失敗時に例外を伝播し、同時実行中の取得結果を破棄する",
+            "en": "It propagates the exception and discards in-flight results"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "イベントループをブロックする",
+            "en": "It blocks the event loop"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "並列に実行されない",
+            "en": "The fetches are not parallel"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "return_exceptions=True にするか、TaskGroup で部分結果を集めて失敗を別で返す",
+            "en": "Use return_exceptions=True, or a TaskGroup that collects partial results and reports failures separately"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "for ループで順番に await する",
+            "en": "Await them one by one in a for loop"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "gather を create_task に置き換える",
+            "en": "Replace gather with create_task"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "asyncio.gather は既定で最初の例外を即座に伝播し、残りのタスクをキャンセルします。1 件でも失敗すると、成功していた他の取得結果も捨てられ、再取得のコストが発生します。",
+        "en": "By default asyncio.gather propagates the first exception immediately and cancels the remaining tasks. One failure discards the results that had already succeeded, forcing a costly re-fetch."
+      },
+      "correctedCode": "async def refresh_all(client, ids: list[str]) -> list[dict]:\n    results = await asyncio.gather(\n        *(refresh(client, item) for item in ids),\n        return_exceptions=True,\n    )\n    return [r for r in results if not isinstance(r, BaseException)]"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

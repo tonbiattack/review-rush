@@ -1,0 +1,107 @@
+{
+  "id": "py-006",
+  "version": 1,
+  "language": "python",
+  "difficulty": "beginner",
+  "tags": [
+    "bare-except",
+    "silent-failure"
+  ],
+  "title": {
+    "ja": "bare except による握りつぶし",
+    "en": "Swallowing errors with a bare except"
+  },
+  "context": {
+    "ja": "設定ファイルを読み込むユーティリティ。読めない場合は空の設定で続行する。",
+    "en": "A utility that loads a config file and continues with defaults when it cannot be read."
+  },
+  "requirements": {
+    "ja": "ファイルが無い・壊れている場合は既定値でよいが、プログラム中断やバグは隠さない。",
+    "en": "Defaults are fine for a missing or broken file, but program interrupts and bugs must not be hidden."
+  },
+  "files": [
+    {
+      "id": "load-config",
+      "path": "app/config.py",
+      "before": "",
+      "after": "import json\n\n\ndef load_config(path: str) -> dict:\n    try:\n        with open(path, encoding=\"utf-8\") as handle:\n            return json.load(handle)\n    except:\n        return {}",
+      "language": "python"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "load-config",
+          "side": "new",
+          "start": 8,
+          "end": 8
+        }
+      ],
+      "title": {
+        "ja": "KeyboardInterrupt や実装バグまで捕捉している",
+        "en": "Even KeyboardInterrupt and bugs are caught"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "全例外を捕捉して原因を隠している",
+            "en": "It catches every exception and hides the cause"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "json のパース結果が dict でない",
+            "en": "json may not parse to a dict"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "ファイルの open が遅い",
+            "en": "Opening the file is slow"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "OSError と json.JSONDecodeError を捕捉し、ログに残して既定値に戻す",
+            "en": "Catch OSError and json.JSONDecodeError, log them and fall back to defaults"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "except Exception に変える",
+            "en": "Change it to except Exception"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "try を外して例外をそのまま伝播させる",
+            "en": "Remove try and let the exception propagate"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "except: は SystemExit や KeyboardInterrupt も含めて全例外を捕捉し、原因を捨てます。設定が壊れているのか、権限が無いのか、コードが誤っているのかがログに残らず、空の設定で静かに動き続けます。",
+        "en": "except: catches every exception including SystemExit and KeyboardInterrupt and discards the cause. The logs do not tell a broken file from a permission problem or a bug, and the app silently continues with default settings."
+      },
+      "correctedCode": "def load_config(path: str) -> dict:\n    try:\n        with open(path, encoding=\"utf-8\") as handle:\n            return json.load(handle)\n    except (OSError, json.JSONDecodeError) as error:\n        logger.warning(\"cannot load %s: %s\", path, error)\n        return {}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
