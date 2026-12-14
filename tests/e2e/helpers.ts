@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
-/** 差分の指定行（新サイド）を選び、分類・重大度・根拠・修正案を選んで指摘を 1 件追加する。 */
+/**
+ * 差分の指定行（新サイド）を選び、分類・重大度・根拠（と任意の修正案）を選んで指摘を 1 件追加する。
+ * 修正案を渡さない場合は「あとで選ぶ」のまま追加する。
+ */
 export async function addFinding(
   page: Page,
   line: number,
@@ -13,10 +16,12 @@ export async function addFinding(
 
   const panel = page.locator('.editor-panel');
   await expect(panel).toBeVisible();
-  await panel.locator('#draft-category').selectOption(values.category ?? 'database');
-  await panel.locator('#draft-severity').selectOption(values.severity ?? 'high');
-  await panel.locator('#draft-reason').selectOption(values.reason ?? 'no-compensation');
-  await panel.locator('#draft-fix').selectOption(values.fix ?? 'refund-on-failure');
+  await panel.getByTestId(`pick-category-${values.category ?? 'database'}`).click();
+  await panel.getByTestId(`pick-severity-${values.severity ?? 'high'}`).click();
+  await panel.getByTestId(`pick-reason-${values.reason ?? 'no-compensation'}`).click();
+  if (values.fix) {
+    await panel.getByTestId(`pick-fix-${values.fix}`).click();
+  }
   await panel.getByRole('button', { name: '追加', exact: true }).click();
   await expect(panel).toBeHidden();
 }

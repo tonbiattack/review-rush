@@ -36,6 +36,17 @@ function Verdict({ ok, labelOk, labelBad }: { ok: boolean; labelOk: string; labe
   return <span className={ok ? 'verdict is-ok' : 'verdict is-bad'}>{ok ? labelOk : labelBad}</span>;
 }
 
+type Rank = 'S' | 'A' | 'B' | 'C' | 'D';
+
+/** 得点と見逃し・誤検知からゲーム風のランクを決める。 */
+function rankOf(score: { score: number; fnCount: number; fpCount: number }): Rank {
+  if (score.fnCount === 0 && score.fpCount === 0 && score.score >= 95) return 'S';
+  if (score.score >= 80) return 'A';
+  if (score.score >= 60) return 'B';
+  if (score.score >= 30) return 'C';
+  return 'D';
+}
+
 /**
  * 修正例が「どのファイルの何行目に入るのか」を示すパネル。
  * 対象箇所の前後をハイライト付きで並べ、修正コードを真下に置く。
@@ -97,6 +108,7 @@ function AnswerReview({ questionId, result }: { questionId: string; result: Atte
   const answerFindings = new Map(result.answer.findings.map((finding) => [finding.id, finding]));
   const correctFindings = new Map((question?.findings ?? []).map((finding) => [finding.id, finding]));
   const score = result.score;
+  const rank = rankOf(score);
 
   const related = question
     ? questions
@@ -122,11 +134,26 @@ function AnswerReview({ questionId, result }: { questionId: string; result: Atte
             <span className="badge badge--muted">{t('results.scorePerQuestion')}</span>
           </p>
         </div>
-        <div className="score-pill" aria-label={t('results.scorePerQuestion')}>
-          {formatScore(score.score)}
-          <span>/100</span>
+        <div className="result-card__score">
+          <span
+            className={`rank-medal rank-medal--${rank.toLowerCase()}`}
+            aria-label={`${t('results.rank')}: ${rank}`}
+          >
+            {rank}
+          </span>
+          <div className="score-pill" aria-label={t('results.scorePerQuestion')}>
+            {formatScore(score.score)}
+            <span>/100</span>
+          </div>
         </div>
       </header>
+
+      {score.fnCount === 0 || score.fpCount === 0 ? (
+        <div className="medal-row">
+          {score.fnCount === 0 ? <span className="medal">{t('results.noMissed')}</span> : null}
+          {score.fpCount === 0 ? <span className="medal">{t('results.noFalsePositive')}</span> : null}
+        </div>
+      ) : null}
 
       <dl className="metric-row">
         <div>
