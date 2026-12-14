@@ -1,0 +1,379 @@
+import Ajv2020, { type ErrorObject } from 'ajv/dist/2020.js';
+import questionSchema from './schema/question.schema.json';
+import { isAnchorValid } from '../domain/anchors';
+import { scoreQuestion } from '../domain/scoring';
+import {
+  CATEGORIES,
+  type Anchor,
+  type Answer,
+  type AnswerFinding,
+  type Category,
+  type Question,
+} from '../domain/types';
+
+export type IssueLevel = 'error' | 'warning';
+
+export interface ValidationIssue {
+  level: IssueLevel;
+  code: string;
+  questionId: string | null;
+  message: string;
+}
+
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validateSchema = ajv.compile(questionSchema);
+
+function issue(
+  level: IssueLevel,
+  code: string,
+  questionId: string | null,
+  message: string,
+): ValidationIssue {
+  return { level, code, questionId, message };
+}
+
+function formatAjvError(error: ErrorObject): string {
+  const path = error.instancePath || '/';
+  return `${path} ${error.message ?? 'invalid'}`;
+}
+
+/** 1 問の意味的な検証（スキーマでは表せない条件）。 */
+export function validateQuestionSemantics(question: Question): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const id = question.id;
+
+  // ファイル
+  const fileIds = new Set<string>();
+  const paths = new Set<string>();
+  for (const file of question.files) {
+    if (fileIds.has(file.id)) issues.push(issue('error', 'duplicate-file-id', id, `file id が重複: ${file.id}`));
+    fileIds.add(file.id);
+    if (paths.has(file.path)) issues.push(issue('error', 'duplicate-file-path', id, `path が重複: ${file.path}`));
+    paths.add(file.path);
+    if (file.before.trim() === '' && file.after.trim() === '') {
+      issues.push(issue('error', 'empty-file', id, `ファイルが空: ${file.path}`));
+    }
+  }
+  if (!question.files.some((f) => f.language === question.language)) {
+    issues.push(
+      issue('warning', 'language-mismatch', id, `問題言語 ${question.language} のファイルがない`),
+    );
+  }
+
+  // 指摘
+  const findingIds = new Set<string>();
+  const categories = new Set<Category>();
+  question.findings.forEach((finding) => {
+    if (findingIds.has(finding.id)) {
+      issues.push(issue('error', 'duplicate-finding-id', id, `finding id が重複: ${finding.id}`));
+    }
+    findingIds.add(finding.id);
+    categories.add(finding.category);
+
+    if (!finding.reasonOptions.some((o) => o.id === finding.correctReasonId)) {
+      issues.push(
+        issue('error', 'unknown-reason', id, `${finding.id}: correctReasonId ${finding.correctReasonId} が選択肢にない`),
+      );
+    }
+    if (!finding.fixOptions.some((o) => o.id === finding.correctFixId)) {
+      issues.push(
+        issue('error', 'unknown-fix', id, `${finding.id}: correctFixId ${finding.correctFixId} が選択肢にない`),
+      );
+    }
+    for (const [label, options] of [
+      ['reasonOptions', finding.reasonOptions],
+      ['fixOptions', finding.fixOptions],
+    ] as const) {
+      const seen = new Set<string>();
+      for (const option of options) {
+        if (seen.has(option.id)) {
+          issues.push(
+            issue('error', 'duplicate-option-id', id, `${finding.id}: ${label} の id が重複: ${option.id}`),
+          );
+        }
+        seen.add(option.id);
+        if (option.text.ja.trim() === '' || option.text.en.trim() === '') {
+          issues.push(
+            issue('error', 'empty-option-text', id, `${finding.id}: ${label}.${option.id} の文言が空`),
+          );
+        }
+      }
+    }
+
+    for (const anchor of finding.anchors) {
+      if (!isAnchorValid(anchor, question.files)) {
+        issues.push(
+          issue(
+            'error',
+            'invalid-anchor',
+            id,
+            `${finding.id}: アンカーが範囲外または不正 (${anchor.file}/${anchor.side}/${anchor.start ?? '-'}-${anchor.end ?? '-'})`,
+          ),
+        );
+      }
+    }
+
+    if (finding.explanation.ja.trim() === '' || finding.explanation.en.trim() === '') {
+      issues.push(issue('error', 'empty-explanation', id, `${finding.id}: explanation が空`));
+    }
+  });
+
+  // 出典（OSS・事故教材は出典とライセンスが必須）
+  if (question.source.type !== 'original') {
+    if (!question.source.url) {
+      issues.push(issue('error', 'missing-source-url', id, 'original 以外は source.url が必須'));
+    }
+    if (!question.source.license) {
+      issues.push(issue('error', 'missing-source-license', id, 'original 以外は source.license が必須'));
+    }
+    if (!question.source.attribution) {
+      issues.push(issue('error', 'missing-attribution', id, 'original 以外は source.attribution が必須'));
+    }
+  }
+
+  if (question.reviewStatus === 'draft') {
+    issues.push(issue('error', 'draft-content', id, 'reviewStatus が draft の教材は公開できない'));
+  }
+
+  for (const text of [question.title, question.context, question.requirements]) {
+    if (text.ja.trim() === '' || text.en.trim() === '') {
+      issues.push(issue('error', 'empty-localized', id, 'title/context/requirements に空の言語がある'));
+    }
+  }
+
+  // 翻訳の欠落検出（同一文言は翻訳漏れの疑い）
+  const suspicious =
+    question.title.ja === question.title.en &&
+    question.title.ja.length > 12 &&
+    /^[\x20-\x7E]+$/.test(question.title.ja);
+  if (suspicious) {
+    issues.push(issue('warning', 'untranslated-title', id, `title の en が ja と同一: ${question.title.ja}`));
+  }
+
+  if (question.findings.length > 0 && categories.size === 0) {
+    issues.push(issue('error', 'missing-category', id, '指摘に分類がない'));
+  }
+
+  return issues;
+}
+
+/** 全教材の集計条件。 */
+export function validateCollection(
+  questions: Question[],
+  options: { minNormalRatio?: number } = {},
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const minNormalRatio = options.minNormalRatio ?? 0.2;
+
+  const seen = new Map<string, number>();
+  for (const question of questions) {
+    const key = `${question.id}@${question.version}`;
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+  }
+  for (const [key, count] of seen) {
+    if (count > 1) {
+      issues.push(issue('error', 'duplicate-question', key, `問題が重複: ${key} x${count}`));
+    }
+  }
+  const ids = new Set<string>();
+  for (const question of questions) {
+    if (ids.has(question.id)) {
+      issues.push(issue('error', 'duplicate-question-id', question.id, `id が複数バージョン存在: ${question.id}`));
+    }
+    ids.add(question.id);
+  }
+
+  if (questions.length === 0) {
+    issues.push(issue('error', 'no-questions', null, '教材が 1 問もない'));
+    return issues;
+  }
+
+  const normal = questions.filter((q) => q.findings.length === 0).length;
+  const ratio = normal / questions.length;
+  if (ratio < minNormalRatio) {
+    issues.push(
+      issue(
+        'error',
+        'normal-ratio',
+        null,
+        `正常コード（欠陥 0）が ${normal}/${questions.length} (${Math.round(ratio * 100)}%) で下限 ${Math.round(minNormalRatio * 100)}% 未満`,
+      ),
+    );
+  }
+
+  const languageCounts = new Map<string, number>();
+  const categoryCounts = new Map<string, number>();
+  for (const question of questions) {
+    languageCounts.set(question.language, (languageCounts.get(question.language) ?? 0) + 1);
+    for (const finding of question.findings) {
+      categoryCounts.set(finding.category, (categoryCounts.get(finding.category) ?? 0) + 1);
+    }
+  }
+  for (const language of ['go', 'typescript', 'python', 'java', 'sql']) {
+    if (!languageCounts.get(language)) {
+      issues.push(issue('warning', 'missing-language', null, `言語 ${language} の教材がない`));
+    }
+  }
+  for (const category of CATEGORIES) {
+    if (languageCounts.size > 0 && !categoryCounts.get(category)) {
+      issues.push(issue('warning', 'missing-category', null, `分類 ${category} の教材がない`));
+    }
+  }
+
+  return issues;
+}
+
+function answerFromAnchors(question: Question): AnswerFinding[] {
+  return question.findings.map((finding, i) => {
+    const anchor: Anchor = finding.anchors[0];
+    return {
+      id: `a${String(i + 1).padStart(2, '0')}`,
+      fileId: anchor.file,
+      side: anchor.side,
+      start: anchor.start,
+      end: anchor.end,
+      category: finding.category,
+      severity: finding.severity,
+      reasonId: finding.correctReasonId,
+      fixId: finding.correctFixId,
+    };
+  });
+}
+
+function makeAnswer(question: Question, findings: AnswerFinding[]): Answer {
+  return {
+    questionId: question.id,
+    questionVersion: question.version,
+    findings,
+    elapsedMs: 1000,
+    aiAllowed: false,
+  };
+}
+
+/**
+ * データが採点エンジンに対して期待どおりに振る舞うかを自己検証する。
+ * 「正解をすべて選ぶと 100 点」「何も選ばなければ 0 点」「重複しても 100 点を超えない」など。
+ */
+export function checkScoringFixtures(question: Question): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const id = question.id;
+  const perfectFindings = answerFromAnchors(question);
+  const perfect = scoreQuestion(question, makeAnswer(question, perfectFindings));
+
+  if (question.findings.length === 0) {
+    if (perfect.score !== 100) {
+      issues.push(issue('error', 'fixture-clean', id, `正常問題で指摘なしの得点が ${perfect.score} (期待 100)`));
+    }
+    const withFinding = scoreQuestion(
+      question,
+      makeAnswer(question, [
+        {
+          id: 'a01',
+          fileId: question.files[0].id,
+          side: 'new',
+          start: 1,
+          end: 1,
+          category: 'design',
+          severity: 'low',
+          reasonId: 'x',
+          fixId: 'y',
+        },
+      ]),
+    );
+    if (withFinding.score !== 0) {
+      issues.push(issue('error', 'fixture-clean-fp', id, `正常問題に誤指摘した得点が ${withFinding.score} (期待 0)`));
+    }
+    return issues;
+  }
+
+  if (perfect.score !== 100) {
+    issues.push(
+      issue('error', 'fixture-perfect', id, `全正解の得点が ${perfect.score} (期待 100)。重みかアンカーを確認`),
+    );
+  }
+  if (perfect.tpCount !== question.findings.length || perfect.fpCount !== 0) {
+    issues.push(
+      issue('error', 'fixture-perfect-match', id, `全正解の TP=${perfect.tpCount} FP=${perfect.fpCount} (期待 TP=${question.findings.length} FP=0)`),
+    );
+  }
+
+  const empty = scoreQuestion(question, makeAnswer(question, []));
+  if (empty.score !== 0) {
+    issues.push(issue('error', 'fixture-empty', id, `無回答の得点が ${empty.score} (期待 0)`));
+  }
+  if (empty.missed.length !== question.findings.length) {
+    issues.push(issue('error', 'fixture-empty-fn', id, `無回答の FN が ${empty.missed.length} (期待 ${question.findings.length})`));
+  }
+
+  question.findings.forEach((finding, index) => {
+    const single = scoreQuestion(question, makeAnswer(question, [perfectFindings[index]]));
+    if (single.score <= 0) {
+      issues.push(issue('error', 'fixture-single', id, `${finding.id} だけを正しく指摘しても 0 点`));
+    }
+    if (single.tpCount !== 1) {
+      issues.push(issue('error', 'fixture-single-match', id, `${finding.id} 単独の TP が ${single.tpCount} (期待 1)`));
+    }
+  });
+
+  const duplicate = [...perfectFindings, { ...perfectFindings[0], id: 'dup' }];
+  const dupScore = scoreQuestion(question, makeAnswer(question, duplicate));
+  if (dupScore.score >= 100 || dupScore.fpCount < 1) {
+    issues.push(
+      issue('error', 'fixture-duplicate', id, `正解の重複提出で得点 ${dupScore.score} / FP ${dupScore.fpCount} (重複得点を防げていない)`),
+    );
+  }
+
+  const wrongReason = scoreQuestion(
+    question,
+    makeAnswer(question, [
+      {
+        ...perfectFindings[0],
+        reasonId: question.findings[0].reasonOptions.find((o) => o.id !== question.findings[0].correctReasonId)!.id,
+      },
+    ]),
+  );
+  if (wrongReason.score <= 0 || wrongReason.score >= 100) {
+    issues.push(
+      issue('error', 'fixture-partial', id, `根拠だけ誤った場合の得点が ${wrongReason.score} (部分点になっていない)`),
+    );
+  }
+
+  return issues;
+}
+
+export interface ValidationReport {
+  issues: ValidationIssue[];
+  questionCount: number;
+  errorCount: number;
+  warningCount: number;
+}
+
+export function validateQuestions(
+  rawQuestions: unknown[],
+  options: { minNormalRatio?: number } = {},
+): ValidationReport {
+  const issues: ValidationIssue[] = [];
+  const questions: Question[] = [];
+
+  rawQuestions.forEach((raw, index) => {
+    if (!validateSchema(raw)) {
+      const errors = (validateSchema.errors ?? []).map(formatAjvError);
+      const id =
+        typeof raw === 'object' && raw !== null && 'id' in raw ? String((raw as { id: unknown }).id) : null;
+      issues.push(
+        issue('error', 'schema', id ?? `#${index}`, `スキーマ違反: ${errors.slice(0, 4).join('; ')}`),
+      );
+      return;
+    }
+    const question = raw as unknown as Question;
+    questions.push(question);
+    issues.push(...validateQuestionSemantics(question));
+    issues.push(...checkScoringFixtures(question));
+  });
+
+  issues.push(...validateCollection(questions, options));
+
+  const errorCount = issues.filter((i) => i.level === 'error').length;
+  const warningCount = issues.filter((i) => i.level === 'warning').length;
+  return { issues, questionCount: questions.length, errorCount, warningCount };
+}

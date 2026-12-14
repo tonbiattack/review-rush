@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import { computeDiagnostics, scoreQuestion, scoreQuestions } from '../../src/domain/scoring';
+import { ATTEMPT_SCHEMA_VERSION, SCORING_VERSION, type Attempt } from '../../src/domain/types';
+import { makeAnswer, makeAnswerFinding, makeFinding, makeQuestion } from './fixtures';
+
+const question = makeQuestion();
+
+describe('scoreQuestion — 通常問題', () => {
+  it('完全一致は 100 点', () => {
+    const score = scoreQuestion(question, makeAnswer([makeAnswerFinding()]));
+    expect(score.score).toBe(100);
+    expect(score.tpCount).toBe(1);
+    expect(score.fnCount).toBe(0);
+    expect(score.fpCount).toBe(0);
+    expect(score.earnedTenths).toBe(30);
+    expect(score.maxWeightTenths).toBe(30);
+    expect(score.discoveryRate).toBe(1);
+    expect(score.precision).toBe(1);
+  });
+
+  it('理由だけ合えば 80 点（修正案・重大度は部分点）', () => {
+    const score = scoreQuestion(
+      question,
+      makeAnswer([makeAnswerFinding({ fixId: 'x2', severity: 'low' })]),
+    );
+    expect(score.score).toBe(80);
+    expect(score.matches[0]).toMatchObject({ reasonCorrect: true, fixCorrect: false, severityCorrect: false });
+  });
+
+  it('アンカー内の部分範囲でも一致する', () => {
+    const score = scoreQuestion(question, makeAnswer([makeAnswerFinding({ start: 11, end: 11 })]));
+    expect(score.tpCount).toBe(1);
+    expect(score.score).toBe(100);
+  });
+
+  it('アンカー外は未検出＋偽陽性', () => {
+    const score = scoreQuestion(question, makeAnswer([makeAnswerFinding({ start: 1, end: 2 })]));
+    expect(score.score).toBe(0);
+    expect(score.tpCount).toBe(0);
+    expect(score.fnCount).toBe(1);
+    expect(score.fpCount).toBe(1);
+    expect(score.majorMisses).toBe(1);
+    expect(score.discoveryRate).toBe(0);
+    expect(score.precision).toBe(0);
+  });
+
+  it('分類違いは一致しない', () => {
+    const score = scoreQuestion(question, makeAnswer([makeAnswerFinding({ category: 'security' })]));
+    expect(score.tpCount).toBe(0);
+    expect(score.fpCount).toBe(1);
+  });
+
+  it('同じ正解への重複指摘は 1 件だけ一致し、残りは偽陽性', () => {
+    const score = scoreQuestion(
+      question,
+      makeAnswer([makeAnswerFinding({ id: 'a1' }), makeAnswerFinding({ id: 'a2' })]),
+    );
+    expect(score.tpCount).toBe(1);
+    expect(score.fpCount).toBe(1);
+    // 30 - 10（偽陽性ペナルティ）= 20 / 30 → 67
+    expect(score.score).toBe(67);
+  });
+
+  it('ファイル全体アンカーへの指摘も一致する', () => {
+    const whole = makeQuestion({ findings: [makeFinding({ anchors: [{ file: 'svc', side: 'file' }] })] });
+    const score = scoreQuestion(whole, makeAnswer([makeAnswerFinding({ start: 3, end: 3 })]));
+    expect(score.tpCount).toBe(1);
+  });
+
+  it('指摘ゼロは 0 点（全件未検出）', () => {
+    const score = scoreQuestion(question, makeAnswer([]));
+    expect(score.score).toBe(0);
+    expect(score.fnCount).toBe(1);
+  });
+});
+
+describe('scoreQuestion — 正常コード（指摘なし）', () => {
+  const clean = makeQuestion({ findings: [] });
+
+  it('指摘ゼロは 100 点', () => {
+    const score = scoreQuestion(clean, makeAnswer([]));
+    expect(score.score).toBe(100);
+    expect(score.clean).toBe(true);
+    expect(score.discoveryRate).toBeNull();
+    expect(score.precision).toBeNull();
+  });
+
+  it('指摘があれば 0 点（すべて偽陽性）', () => {
+    const score = scoreQuestion(clean, makeAnswer([makeAnswerFinding()]));
+    expect(score.score).toBe(0);
+    expect(score.fpCount).toBe(1);
+    expect(score.precision).toBe(0);
+  });
+});
+
+describe('scoreQuestions — 模擬試験', () => {
+  it('未回答は 0 点として平均する', () => {
+    const { score, results } = scoreQuestions([
+      { question, answer: makeAnswer([makeAnswerFinding()]) },
+      { question: makeQuestion({ id: 'q2' }), answer: null },
+    ]);
+    expect(results[0].score.score).toBe(100);
+    expect(results[1].score.score).toBe(0);
+    expect(results[1].answer.findings).toEqual([]);
+    expect(score).toBe(50);
+  });
+
+  it('問題が無ければ 0 点', () => {
+    expect(scoreQuestions([]).score).toBe(0);
+  });
+});
+
+function makeAttempt(overrides: Partial<Attempt> = {}): Attempt {
+  const answer = makeAnswer([makeAnswerFinding()]);
+  const result = {
+    questionId: question.id,
+    questionVersion: question.version,
+    answer,
+    score: scoreQuestion(question, answer),
+  };
+  return {
+    id: 'attempt-1',
+    schemaVersion: ATTEMPT_SCHEMA_VERSION,
+    scoringVersion: SCORING_VERSION,
+    mode: 'practice',
+    questions: [{ id: question.id, version: question.version }],
+    results: [result],
+    score: result.score.score,
+    startedAt: '2026-12-14T00:00:00.000Z',
+    submittedAt: '2026-12-14T00:10:00.000Z',
+    timedOut: false,
+    ...overrides,
+  };
+}
+
+describe('computeDiagnostics', () => {
+  it('履歴ゼロは平均なし', () => {
+    const diagnostics = computeDiagnostics([]);
+    expect(diagnostics.attempts).toBe(0);
+    expect(diagnostics.averageScore).toBeNull();
+    expect(diagnostics.discoveryRate).toBeNull();
+    expect(diagnostics.categories).toHaveLength(9);
+    expect(diagnostics.categories.every((stat) => stat.rate === null)).toBe(true);
+  });
+
+  it('正答率を分類ごとに集計する', () => {
+    const diagnostics = computeDiagnostics([makeAttempt()]);
+    expect(diagnostics.attempts).toBe(1);
+    expect(diagnostics.averageScore).toBe(100);
+    expect(diagnostics.discoveryRate).toBe(1);
+    expect(diagnostics.precision).toBe(1);
+    const business = diagnostics.categories.find((stat) => stat.category === 'business-logic');
+    expect(business?.correctWeightTenths).toBe(30);
+    expect(business?.earnedTenths).toBe(30);
+    expect(business?.rate).toBe(1);
+    const security = diagnostics.categories.find((stat) => stat.category === 'security');
+    expect(security?.rate).toBeNull();
+  });
+
+  it('未検出と偽陽性は分類別の分母に反映される', () => {
+    const attempt = makeAttempt();
+    const answer = makeAnswer([makeAnswerFinding({ start: 1, end: 2 })]);
+    attempt.results = [
+      {
+        questionId: question.id,
+        questionVersion: question.version,
+        answer,
+        score: scoreQuestion(question, answer),
+      },
+    ];
+    const diagnostics = computeDiagnostics([attempt]);
+    const business = diagnostics.categories.find((stat) => stat.category === 'business-logic');
+    expect(business?.correctWeightTenths).toBe(30);
+    expect(business?.earnedTenths).toBe(0);
+    expect(business?.missed).toBe(1);
+    expect(business?.fpCount).toBe(1);
+    expect(business?.rate).toBe(0);
+    expect(diagnostics.majorMisses).toBe(1);
+  });
+});

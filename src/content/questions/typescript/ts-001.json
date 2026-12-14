@@ -1,0 +1,37 @@
+{
+  "id": "ts-001",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": [
+    "validation",
+    "pagination",
+    "api"
+  ],
+  "title": {
+    "ja": "一覧 API のページング境界",
+    "en": "Pagination bounds for a list API"
+  },
+  "context": {
+    "ja": "管理画面の一覧 API で使うページング変換。旧実装が文字列以外や欠損値で NaN を返していたため、安全な実装へ置き換える PR。",
+    "en": "Pagination helper used by the admin list API. The old version produced NaN for missing or non-numeric input, so this PR replaces it with a safe implementation."
+  },
+  "requirements": {
+    "ja": "limit は 1〜100 に丸める。page は 1 以上。数値として解釈できない値は既定値（limit=20, page=1）にする。offset は (page-1)*limit。",
+    "en": "Clamp limit to 1..100. page is at least 1. Values that are not integers fall back to the defaults (limit=20, page=1). offset is (page-1)*limit."
+  },
+  "files": [
+    {
+      "id": "pagination",
+      "path": "src/server/pagination.ts",
+      "language": "typescript",
+      "before": "export function parsePagination(query: Record<string, unknown>) {\n  const limit = Number(query.limit ?? 20);\n  const page = Number(query.page ?? 1);\n  return { limit, offset: (page - 1) * limit };\n}",
+      "after": "export interface Page {\n  limit: number;\n  offset: number;\n}\n\nconst DEFAULT_LIMIT = 20;\nconst MAX_LIMIT = 100;\n\n/**\n * Parse `limit` and `page` from an untrusted query object.\n * Values that are not plain integers fall back to the defaults instead of\n * producing NaN.\n */\nexport function parsePagination(query: Record<string, unknown>): Page {\n  const limit = clamp(toInt(query.limit, DEFAULT_LIMIT), 1, MAX_LIMIT);\n  const page = Math.max(1, toInt(query.page, 1));\n  return { limit, offset: (page - 1) * limit };\n}\n\nfunction toInt(value: unknown, fallback: number): number {\n  if (typeof value !== 'string' || !/^\\d+$/.test(value)) return fallback;\n  const parsed = Number.parseInt(value, 10);\n  return Number.isSafeInteger(parsed) ? parsed : fallback;\n}\n\nfunction clamp(value: number, min: number, max: number): number {\n  return Math.min(max, Math.max(min, value));\n}"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "verified"
+}

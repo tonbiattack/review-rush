@@ -1,0 +1,322 @@
+{
+  "id": "go-001",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "transactions",
+    "payments",
+    "error-handling"
+  ],
+  "title": {
+    "ja": "注文確定と決済の整合性",
+    "en": "Order placement and payment consistency"
+  },
+  "context": {
+    "ja": "EC サイトのチェックアウト処理。決済ゲートウェイの課金と orders テーブルへの保存を 1 つのユースケースで行う。この PR は注文保存に決済を組み込む。",
+    "en": "Checkout flow for a shop. A single use case charges the payment gateway and writes the orders table. This pull request adds payment handling to order placement."
+  },
+  "requirements": {
+    "ja": "課金に成功した注文は必ず永続化されるか、課金が取り消されていること。失敗時は原因を呼び出し元へ返すこと。成功した注文を返金しないこと。",
+    "en": "A captured charge must either be persisted or refunded. Errors must reach the caller. Successful orders must not be refunded."
+  },
+  "environment": {
+    "ja": "Go 1.22 / PostgreSQL 15 / payment.Gateway はスタブ",
+    "en": "Go 1.22 / PostgreSQL 15 / payment.Gateway is stubbed"
+  },
+  "files": [
+    {
+      "id": "svc",
+      "path": "internal/checkout/service.go",
+      "language": "go",
+      "before": "package checkout\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"errors\"\n\t\"fmt\"\n\n\t\"example.com/shop/payment\"\n)\n\ntype Order struct {\n\tID         string\n\tCustomerID string\n\tTotal      int64\n}\n\ntype Service struct {\n\tdb      *sql.DB\n\tgateway payment.Gateway\n}\n\n// PlaceOrder stores the order.\nfunc (s *Service) PlaceOrder(ctx context.Context, order Order) error {\n\tif order.Total <= 0 {\n\t\treturn errors.New(\"invalid total\")\n\t}\n\n\ttx, err := s.db.BeginTx(ctx, nil)\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer func() { _ = tx.Rollback() }()\n\n\tif _, err := tx.ExecContext(ctx,\n\t\t\"INSERT INTO orders (id, customer_id, total) VALUES (?, ?, ?)\",\n\t\torder.ID, order.CustomerID, order.Total); err != nil {\n\t\treturn fmt.Errorf(\"insert order: %w\", err)\n\t}\n\n\tif err := tx.Commit(); err != nil {\n\t\treturn fmt.Errorf(\"commit: %w\", err)\n\t}\n\treturn nil\n}",
+      "after": "package checkout\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"errors\"\n\t\"log\"\n\n\t\"example.com/shop/payment\"\n)\n\ntype Order struct {\n\tID         string\n\tCustomerID string\n\tTotal      int64\n}\n\ntype Service struct {\n\tdb      *sql.DB\n\tgateway payment.Gateway\n}\n\n// PlaceOrder captures payment and stores the order.\nfunc (s *Service) PlaceOrder(ctx context.Context, order Order) error {\n\tif order.Total <= 0 {\n\t\treturn errors.New(\"invalid total\")\n\t}\n\n\tcharge, err := s.gateway.Charge(ctx, order.CustomerID, order.Total)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\ttx, err := s.db.BeginTx(ctx, nil)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\t_, err = tx.ExecContext(ctx,\n\t\t\"INSERT INTO orders (id, customer_id, total, charge_id) VALUES (?, ?, ?, ?)\",\n\t\torder.ID, order.CustomerID, order.Total, charge.ID)\n\tif err != nil {\n\t\tlog.Printf(\"insert order: %v\", err)\n\t}\n\n\tif err := tx.Commit(); err != nil {\n\t\treturn err\n\t}\n\n\t_, _ = s.gateway.Refund(ctx, charge.ID)\n\treturn nil\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "svc",
+          "side": "new",
+          "start": 50,
+          "end": 50
+        }
+      ],
+      "title": {
+        "ja": "成功した注文を毎回返金している",
+        "en": "Every successful order is refunded"
+      },
+      "reasonOptions": [
+        {
+          "id": "always-refund",
+          "text": {
+            "ja": "Commit 成功後に無条件で Refund を呼んでおり、成立した注文の売上が消える",
+            "en": "Refund is called unconditionally after a successful commit, so every placed order is refunded"
+          }
+        },
+        {
+          "id": "refund-async",
+          "text": {
+            "ja": "Refund が非同期だと返金が保証されない",
+            "en": "Refunds are not guaranteed when Refund is asynchronous"
+          }
+        },
+        {
+          "id": "refund-idempotent",
+          "text": {
+            "ja": "Refund に冪等キーがなく二重返金の恐れがある",
+            "en": "Refund has no idempotency key, so double refunds are possible"
+          }
+        }
+      ],
+      "correctReasonId": "always-refund",
+      "fixOptions": [
+        {
+          "id": "only-on-failure",
+          "text": {
+            "ja": "返金は永続化・Commit が失敗した分岐だけで行い、成功時はそのまま返す",
+            "en": "Refund only on the persistence/commit failure paths and return on success"
+          }
+        },
+        {
+          "id": "move-refund",
+          "text": {
+            "ja": "Refund を Charge の直前に移す",
+            "en": "Move Refund before Charge"
+          }
+        },
+        {
+          "id": "close-gateway",
+          "text": {
+            "ja": "Refund のエラーを無視せずログに出す",
+            "en": "Log Refund errors instead of ignoring them"
+          }
+        }
+      ],
+      "correctFixId": "only-on-failure",
+      "explanation": {
+        "ja": "Commit が成功した直後に必ず Refund しているため、正常に成立した注文まで返金され、注文と決済の台帳が常に食い違う。返金は「注文を永続化できなかった」分岐にだけ置く。",
+        "en": "Refund runs right after a successful commit, so every placed order is refunded and the order and payment ledgers always disagree. Keep refunds on the failure paths where the order could not be persisted."
+      },
+      "correctedCode": "\tif err := tx.Commit(); err != nil {\n\t\t_ = s.gateway.Refund(ctx, charge.ID)\n\t\treturn fmt.Errorf(\"commit: %w\", err)\n\t}\n\n\t// 成功した注文は返金しない。\n\treturn nil"
+    },
+    {
+      "id": "f02",
+      "category": "error-handling",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "svc",
+          "side": "new",
+          "start": 39,
+          "end": 43
+        }
+      ],
+      "title": {
+        "ja": "INSERT の失敗を握りつぶして Commit している",
+        "en": "INSERT failure is swallowed before Commit"
+      },
+      "reasonOptions": [
+        {
+          "id": "swallow-insert",
+          "text": {
+            "ja": "ExecContext のエラーをログ出力だけで済ませ、Commit まで進めてしまう",
+            "en": "The ExecContext error is only logged, then the code commits anyway"
+          }
+        },
+        {
+          "id": "wrong-table",
+          "text": {
+            "ja": "orders ではなく別テーブルへ書いている",
+            "en": "The insert writes to a different table"
+          }
+        },
+        {
+          "id": "commit-error",
+          "text": {
+            "ja": "Commit のエラーだけを無視している",
+            "en": "Only the Commit error is ignored"
+          }
+        }
+      ],
+      "correctReasonId": "swallow-insert",
+      "fixOptions": [
+        {
+          "id": "return-wrapped",
+          "text": {
+            "ja": "INSERT のエラーを即座に返し、トランザクションはロールバックさせる",
+            "en": "Return the INSERT error immediately so the transaction rolls back"
+          }
+        },
+        {
+          "id": "retry-insert",
+          "text": {
+            "ja": "同じ INSERT を 3 回リトライする",
+            "en": "Retry the same INSERT three times"
+          }
+        },
+        {
+          "id": "panic",
+          "text": {
+            "ja": "エラー時は panic させる",
+            "en": "Panic on the error"
+          }
+        }
+      ],
+      "correctFixId": "return-wrapped",
+      "explanation": {
+        "ja": "INSERT が失敗しても err を捨てて Commit するため、課金だけが残り注文行が存在しない状態が作れる。エラーは即座に返し、BeginTx 直後の defer でロールバックさせる。",
+        "en": "The error is discarded and the transaction still commits, which leaves a charge without an order row. Return the error immediately and let a deferred Rollback undo the transaction."
+      },
+      "correctedCode": "\tif _, err := tx.ExecContext(ctx,\n\t\t\"INSERT INTO orders (id, customer_id, total, charge_id) VALUES (?, ?, ?, NULL)\",\n\t\torder.ID, order.CustomerID, order.Total); err != nil {\n\t\treturn fmt.Errorf(\"insert order: %w\", err)\n\t}"
+    },
+    {
+      "id": "f03",
+      "category": "database",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "svc",
+          "side": "new",
+          "start": 29,
+          "end": 31
+        }
+      ],
+      "title": {
+        "ja": "課金がトランザクション外にあり補償がない",
+        "en": "Charge happens outside the transaction with no compensation"
+      },
+      "reasonOptions": [
+        {
+          "id": "no-compensation",
+          "text": {
+            "ja": "BeginTx より前に課金しており、DB 失敗時に返金する分岐がない",
+            "en": "The charge happens before BeginTx and no failure path refunds it"
+          }
+        },
+        {
+          "id": "charge-too-late",
+          "text": {
+            "ja": "課金が Commit より後なので在庫を確保できない",
+            "en": "Charging after Commit cannot reserve inventory"
+          }
+        },
+        {
+          "id": "missing-lock",
+          "text": {
+            "ja": "orders 行のロックが不足している",
+            "en": "The orders row is not locked"
+          }
+        }
+      ],
+      "correctReasonId": "no-compensation",
+      "fixOptions": [
+        {
+          "id": "refund-on-failure",
+          "text": {
+            "ja": "DB 更新・Commit が失敗したら同じ経路で Refund し、成功時だけ確定する",
+            "en": "Refund on every DB/commit failure path and keep the charge only on success"
+          }
+        },
+        {
+          "id": "ignore-db",
+          "text": {
+            "ja": "DB 失敗はログだけにして課金を優先する",
+            "en": "Log DB failures and keep the charge"
+          }
+        },
+        {
+          "id": "charge-twice",
+          "text": {
+            "ja": "失敗時に再度 Charge して補償する",
+            "en": "Compensate by charging again on failure"
+          }
+        }
+      ],
+      "correctFixId": "refund-on-failure",
+      "explanation": {
+        "ja": "課金はトランザクションの外で先に確定する。その後に INSERT や Commit が失敗しても返金しないため、ユーザーは請求だけ受ける。課金を確定させた以上、失敗経路すべてで Refund する補償が必要。",
+        "en": "The charge is captured outside the transaction. If the insert or commit then fails, nothing refunds it, so the customer is billed for an order that does not exist. Once the charge is captured, every failure path needs a refund."
+      },
+      "correctedCode": "\tif err := tx.Commit(); err != nil {\n\t\t_ = s.gateway.Refund(ctx, charge.ID)\n\t\treturn fmt.Errorf(\"commit: %w\", err)\n\t}\n\t// INSERT / UPDATE の失敗分岐でも同じように Refund する。"
+    },
+    {
+      "id": "f04",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "svc",
+          "side": "new",
+          "start": 34,
+          "end": 36
+        }
+      ],
+      "title": {
+        "ja": "早期 return でトランザクションが解放されない",
+        "en": "Early returns leave the transaction open"
+      },
+      "reasonOptions": [
+        {
+          "id": "no-rollback",
+          "text": {
+            "ja": "BeginTx 後の早期 return に Rollback がなく、接続とロックが残る",
+            "en": "Early returns after BeginTx do not roll back, leaking the connection and locks"
+          }
+        },
+        {
+          "id": "wrong-isolation",
+          "text": {
+            "ja": "分離レベルが未指定なので直列化できない",
+            "en": "The isolation level is unspecified, so serialization is impossible"
+          }
+        },
+        {
+          "id": "tx-not-needed",
+          "text": {
+            "ja": "この処理にトランザクションは不要",
+            "en": "This flow does not need a transaction"
+          }
+        }
+      ],
+      "correctReasonId": "no-rollback",
+      "fixOptions": [
+        {
+          "id": "defer-rollback",
+          "text": {
+            "ja": "BeginTx 成功直後に defer で Rollback を登録し、Commit 後は無視されるようにする",
+            "en": "Register a deferred Rollback right after BeginTx; it is a no-op after Commit"
+          }
+        },
+        {
+          "id": "manual-rollback",
+          "text": {
+            "ja": "各 return の前に手動で Rollback を書く",
+            "en": "Write Rollback manually before each return"
+          }
+        },
+        {
+          "id": "set-timeout",
+          "text": {
+            "ja": "コンテキストにタイムアウトを足す",
+            "en": "Add a timeout to the context"
+          }
+        }
+      ],
+      "correctFixId": "defer-rollback",
+      "explanation": {
+        "ja": "BeginTx の後に return する分岐が複数あるが、Rollback が 1 つもない。エラーで抜けるたびにトランザクションと接続が解放されず、コネクションプールを枯渇させる。defer で 1 度だけ登録するのが定石。",
+        "en": "Several branches return after BeginTx but none roll back. Each error leaks a transaction and its connection until the pool is exhausted. Register one deferred Rollback instead."
+      },
+      "correctedCode": "\ttx, err := s.db.BeginTx(ctx, nil)\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer func() { _ = tx.Rollback() }() // Commit 後は ErrTxDone で無害"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "verified"
+}
