@@ -56,7 +56,7 @@ test.describe('練習（レビュー→採点）', () => {
 
   test('結果から一覧へ戻ると回答済みになる', async ({ page }) => {
     await solveGoQuestion(page);
-    await page.getByRole('link', { name: '問題一覧へ' }).click();
+    await page.getByRole('link', { name: '問題一覧へ' }).first().click();
     await expect(page).toHaveURL(/#\/?$/);
     const row = page.locator('.question-row').filter({ hasText: '注文確定と決済の整合性' });
     await expect(row.getByText('回答済み')).toBeVisible();
