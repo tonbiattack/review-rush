@@ -22,7 +22,7 @@ test.describe('練習（レビュー→採点）', () => {
     await addFinding(page, 29);
 
     const finding = page.locator('.finding').first();
-    await finding.locator('select[id$="-severity"]').selectOption('critical');
+    await finding.getByTestId('pick-severity-critical').click();
     await expect(finding.locator('.badge--sev-critical')).toBeVisible();
 
     await finding.getByRole('button', { name: '削除' }).click();

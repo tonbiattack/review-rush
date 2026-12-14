@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { navigate } from '../../app/router';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { getQuestion } from '../../content';
@@ -12,6 +12,7 @@ import {
 } from '../../domain/types';
 import { useI18n } from '../../i18n/I18nProvider';
 import { makeId } from '../../lib/id';
+import { formatDuration } from '../../lib/format';
 import { addAttempt, StorageFullError } from '../../lib/storage';
 import { isComplete } from '../review/findingValues';
 import { ReviewWorkspace } from '../review/ReviewWorkspace';
@@ -27,11 +28,13 @@ export function PracticePage({ questionId }: PracticePageProps) {
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const startedAtRef = useRef(0);
+  const [startedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    startedAtRef.current = Date.now();
-  }, [question?.id]);
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   if (!question) {
     return (
@@ -44,6 +47,8 @@ export function PracticePage({ questionId }: PracticePageProps) {
     );
   }
 
+  const elapsed = now - startedAt;
+
   function submit() {
     if (!question || submitting) return;
     const incomplete = findings.some((finding) => !isComplete(finding));
@@ -53,7 +58,6 @@ export function PracticePage({ questionId }: PracticePageProps) {
     }
     setSubmitting(true);
     const now = Date.now();
-    const startedAt = startedAtRef.current || now;
     const answer: Answer = {
       questionId: question.id,
       questionVersion: question.version,
@@ -110,6 +114,11 @@ export function PracticePage({ questionId }: PracticePageProps) {
         <a href="#/">{t('list.heading')}</a>
       </nav>
 
+      <div className="hud" aria-hidden="true">
+        <span className="hud__pill">{t('review.timeSpent', { time: formatDuration(elapsed) })}</span>
+        <span className="hud__pill">{t('review.answerCount', { count: findings.length })}</span>
+      </div>
+
       <ReviewWorkspace question={question} findings={findings} onFindingsChange={setFindings} />
 
       {notice ? (
@@ -153,3 +162,5 @@ export function PracticePage({ questionId }: PracticePageProps) {
     </section>
   );
 }
+
+

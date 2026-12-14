@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeDiff } from '../../domain/diff';
 import type { AnchorSide, AnswerFinding, Category, Question, Severity } from '../../domain/types';
 import { DifficultyBadge, LanguageBadge, SeverityBadge } from '../../components/Badges';
@@ -41,6 +41,20 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
   const [editorTarget, setEditorTarget] = useState<ReviewTarget | null>(null);
   const [draft, setDraft] = useState<FindingValues>(EMPTY_VALUES);
   const [view, setView] = useState<DiffView>('changes');
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(
+    () => () => {
+      for (const timer of timersRef.current) window.clearTimeout(timer);
+    },
+    [],
+  );
+
+  function schedule(callback: () => void, delay: number) {
+    timersRef.current.push(window.setTimeout(callback, delay));
+  }
 
   const diffs = useMemo(
     () => question.files.map((file) => ({ file, rows: computeDiff(file.before, file.after) })),
@@ -90,6 +104,10 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
       fixId: draft.fixId,
     };
     onFindingsChange([...findings, finding]);
+    setJustAddedId(finding.id);
+    setToast(t('review.addedToast', { count: findings.length + 1 }));
+    schedule(() => setJustAddedId(null), 700);
+    schedule(() => setToast(null), 2400);
     setEditorTarget(null);
     setTarget(null);
   }
@@ -211,7 +229,6 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
             onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
             idPrefix="draft"
           />
-          {!draftComplete ? <p className="hint">{t('review.incompleteHint')}</p> : null}
           <div className="editor-panel__actions">
             <button type="button" className="button" onClick={() => setEditorTarget(null)}>
               {t('common.cancel')}
@@ -241,7 +258,7 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
         ) : (
           <ul className="finding-list">
             {findings.map((finding, index) => (
-              <li className="finding" key={finding.id}>
+              <li className={justAddedId === finding.id ? 'finding finding--pop' : 'finding'} key={finding.id}>
                 <div className="finding__head">
                   <div>
                     <h3>{t('review.findingIndex', { index: index + 1 })}</h3>
@@ -272,6 +289,12 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
           {t('review.addedCount', { count: findings.length })}
         </p>
       </section>
+
+      {toast ? (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      ) : null}
     </article>
   );
 }
