@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addFinding, confirm, openGoQuestion, solveGoQuestion } from './helpers';
+import { addFinding, openGoQuestion, solveGoQuestion } from './helpers';
 
 test.describe('練習（レビュー→採点）', () => {
   test('行を選んで指摘を 1 件登録し、提出すると採点結果へ進む', async ({ page }) => {
