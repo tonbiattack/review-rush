@@ -8,7 +8,7 @@ test.describe('練習（レビュー→採点）', () => {
 
     const finding = page.locator('.finding').first();
     await expect(finding).toContainText('service.go');
-    await expect(finding.locator('#draft-category')).toHaveCount(0);
+    await expect(finding.locator('.badge--sev-high')).toBeVisible();
 
     await page.getByRole('button', { name: '提出して採点する' }).click();
     await expect(page).toHaveURL(/#\/result\//);
@@ -17,13 +17,16 @@ test.describe('練習（レビュー→採点）', () => {
     await expect(page.getByText('一致した指摘')).toBeVisible();
   });
 
-  test('指摘を編集・削除できる', async ({ page }) => {
+  test('指摘の根拠を変更・削除できる', async ({ page }) => {
     await openGoQuestion(page);
     await addFinding(page, 29);
 
     const finding = page.locator('.finding').first();
-    await finding.getByTestId('pick-severity-critical').click();
-    await expect(finding.locator('.badge--sev-critical')).toBeVisible();
+    await expect(finding.locator('.badge--sev-high')).toBeVisible();
+
+    const otherReason = finding.getByTestId('pick-reason-swallow-insert');
+    await otherReason.click();
+    await expect(otherReason).toHaveClass(/is-active/);
 
     await finding.getByRole('button', { name: '削除' }).click();
     await expect(page.locator('.finding')).toHaveCount(0);
