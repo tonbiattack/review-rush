@@ -10,6 +10,7 @@ import type {
   CorrectFinding,
   Question,
 } from '../../domain/types';
+import { pickNextQuestionId } from '../../domain/nextQuestion';
 import { useI18n } from '../../i18n/I18nProvider';
 import { formatAnchorLabel, formatDateTime, formatPercent, formatScore } from '../../lib/format';
 import { loadAttempts } from '../../lib/storage';
@@ -355,9 +356,40 @@ export function ResultsPage({ attemptId }: ResultsPageProps) {
   const discovery = totals.tp + totals.fn === 0 ? null : totals.tp / (totals.tp + totals.fn);
   const precision = totals.tp + totals.fp === 0 ? null : totals.tp / (totals.tp + totals.fp);
   const singleQuestionId = attempt.results.length === 1 ? attempt.results[0].questionId : null;
+  const nextQuestionId = singleQuestionId
+    ? pickNextQuestionId(singleQuestionId, questions, loadAttempts())
+    : null;
 
   function scrollTo(questionId: string) {
-    document.getElementById(`result-${questionId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(`result-${questionId}`)?.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }
+
+  function renderActions(className: string) {
+    const nextIsPrimary = Boolean(singleQuestionId && nextQuestionId);
+    return (
+      <div className={className} role="group" aria-label={t('results.resultActions')}>
+        {singleQuestionId && nextQuestionId ? (
+          <a className="button button--primary" href={routeHref({ name: 'practice', questionId: nextQuestionId })}>
+            {t('results.next')}
+          </a>
+        ) : null}
+        {singleQuestionId ? (
+          <a className="button" href={routeHref({ name: 'practice', questionId: singleQuestionId })}>
+            {t('results.retry')}
+          </a>
+        ) : null}
+        <a
+          className={nextIsPrimary ? 'button' : 'button button--primary'}
+          href="#/"
+        >
+          {t('results.backToList')}
+        </a>
+      </div>
+    );
   }
 
   return (
@@ -408,6 +440,8 @@ export function ResultsPage({ attemptId }: ResultsPageProps) {
         </div>
       </dl>
 
+      {renderActions('actions actions--top')}
+
       {attempt.results.length > 1 ? (
         <nav className="result-nav" aria-label={t('results.heading')}>
           {attempt.results.map((result, index) => {
@@ -427,16 +461,7 @@ export function ResultsPage({ attemptId }: ResultsPageProps) {
         ))}
       </div>
 
-      <div className="actions">
-        {singleQuestionId ? (
-          <a className="button" href={routeHref({ name: 'practice', questionId: singleQuestionId })}>
-            {t('results.retry')}
-          </a>
-        ) : null}
-        <a className="button button--primary" href="#/">
-          {t('results.backToList')}
-        </a>
-      </div>
+      {renderActions('actions')}
     </section>
   );
 }
