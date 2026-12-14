@@ -1,0 +1,49 @@
+# Review Rush
+
+コードレビュー能力を鍛える無料の学習・模擬試験サイト。
+GitHub 風の差分を読み、欠陥・リスク・改善点を指摘すると、重大度・誤指摘・見落としを考慮して採点されます。
+
+- 練習モード: 1 問ずつ、ヒントと模範指摘を確認しながら学習
+- 模擬試験: 制限時間・問題数・分野を指定して受験、中断・再開に対応
+- 履歴・能力診断: 分野別スコア、弱点の復習キュー、JSON エクスポート/インポート
+- 日本語 / English 切り替え、ライト / ダーク / 端末設定テーマ
+- キーボード操作とスクリーンリーダー対応、axe による重大な違反ゼロ
+
+公開: https://tonbiattack.github.io/review-rush/
+
+## 開発
+
+```powershell
+npm ci
+npm run dev            # 開発サーバー
+npm run verify         # lint + typecheck + 教材検証 + unit + build
+npm run test:e2e       # Playwright（初回は npx playwright install chromium）
+```
+
+`npm run dev` のほか、`npm run build` の成果物を `npm run preview` で確認できます。
+
+## 主なスクリプト
+
+| スクリプト | 内容 |
+| --- | --- |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript（テスト含む） |
+| `npm run content:validate` | 問題 JSON・スキーマ・アンカー・正解整合性の検証 |
+| `npm run content:stats` | 問題数・分野・言語の集計 |
+| `npm run test:unit` | Vitest（unit・カバレッジは `test:coverage`） |
+| `npm run test:e2e` | Playwright（ポート 4879、IPv4 明示） |
+| `npm run build` | 型チェックと本番ビルド |
+
+## 教材
+
+`src/content/questions/<language>/<id>.json` に配置します。追加後は `npm run content:validate` を通してください。
+スキーマは `src/content/schema/question.schema.json`、人向けの説明は `docs/SPEC.md` にあります。
+
+## デプロイ
+
+`main` への push で GitHub Pages にデプロイされます（`.github/workflows/deploy.yml`）。
+`base: './'` とハッシュルーティングのため、サブパス配信でも動作します。
+
+## ライセンス
+
+MIT。詳細は [LICENSE](LICENSE) を参照してください。
