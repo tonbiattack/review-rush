@@ -1,16 +1,14 @@
 {
   "id": "react-007",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
-    "react",
-    "race-condition",
-    "abort"
+    "react"
   ],
   "title": {
-    "ja": "競合する fetch と後片付けの無い effect",
-    "en": "A racing fetch with no effect cleanup"
+    "ja": "ユーザー取得コンポーネント",
+    "en": "User fetching component"
   },
   "context": {
     "ja": "id の変化に応じてユーザーを取得するコンポーネント。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "effect にクリーンアップが無く、古いレスポンスが適用され得る",
             "en": "The effect has no cleanup, so stale responses can apply"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "fetch が失敗する",
-            "en": "fetch fails"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "id が不変である",
             "en": "id is immutable"
           }
-        }
-      ],
-      "correctReasonId": "r1",
-      "fixOptions": [
-        {
-          "id": "f1",
-          "text": {
-            "ja": "AbortController を effect で作り、クリーンアップで abort する",
-            "en": "Create an AbortController in the effect and abort it on cleanup"
-          }
         },
         {
-          "id": "f2",
+          "id": "r-f01-2",
+          "text": {
+            "ja": "fetch が失敗する",
+            "en": "fetch fails"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "id をキーにして再マウントさせる",
             "en": "Remount by using id as a key"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "AbortController を effect で作り、クリーンアップで abort する",
+            "en": "Create an AbortController in the effect and abort it on cleanup"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "setUser を遅延させる",
             "en": "Delay setUser"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "id を素早く切り替えると、前のリクエストが後から完了して新しいユーザーを上書きします。effect のクリーンアップで AbortController を abort するか、レスポンスが現在の id に対応するか確認する必要があります。",
         "en": "Switching id quickly can let an earlier request finish later and overwrite the newer user. Abort with an AbortController in the effect cleanup, or verify the response belongs to the current id."

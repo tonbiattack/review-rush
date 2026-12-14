@@ -1,10 +1,16 @@
 {
   "id": "norm-006",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "beginner",
-  "tags": ["normal", "validation", "parsing"],
-  "title": { "ja": "安全なページ番号のパース", "en": "Parsing a page number safely" },
+  "tags": [
+    "validation",
+    "parsing"
+  ],
+  "title": {
+    "ja": "クエリからのページ番号読み取り",
+    "en": "Reading a page number from a query"
+  },
   "context": {
     "ja": "URL のクエリからページ番号を読み、不正なら既定値に戻す関数。",
     "en": "A function that reads a page number from the URL query and falls back when it is invalid."
@@ -23,6 +29,8 @@
     }
   ],
   "findings": [],
-  "source": { "type": "original" },
+  "source": {
+    "type": "original"
+  },
   "reviewStatus": "reviewed"
 }

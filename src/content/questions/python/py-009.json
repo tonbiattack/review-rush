@@ -1,16 +1,15 @@
 {
   "id": "py-009",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "beginner",
   "tags": [
     "file",
-    "context-manager",
-    "leak"
+    "context-manager"
   ],
   "title": {
-    "ja": "早期 return で閉じられないファイル",
-    "en": "A file left open by an early return"
+    "ja": "ファイル先頭行の読み取り",
+    "en": "Reading the first line of a file"
   },
   "context": {
     "ja": "ファイルの先頭行を読むユーティリティ。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
           "text": {
-            "ja": "早期 return と例外で close を迂回している",
-            "en": "Early returns and exceptions bypass close"
+            "ja": "encoding の指定が誤っている",
+            "en": "The encoding is wrong"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "readline が遅い",
             "en": "readline is slow"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
           "text": {
-            "ja": "encoding の指定が誤っている",
-            "en": "The encoding is wrong"
+            "ja": "早期 return と例外で close を迂回している",
+            "en": "Early returns and exceptions bypass close"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "with open(...) as handle: を使う",
-            "en": "Use with open(...) as handle:"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "finally で close する",
             "en": "Close in finally"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "gc に任せる",
             "en": "Leave it to the garbage collector"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "with open(...) as handle: を使う",
+            "en": "Use with open(...) as handle:"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "空ファイルでは return None が handle.close() より先に実行されます。読み取り中の例外でも同様に閉じられません。with 文を使えばあらゆる経路で確実に閉じられます。",
         "en": "For an empty file, return None runs before handle.close(). An exception during reading has the same effect. A with statement closes the file on every path."

@@ -1,20 +1,19 @@
 {
   "id": "perf-003",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
     "performance",
-    "slice",
-    "allocation"
+    "slice"
   ],
   "title": {
-    "ja": "先頭への追加で作り直すスライス",
-    "en": "Rebuilding a slice on every prepend"
+    "ja": "ID 一覧の逆順化",
+    "en": "Reversing a list of IDs"
   },
   "context": {
-    "ja": "ID の一覧を逆順にしたい。先頭へ要素を追加している。",
-    "en": "Reverse a list of IDs by prepending each element."
+    "ja": "ID の一覧を逆順にしたい。",
+    "en": "Reversing a list of IDs."
   },
   "requirements": {
     "ja": "要素数に比例した回数の再確保を避ける。",
@@ -44,52 +43,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-1",
           "text": {
             "ja": "毎回新しいスライスを作って全要素をコピーしており、O(n²) になる",
             "en": "It allocates a new slice and copies every element each time, giving O(n²)"
           }
         },
         {
-          "id": "r-x1",
-          "text": {
-            "ja": "append は要素を削除する",
-            "en": "append removes elements"
-          }
-        },
-        {
-          "id": "r-x2",
+          "id": "r-f01-3",
           "text": {
             "ja": "string は比較できない",
             "en": "strings cannot be compared"
           }
-        }
-      ],
-      "correctReasonId": "r-correct",
-      "fixOptions": [
-        {
-          "id": "f-correct",
-          "text": {
-            "ja": "長さを確保したスライスへ後ろから書き込む",
-            "en": "Preallocate the slice and write from the end"
-          }
         },
         {
-          "id": "f-x1",
+          "id": "r-f01-2",
+          "text": {
+            "ja": "append は要素を削除する",
+            "en": "append removes elements"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "容量を 2 倍にする",
             "en": "Double the capacity"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-3",
           "text": {
             "ja": "sort.Strings で並べ替える",
             "en": "Sort with sort.Strings"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "長さを確保したスライスへ後ろから書き込む",
+            "en": "Preallocate the slice and write from the end"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "1 万件で約 5000 万回のコピーが発生する。make([]string, len(list)) で確保し、index を後ろから埋めれば O(n) で済む。",
         "en": "Ten thousand rows cause about fifty million copies. Allocate the result and fill it from the end for O(n)."

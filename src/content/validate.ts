@@ -41,6 +41,52 @@ function formatAjvError(error: ErrorObject): string {
 const LEAKY_OPTION_TEXT =
   /正解|正しい答え|明確な答え|明らかに正しい|correct answer|the answer is|obviously correct|clearly correct/i;
 
+/** タイトルだけで欠陥や正常例が判別できる表現（難易度・ヒントの漏洩防止）。 */
+const LEAKY_TITLE =
+  /正常例|clean example|正解|correct answer|バグ|脆弱|インジェクション|injection|xss|ssrf|N\+1|デッドロック|deadlock|panic|リーク|leak|漏れ|競合|レース|race|未確認|確認せず|できていない|されていない|していない|誤り|欠陥|問題がある|を使っている|で比較|比較している|の無い|のない|しない|し忘れ|無条件|握りつぶし|任意の|無制限|無検証|未検証|未使用|不要な|壊れ|落ちる|消える|増える|残る|固定 sleep|偽タイマー|\bbug\b|\bmissing\b|\bwithout\b|\bnever\b|\bunchecked\b|\bunsafe\b|\binsecure\b|\bslow\b|\bbroken\b|\bwrong\b|\bincorrect\b|\bunbounded\b|\bmutable\b|\bshared\b|\bmutable\b|\bswallow/i;
+
+/** タグだけで欠陥や正常例が判別できる語（カテゴリ・難易度のヒントの漏洩防止）。 */
+const LEAKY_TAG =
+  /(^|[-_])(normal|clean|ok|valid|invalid|bug|buggy|correct|wrong|good|bad|safe|unsafe|secure|insecure|leak|leaks|race|deadlock|panic|injection|xss|ssrf|n\+1|mutable|unchecked|flaky|anti-pattern|thread-safety)([-_]|$)/i;
+
+/** 選択肢 ID が正解・欠陥を示す語を含んでいないか。 */
+const LEAKY_OPTION_ID =
+  /(^|[-_])(correct|right|answer|wrong|best|good|valid|invalid|unsafe|insecure|bug|buggy|leak)([-_]|$)/i;
+
+function checkAcceptedIds(
+  issues: ValidationIssue[],
+  id: string,
+  findingId: string,
+  label: 'acceptedReasonIds' | 'acceptedFixIds',
+  accepted: string[] | undefined,
+  optionIds: string[],
+  correctId: string,
+): void {
+  if (!accepted) return;
+  const prefix = label === 'acceptedReasonIds' ? 'accepted-reason' : 'accepted-fix';
+  if (accepted.length === 0) {
+    issues.push(issue('error', `${prefix}-empty`, id, `${findingId}: ${label} が空`));
+    return;
+  }
+  if (!accepted.includes(correctId)) {
+    issues.push(
+      issue('error', `${prefix}-missing-correct`, id, `${findingId}: ${label} に正解 ${correctId} が含まれていない`),
+    );
+  }
+  const seen = new Set<string>();
+  for (const acceptedId of accepted) {
+    if (seen.has(acceptedId)) {
+      issues.push(issue('error', `${prefix}-duplicate`, id, `${findingId}: ${label} の ${acceptedId} が重複`));
+    }
+    seen.add(acceptedId);
+    if (!optionIds.includes(acceptedId)) {
+      issues.push(
+        issue('error', `${prefix}-unknown`, id, `${findingId}: ${label} の ${acceptedId} が選択肢にない`),
+      );
+    }
+  }
+}
+
 function normalizeText(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLowerCase();
 }
@@ -72,9 +118,22 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
     );
   }
 
+  // タイトル・タグのヒント漏洩
+  if (LEAKY_TITLE.test(question.title.ja) || LEAKY_TITLE.test(question.title.en)) {
+    issues.push(
+      issue('error', 'leaky-title', id, `タイトルが欠陥や正常例を示している: ${question.title.ja} / ${question.title.en}`),
+    );
+  }
+  for (const tag of question.tags) {
+    if (LEAKY_TAG.test(tag)) {
+      issues.push(issue('error', 'leaky-tag', id, `タグが欠陥や正常例を示している: ${tag}`));
+    }
+  }
+
   // 指摘
   const findingIds = new Set<string>();
   const categories = new Set<Category>();
+  const questionOptionOwners = new Map<string, string>();
   question.findings.forEach((finding) => {
     if (findingIds.has(finding.id)) {
       issues.push(issue('error', 'duplicate-finding-id', id, `finding id が重複: ${finding.id}`));
@@ -92,6 +151,24 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
         issue('error', 'unknown-fix', id, `${finding.id}: correctFixId ${finding.correctFixId} が選択肢にない`),
       );
     }
+    checkAcceptedIds(
+      issues,
+      id,
+      finding.id,
+      'acceptedReasonIds',
+      finding.acceptedReasonIds,
+      finding.reasonOptions.map((o) => o.id),
+      finding.correctReasonId,
+    );
+    checkAcceptedIds(
+      issues,
+      id,
+      finding.id,
+      'acceptedFixIds',
+      finding.acceptedFixIds,
+      finding.fixOptions.map((o) => o.id),
+      finding.correctFixId,
+    );
     for (const [label, options] of [
       ['reasonOptions', finding.reasonOptions],
       ['fixOptions', finding.fixOptions],
@@ -106,6 +183,25 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
           );
         }
         seen.add(option.id);
+        const ownerKey = `${label}:${option.id}`;
+        const owner = questionOptionOwners.get(ownerKey);
+        if (owner && owner !== finding.id) {
+          issues.push(
+            issue(
+              'error',
+              'duplicate-option-id-in-question',
+              id,
+              `${label} の id ${option.id} が ${owner} と重複（回答 UI の和集合で選択肢が潰れる）`,
+            ),
+          );
+        } else if (!owner) {
+          questionOptionOwners.set(ownerKey, finding.id);
+        }
+        if (LEAKY_OPTION_ID.test(option.id)) {
+          issues.push(
+            issue('error', 'leaky-option-id', id, `${finding.id}: ${label}.${option.id} が正解・欠陥を示す ID`),
+          );
+        }
         if (option.text.ja.trim() === '' || option.text.en.trim() === '') {
           issues.push(
             issue('error', 'empty-option-text', id, `${finding.id}: ${label}.${option.id} の文言が空`),
@@ -412,6 +508,30 @@ export function checkScoringFixtures(question: Question): ValidationIssue[] {
     if (single.tpCount !== 1) {
       issues.push(issue('error', 'fixture-single-match', id, `${finding.id} 単独の TP が ${single.tpCount} (期待 1)`));
     }
+
+    // 別解として受理した選択肢でも満点になること。
+    for (const [label, alternatives, field] of [
+      ['acceptedReasonIds', finding.acceptedReasonIds, 'reasonId'],
+      ['acceptedFixIds', finding.acceptedFixIds, 'fixId'],
+    ] as const) {
+      if (!alternatives) continue;
+      for (const alternative of alternatives) {
+        const findings = perfectFindings.map((f, i) =>
+          i === index ? { ...f, [field]: alternative } : f,
+        );
+        const altScore = scoreQuestion(question, makeAnswer(question, findings));
+        if (altScore.score !== 100) {
+          issues.push(
+            issue(
+              'error',
+              'fixture-accepted-alternative',
+              id,
+              `${finding.id}: ${label} の ${alternative} で得点 ${altScore.score} (期待 100)`,
+            ),
+          );
+        }
+      }
+    }
   });
 
   const duplicate = [...perfectFindings, { ...perfectFindings[0], id: 'dup' }];
@@ -422,19 +542,19 @@ export function checkScoringFixtures(question: Question): ValidationIssue[] {
     );
   }
 
-  const wrongReason = scoreQuestion(
-    question,
-    makeAnswer(question, [
-      {
-        ...perfectFindings[0],
-        reasonId: question.findings[0].reasonOptions.find((o) => o.id !== question.findings[0].correctReasonId)!.id,
-      },
-    ]),
-  );
-  if (wrongReason.score <= 0 || wrongReason.score >= 100) {
-    issues.push(
-      issue('error', 'fixture-partial', id, `根拠だけ誤った場合の得点が ${wrongReason.score} (部分点になっていない)`),
+  const firstFinding = question.findings[0];
+  const acceptedReasons = firstFinding.acceptedReasonIds ?? [firstFinding.correctReasonId];
+  const wrongReasonOption = firstFinding.reasonOptions.find((o) => !acceptedReasons.includes(o.id));
+  if (wrongReasonOption) {
+    const wrongReason = scoreQuestion(
+      question,
+      makeAnswer(question, [{ ...perfectFindings[0], reasonId: wrongReasonOption.id }]),
     );
+    if (wrongReason.score <= 0 || wrongReason.score >= 100) {
+      issues.push(
+        issue('error', 'fixture-partial', id, `根拠だけ誤った場合の得点が ${wrongReason.score} (部分点になっていない)`),
+      );
+    }
   }
 
   return issues;

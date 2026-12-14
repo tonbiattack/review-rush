@@ -70,8 +70,10 @@ function buildCandidates(question: Question, answer: Answer): Candidate[] {
   sortedAnswers.forEach((ans, ai) => {
     sortedFindings.forEach((finding, fi) => {
       if (!isCandidate(ans, finding)) return;
-      const reasonCorrect = ans.reasonId === finding.correctReasonId;
-      const fixCorrect = ans.fixId === finding.correctFixId;
+      const reasonCorrect = (finding.acceptedReasonIds ?? [finding.correctReasonId]).includes(
+        ans.reasonId,
+      );
+      const fixCorrect = (finding.acceptedFixIds ?? [finding.correctFixId]).includes(ans.fixId);
       const severityCorrect = ans.severity === finding.severity;
       candidates.push({
         answerIndex: ai,

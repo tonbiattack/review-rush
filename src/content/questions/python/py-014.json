@@ -1,16 +1,15 @@
 {
   "id": "py-014",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "intermediate",
   "tags": [
-    "normal",
     "contextmanager",
     "file"
   ],
   "title": {
-    "ja": "contextmanager で書く安全なライタ（正常例）",
-    "en": "A safe writer built with contextmanager (clean example)"
+    "ja": "ファイルライタのユーティリティ",
+    "en": "A file writer utility"
   },
   "context": {
     "ja": "書き込み用ファイルハンドルを提供するユーティリティ。",

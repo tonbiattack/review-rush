@@ -1,16 +1,14 @@
 {
   "id": "jv-011",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "intermediate",
   "tags": [
-    "normal",
-    "record",
-    "defensive-copy"
+    "record"
   ],
   "title": {
-    "ja": "防御的コピーを持つ record（正常例）",
-    "en": "A record with defensive copies (clean example)"
+    "ja": "注文の値オブジェクト",
+    "en": "An order value object"
   },
   "context": {
     "ja": "注文を表す不変の値オブジェクト。",

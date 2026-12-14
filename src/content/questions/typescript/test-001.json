@@ -1,20 +1,19 @@
 {
   "id": "test-001",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
-  "difficulty": "beginner",
+  "difficulty": "intermediate",
   "tags": [
     "testing",
-    "flake",
     "async"
   ],
   "title": {
-    "ja": "固定 sleep に依存するテスト",
-    "en": "Test relying on fixed sleeps"
+    "ja": "非同期キューのテスト",
+    "en": "Testing an async queue"
   },
   "context": {
-    "ja": "非同期キューをテストしている。処理完了を sleep で待ち、テスト間でキューを共有している。",
-    "en": "A test for an async queue that waits with sleeps and shares the queue across tests."
+    "ja": "非同期キューをテストしている。",
+    "en": "Testing an async queue."
   },
   "requirements": {
     "ja": "CI でも安定して通り、テスト間で状態が漏れないようにする。",
@@ -44,52 +43,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-1",
           "text": {
             "ja": "固定時間の sleep で処理完了を待っており、遅い CI で不安定になる",
             "en": "The test waits a fixed time, which flakes on slow CI"
           }
         },
         {
-          "id": "r-x1",
-          "text": {
-            "ja": "sleep は CPU を占有するので使えない",
-            "en": "sleep burns CPU and must not be used"
-          }
-        },
-        {
-          "id": "r-x2",
+          "id": "r-f01-3",
           "text": {
             "ja": "vitest は async テストを実行できない",
             "en": "Vitest cannot run async tests"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "sleep は CPU を占有するので使えない",
+            "en": "sleep burns CPU and must not be used"
+          }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f01-1",
           "text": {
             "ja": "処理完了を通知する Promise や waitFor で待つ",
             "en": "Wait on a completion promise or waitFor instead"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "sleep を 500ms に伸ばす",
             "en": "Raise the sleep to 500ms"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-3",
           "text": {
             "ja": "テストを 3 回リトライする",
             "en": "Retry the test three times"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "固定 sleep は「十分速いはず」という仮定に依存し、負荷が高いと失敗する。キューが完了を通知する仕組み（イベントや waitFor）で待つ。",
         "en": "Fixed sleeps assume the machine is fast enough and fail under load. Wait on a completion signal such as an event or waitFor."
@@ -114,52 +113,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f02-1",
           "text": {
             "ja": "キューを閉じずにテストを終えており、後続テストへ状態とリソースが残る",
             "en": "The queue is never closed, leaking state and resources to later tests"
           }
         },
         {
-          "id": "r-x1",
-          "text": {
-            "ja": "beforeEach は非同期にできない",
-            "en": "beforeEach cannot be async"
-          }
-        },
-        {
-          "id": "r-x2",
+          "id": "r-f02-3",
           "text": {
             "ja": "Queue.open はシングルトンなので呼べない",
             "en": "Queue.open is a singleton and cannot be called"
           }
-        }
-      ],
-      "correctReasonId": "r-correct",
-      "fixOptions": [
-        {
-          "id": "f-correct",
-          "text": {
-            "ja": "afterEach で queue.close() を必ず呼ぶ",
-            "en": "Always call queue.close() in afterEach"
-          }
         },
         {
-          "id": "f-x1",
+          "id": "r-f02-2",
+          "text": {
+            "ja": "beforeEach は非同期にできない",
+            "en": "beforeEach cannot be async"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-2",
           "text": {
             "ja": "テストの最後に sleep を足す",
             "en": "Add a sleep at the end of the test"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f02-3",
           "text": {
             "ja": "queue をグローバル変数にする",
             "en": "Make the queue a global"
           }
+        },
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "afterEach で queue.close() を必ず呼ぶ",
+            "en": "Always call queue.close() in afterEach"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "開いたままにするとタイマーや接続が残り、別のテストの実行結果に影響する。後始末を afterEach に置く。",
         "en": "Leaving it open keeps timers and connections alive and affects other tests. Put cleanup in afterEach."

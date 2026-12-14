@@ -1,15 +1,14 @@
 {
   "id": "py-006",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "beginner",
   "tags": [
-    "bare-except",
-    "silent-failure"
+    "configuration"
   ],
   "title": {
-    "ja": "bare except による握りつぶし",
-    "en": "Swallowing errors with a bare except"
+    "ja": "設定ファイルの読み込み",
+    "en": "Loading a config file"
   },
   "context": {
     "ja": "設定ファイルを読み込むユーティリティ。読めない場合は空の設定で続行する。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "全例外を捕捉して原因を隠している",
-            "en": "It catches every exception and hides the cause"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "json のパース結果が dict でない",
             "en": "json may not parse to a dict"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "ファイルの open が遅い",
             "en": "Opening the file is slow"
           }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "全例外を捕捉して原因を隠している",
+            "en": "It catches every exception and hides the cause"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "OSError と json.JSONDecodeError を捕捉し、ログに残して既定値に戻す",
-            "en": "Catch OSError and json.JSONDecodeError, log them and fall back to defaults"
+            "ja": "try を外して例外をそのまま伝播させる",
+            "en": "Remove try and let the exception propagate"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "except Exception に変える",
             "en": "Change it to except Exception"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "try を外して例外をそのまま伝播させる",
-            "en": "Remove try and let the exception propagate"
+            "ja": "OSError と json.JSONDecodeError を捕捉し、ログに残して既定値に戻す",
+            "en": "Catch OSError and json.JSONDecodeError, log them and fall back to defaults"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "except: は SystemExit や KeyboardInterrupt も含めて全例外を捕捉し、原因を捨てます。設定が壊れているのか、権限が無いのか、コードが誤っているのかがログに残らず、空の設定で静かに動き続けます。",
         "en": "except: catches every exception including SystemExit and KeyboardInterrupt and discards the cause. The logs do not tell a broken file from a permission problem or a bug, and the app silently continues with default settings."

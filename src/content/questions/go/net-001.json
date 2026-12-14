@@ -1,9 +1,14 @@
 {
   "id": "net-001",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
-  "tags": ["http", "retry", "idempotency", "error-handling"],
+  "tags": [
+    "http",
+    "retry",
+    "idempotency",
+    "error-handling"
+  ],
   "title": {
     "ja": "決済 API クライアントの再試行",
     "en": "Retry logic in a payment API client"
@@ -30,75 +35,215 @@
       "id": "f01",
       "category": "business-logic",
       "severity": "critical",
-      "anchors": [{ "file": "client", "side": "new", "start": 13, "end": 24 }],
+      "anchors": [
+        {
+          "file": "client",
+          "side": "new",
+          "start": 13,
+          "end": 24
+        }
+      ],
       "reasonOptions": [
-        { "id": "no-idempotency", "text": { "ja": "再試行に冪等キーが無く、二重課金される", "en": "Retries lack an idempotency key, so customers can be charged twice" } },
-        { "id": "too-few-retries", "text": { "ja": "再試行回数が 3 回では少なすぎる", "en": "Three attempts are too few" } },
-        { "id": "wrong-order", "text": { "ja": "orderID と金額の引数順が逆", "en": "The orderID and amount arguments are swapped" } }
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "orderID と金額の引数順が逆",
+            "en": "The orderID and amount arguments are swapped"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "再試行回数が 3 回では少なすぎる",
+            "en": "Three attempts are too few"
+          }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "再試行に冪等キーが無く、二重課金される",
+            "en": "Retries lack an idempotency key, so customers can be charged twice"
+          }
+        }
       ],
-      "correctReasonId": "no-idempotency",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
-        { "id": "idempotency-key", "text": { "ja": "リクエストごとに一意な Idempotency-Key を付けて送る", "en": "Send a unique Idempotency-Key header with each logical request" } },
-        { "id": "remove-retry", "text": { "ja": "再試行をやめる", "en": "Remove retries entirely" } },
-        { "id": "sleep-longer", "text": { "ja": "待ち時間を 5 秒に伸ばす", "en": "Increase the wait to five seconds" } }
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "待ち時間を 5 秒に伸ばす",
+            "en": "Increase the wait to five seconds"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "再試行をやめる",
+            "en": "Remove retries entirely"
+          }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "リクエストごとに一意な Idempotency-Key を付けて送る",
+            "en": "Send a unique Idempotency-Key header with each logical request"
+          }
+        }
       ],
-      "correctFixId": "idempotency-key",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "5xx とタイムアウトで同じリクエストを再送しているが、サーバー側は最初の課金が成功したかを知らない。タイムアウト時に「成功したが応答が届かなかった」ケースで 2 回目の課金が成立する。リクエスト（orderID 単位）で固定した Idempotency-Key を付ける。",
         "en": "The same request is resent on 5xx or timeout, but the server cannot tell whether the first charge succeeded. If the first charge succeeded but the response was lost, the retry charges again. Attach an Idempotency-Key that is stable per logical request (per order)."
       },
       "correctedCode": "req.Header.Set(\"Idempotency-Key\", idempotencyKey(orderID))",
-      "title": { "ja": "再試行が二重課金を起こす", "en": "Retries can double-charge" }
+      "title": {
+        "ja": "再試行が二重課金を起こす",
+        "en": "Retries can double-charge"
+      }
     },
     {
       "id": "f02",
       "category": "error-handling",
       "severity": "high",
-      "anchors": [{ "file": "client", "side": "new", "start": 14, "end": 23 }],
+      "anchors": [
+        {
+          "file": "client",
+          "side": "new",
+          "start": 14,
+          "end": 23
+        }
+      ],
       "reasonOptions": [
-        { "id": "body-leak", "text": { "ja": "resp.Body を閉じておらず接続がリークする", "en": "resp.Body is never closed, leaking connections" } },
-        { "id": "nil-body", "text": { "ja": "レスポンスボディを読み取っていない", "en": "The response body is never read" } },
-        { "id": "wrong-status", "text": { "ja": "ステータスコードの判定が逆", "en": "The status code check is inverted" } }
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "resp.Body を閉じておらず接続がリークする",
+            "en": "resp.Body is never closed, leaking connections"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "レスポンスボディを読み取っていない",
+            "en": "The response body is never read"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "ステータスコードの判定が逆",
+            "en": "The status code check is inverted"
+          }
+        }
       ],
-      "correctReasonId": "body-leak",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
-        { "id": "close-body", "text": { "ja": "レスポンスを処理したら defer resp.Body.Close() する", "en": "defer resp.Body.Close() after handling the response" } },
-        { "id": "ignore-body", "text": { "ja": "ボディは無視してよい", "en": "Ignoring the body is fine" } },
-        { "id": "buffer-all", "text": { "ja": "ボディを全量メモリへ読む", "en": "Read the entire body into memory" } }
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "レスポンスを処理したら defer resp.Body.Close() する",
+            "en": "defer resp.Body.Close() after handling the response"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "ボディは無視してよい",
+            "en": "Ignoring the body is fine"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "ボディを全量メモリへ読む",
+            "en": "Read the entire body into memory"
+          }
+        }
       ],
-      "correctFixId": "close-body",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "resp.Body を閉じないと TCP 接続が再利用されず、負荷時にファイルディスクリプタと接続プールを枯渇させる。5xx で continue する場合も含め、全経路で Close が必要。",
         "en": "Without closing resp.Body, connections are not reused and file descriptors plus the connection pool can be exhausted under load. Close on every path, including the 5xx continue branch."
       },
       "correctedCode": "defer resp.Body.Close()",
-      "title": { "ja": "レスポンスボディを閉じていない", "en": "Response body is not closed" }
+      "title": {
+        "ja": "レスポンスボディを閉じていない",
+        "en": "Response body is not closed"
+      }
     },
     {
       "id": "f03",
       "category": "error-handling",
       "severity": "medium",
-      "anchors": [{ "file": "client", "side": "new", "start": 19, "end": 25 }],
+      "anchors": [
+        {
+          "file": "client",
+          "side": "new",
+          "start": 19,
+          "end": 25
+        }
+      ],
       "reasonOptions": [
-        { "id": "4xx-as-success", "text": { "ja": "4xx も成功として返している", "en": "4xx responses are treated as success" } },
-        { "id": "3xx-missing", "text": { "ja": "3xx の処理が無い", "en": "3xx responses are unhandled" } },
-        { "id": "timeout-missing", "text": { "ja": "タイムアウトが無い", "en": "There is no timeout" } }
+        {
+          "id": "r-f03-1",
+          "text": {
+            "ja": "4xx も成功として返している",
+            "en": "4xx responses are treated as success"
+          }
+        },
+        {
+          "id": "r-f03-3",
+          "text": {
+            "ja": "タイムアウトが無い",
+            "en": "There is no timeout"
+          }
+        },
+        {
+          "id": "r-f03-2",
+          "text": {
+            "ja": "3xx の処理が無い",
+            "en": "3xx responses are unhandled"
+          }
+        }
       ],
-      "correctReasonId": "4xx-as-success",
+      "correctReasonId": "r-f03-1",
       "fixOptions": [
-        { "id": "return-error", "text": { "ja": "2xx 以外はエラーとして返す", "en": "Return an error for any non-2xx response" } },
-        { "id": "retry-4xx", "text": { "ja": "4xx も再試行する", "en": "Retry on 4xx as well" } },
-        { "id": "log-only", "text": { "ja": "ログだけ出して nil を返す", "en": "Log and still return nil" } }
+        {
+          "id": "f-f03-2",
+          "text": {
+            "ja": "4xx も再試行する",
+            "en": "Retry on 4xx as well"
+          }
+        },
+        {
+          "id": "f-f03-1",
+          "text": {
+            "ja": "2xx 以外はエラーとして返す",
+            "en": "Return an error for any non-2xx response"
+          }
+        },
+        {
+          "id": "f-f03-3",
+          "text": {
+            "ja": "ログだけ出して nil を返す",
+            "en": "Log and still return nil"
+          }
+        }
       ],
-      "correctFixId": "return-error",
+      "correctFixId": "f-f03-1",
       "explanation": {
         "ja": "400 や 402 は課金が成立していないのに nil を返すため、呼び出し元は成功と誤認して注文を確定してしまう。2xx 以外はエラーにする。",
         "en": "A 400 or 402 means the charge did not happen, yet the function returns nil and the caller marks the order as paid. Return an error for non-2xx responses."
       },
       "correctedCode": "if resp.StatusCode < 200 || resp.StatusCode >= 300 { return fmt.Errorf(\"charge failed: %s\", resp.Status) }",
-      "title": { "ja": "失敗レスポンスを成功扱い", "en": "Failed responses look successful" }
+      "title": {
+        "ja": "失敗レスポンスを成功扱い",
+        "en": "Failed responses look successful"
+      }
     }
   ],
-  "source": { "type": "original" },
+  "source": {
+    "type": "original"
+  },
   "reviewStatus": "reviewed"
 }

@@ -1,20 +1,19 @@
 {
   "id": "perf-006",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
     "react",
-    "use-effect",
-    "referential-identity"
+    "use-effect"
   ],
   "title": {
-    "ja": "毎レンダー新しい依存配列",
-    "en": "A fresh dependency object every render"
+    "ja": "注文一覧取得フック",
+    "en": "Order list fetching hook"
   },
   "context": {
-    "ja": "注文一覧を取得するフック。呼び出し側はインラインのオブジェクトを渡している。",
-    "en": "A hook fetching orders; callers pass an inline options object."
+    "ja": "注文一覧を取得するフック。",
+    "en": "A hook that fetches the order list."
   },
   "requirements": {
     "ja": "オプションが変わったときだけ再取得し、無限ループしない。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "オブジェクトの参照が毎回変わり、effect が無限に再実行される",
-            "en": "The object identity changes every time, so the effect reruns forever"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "fetchOrders が失敗する",
             "en": "fetchOrders fails"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "setOrders が同期的である",
             "en": "setOrders is synchronous"
           }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "オブジェクトの参照が毎回変わり、effect が無限に再実行される",
+            "en": "The object identity changes every time, so the effect reruns forever"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-1",
           "text": {
             "ja": "依存を options.page などのプリミティブに分解する",
             "en": "Depend on primitives such as options.page"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "useMemo で options を包む",
             "en": "Wrap options in useMemo"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "依存配列を空にする",
             "en": "Use an empty dependency array"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "呼び出し側が <Orders options={{ page }} /> のようにオブジェクトリテラルを渡すと、レンダーのたびに参照が変わります。effect が毎回再実行され、setState が新しいレンダーを起こして無限ループになります。依存はプリミティブに分解するか、呼び出し側でメモ化します。",
         "en": "When the caller passes an object literal such as { page }, the reference changes on every render. The effect reruns, setState triggers another render and it loops forever. Depend on primitives, or memoize at the call site."

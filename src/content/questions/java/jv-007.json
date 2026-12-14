@@ -1,15 +1,14 @@
 {
   "id": "jv-007",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
-    "string-equality",
-    "equals"
+    "strings"
   ],
   "title": {
-    "ja": "文字列を == で比較している",
-    "en": "Comparing strings with =="
+    "ja": "ステータス文字列の判定",
+    "en": "Checking a status string"
   },
   "context": {
     "ja": "ステータス文字列で有効かどうかを判定する処理。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "== が参照比較になっている",
             "en": "== performs a reference comparison"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "status が null の可能性",
-            "en": "status may be null"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "リテラルが間違っている",
             "en": "The literal is wrong"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "status が null の可能性",
+            "en": "status may be null"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-1",
           "text": {
             "ja": "\"ACTIVE\".equals(status) のように equals を使う",
             "en": "Use equals, e.g. \"ACTIVE\".equals(status)"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "compareTo を使う",
             "en": "Use compareTo"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "switch 文にする",
             "en": "Use a switch statement"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "Java の == は文字列の内容ではなく参照を比較します。DB や JSON から来た文字列は intern されていないため、内容が同じでも false になり、有効なユーザーが無効と判定されます。",
         "en": "Java == compares references, not contents. Strings from a database or JSON are not interned, so equal contents can compare false and valid users are rejected."

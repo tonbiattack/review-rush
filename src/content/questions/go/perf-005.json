@@ -1,16 +1,14 @@
 {
   "id": "perf-005",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
-    "time.After",
-    "ticker",
-    "gc"
+    "time"
   ],
   "title": {
-    "ja": "ループ内の time.After",
-    "en": "time.After inside a loop"
+    "ja": "状態確認のポーリング",
+    "en": "Polling for status"
   },
   "context": {
     "ja": "1 秒ごとに状態を確認するポーリングループ。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "time.After が反復ごとにタイマーを確保する",
-            "en": "time.After allocates a timer every iteration"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "check が重い",
             "en": "check is expensive"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "ctx を確認していない",
             "en": "It does not check ctx"
           }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "time.After が反復ごとにタイマーを確保する",
+            "en": "time.After allocates a timer every iteration"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "time.NewTicker をループ外で作り、defer ticker.Stop() する",
-            "en": "Create a time.NewTicker outside the loop and defer ticker.Stop()"
+            "ja": "タイマーをグローバルに置く",
+            "en": "Put the timer in a global"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "time.Sleep に変える",
             "en": "Replace it with time.Sleep"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "タイマーをグローバルに置く",
-            "en": "Put the timer in a global"
+            "ja": "time.NewTicker をループ外で作り、defer ticker.Stop() する",
+            "en": "Create a time.NewTicker outside the loop and defer ticker.Stop()"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "time.After は呼び出しごとにタイマーを作り、発火するまで GC に回収されません。高頻度のループではタイマーとチャネルが溜まり、GC 負荷が増えます。time.NewTicker を 1 つ作って再利用します。",
         "en": "time.After allocates a timer per call and it cannot be collected until it fires. In a fast loop timers and channels accumulate and GC load grows. Create one time.NewTicker and reuse it."

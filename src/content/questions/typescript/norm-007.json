@@ -1,10 +1,9 @@
 {
   "id": "norm-007",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
-    "normal",
     "zod",
     "result"
   ],

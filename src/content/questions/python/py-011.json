@@ -1,16 +1,15 @@
 {
   "id": "py-011",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "beginner",
   "tags": [
     "requests",
-    "timeout",
-    "hanging"
+    "timeout"
   ],
   "title": {
-    "ja": "タイムアウト無しの HTTP 呼び出し",
-    "en": "An HTTP call without a timeout"
+    "ja": "外部 API からの JSON 取得",
+    "en": "Fetching JSON from an external API"
   },
   "context": {
     "ja": "外部 API から JSON を取得する関数。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "タイムアウト無しで接続がハングすると処理が停止する",
-            "en": "Without a timeout a hung connection stalls the work"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "raise_for_status が例外を投げる",
             "en": "raise_for_status raises"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
+          "text": {
+            "ja": "タイムアウト無しで接続がハングすると処理が停止する",
+            "en": "Without a timeout a hung connection stalls the work"
+          }
+        },
+        {
+          "id": "r-f01-3",
           "text": {
             "ja": "json が失敗する",
             "en": "json fails"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-1",
           "text": {
             "ja": "requests.get(url, timeout=(3, 5)) のように接続・読み取りのタイムアウトを指定する",
             "en": "Pass connect and read timeouts, e.g. timeout=(3, 5)"
           }
         },
         {
-          "id": "f2",
-          "text": {
-            "ja": "retry を付ける",
-            "en": "Add retries"
-          }
-        },
-        {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "async にする",
             "en": "Make it async"
           }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "retry を付ける",
+            "en": "Add retries"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "requests の既定はタイムアウト無しで、相手が接続を保持したまま応答しないと無限に待ちます。同期処理ではスレッドを、FastAPI の同期エンドポイントではワーカースレッドを占有し続け、やがて全体が応答しなくなります。",
         "en": "requests defaults to no timeout. If the peer holds the connection open, the call waits forever, occupying a thread (or a worker thread in a sync FastAPI endpoint) until the service stops responding."

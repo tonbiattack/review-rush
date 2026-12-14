@@ -1,10 +1,9 @@
 {
   "id": "py-008",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "intermediate",
   "tags": [
-    "normal",
     "contextmanager",
     "transaction"
   ],

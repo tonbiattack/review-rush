@@ -1,10 +1,9 @@
 {
   "id": "py-003",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "beginner",
   "tags": [
-    "normal",
     "dataclass",
     "validation"
   ],

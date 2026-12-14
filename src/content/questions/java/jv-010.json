@@ -1,15 +1,14 @@
 {
   "id": "jv-010",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "advanced",
   "tags": [
-    "deadlock",
-    "lock-ordering"
+    "transactions"
   ],
   "title": {
-    "ja": "ロックの取得順が逆の 2 メソッド",
-    "en": "Two methods acquiring locks in opposite order"
+    "ja": "口座間の振替処理",
+    "en": "Transferring between accounts"
   },
   "context": {
     "ja": "2 つの口座間で振替をするクラス。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "ロックの取得順序がメソッド間で異なりデッドロックし得る",
             "en": "Lock ordering differs between methods and can deadlock"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "ロックが private でない",
-            "en": "The locks are not private"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "transfer が synchronized",
             "en": "transfer is synchronized"
           }
-        }
-      ],
-      "correctReasonId": "r1",
-      "fixOptions": [
-        {
-          "id": "f1",
-          "text": {
-            "ja": "常に同じ順序で取得する（ロック対象を 1 つにまとめる）",
-            "en": "Always acquire in the same order (or use a single lock)"
-          }
         },
         {
-          "id": "f2",
+          "id": "r-f01-2",
+          "text": {
+            "ja": "ロックが private でない",
+            "en": "The locks are not private"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "tryLock でタイムアウトする",
             "en": "Use tryLock with a timeout"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "常に同じ順序で取得する（ロック対象を 1 つにまとめる）",
+            "en": "Always acquire in the same order (or use a single lock)"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "synchronized をメソッドに付ける",
             "en": "Put synchronized on the methods"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "スレッド 1 が A→B、スレッド 2 が B→A の順で取得すると、互いの保持ロックを待ち合って永久に進みません。全スレッドで同じ順序（常に A→B）にするか、単一のロックで両方を守るか、ロック不要な設計にします。",
         "en": "If thread 1 takes A then B while thread 2 takes B then A, each waits for the other's lock forever. Use one consistent order (always A then B), guard both with a single lock, or remove sharing."

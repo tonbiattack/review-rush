@@ -1,6 +1,6 @@
 {
   "id": "go-001",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -52,52 +52,52 @@
       },
       "reasonOptions": [
         {
-          "id": "always-refund",
+          "id": "r-f01-1",
           "text": {
             "ja": "Commit 成功後に無条件で Refund を呼んでおり、成立した注文の売上が消える",
             "en": "Refund is called unconditionally after a successful commit, so every placed order is refunded"
           }
         },
         {
-          "id": "refund-async",
+          "id": "r-f01-2",
           "text": {
             "ja": "Refund が非同期だと返金が保証されない",
             "en": "Refunds are not guaranteed when Refund is asynchronous"
           }
         },
         {
-          "id": "refund-idempotent",
+          "id": "r-f01-3",
           "text": {
             "ja": "Refund に冪等キーがなく二重返金の恐れがある",
             "en": "Refund has no idempotency key, so double refunds are possible"
           }
         }
       ],
-      "correctReasonId": "always-refund",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "only-on-failure",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "Refund のエラーを無視せずログに出す",
+            "en": "Log Refund errors instead of ignoring them"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "返金は永続化・Commit が失敗した分岐だけで行い、成功時はそのまま返す",
             "en": "Refund only on the persistence/commit failure paths and return on success"
           }
         },
         {
-          "id": "move-refund",
+          "id": "f-f01-2",
           "text": {
             "ja": "Refund を Charge の直前に移す",
             "en": "Move Refund before Charge"
           }
-        },
-        {
-          "id": "close-gateway",
-          "text": {
-            "ja": "Refund のエラーを無視せずログに出す",
-            "en": "Log Refund errors instead of ignoring them"
-          }
         }
       ],
-      "correctFixId": "only-on-failure",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "Commit が成功した直後に必ず Refund しているため、正常に成立した注文まで返金され、注文と決済の台帳が常に食い違う。返金は「注文を永続化できなかった」分岐にだけ置く。",
         "en": "Refund runs right after a successful commit, so every placed order is refunded and the order and payment ledgers always disagree. Keep refunds on the failure paths where the order could not be persisted."
@@ -122,52 +122,52 @@
       },
       "reasonOptions": [
         {
-          "id": "swallow-insert",
+          "id": "r-f02-1",
           "text": {
             "ja": "ExecContext のエラーをログ出力だけで済ませ、Commit まで進めてしまう",
             "en": "The ExecContext error is only logged, then the code commits anyway"
           }
         },
         {
-          "id": "wrong-table",
+          "id": "r-f02-2",
           "text": {
             "ja": "orders ではなく別テーブルへ書いている",
             "en": "The insert writes to a different table"
           }
         },
         {
-          "id": "commit-error",
+          "id": "r-f02-3",
           "text": {
             "ja": "Commit のエラーだけを無視している",
             "en": "Only the Commit error is ignored"
           }
         }
       ],
-      "correctReasonId": "swallow-insert",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "return-wrapped",
+          "id": "f-f02-3",
           "text": {
-            "ja": "INSERT のエラーを即座に返し、トランザクションはロールバックさせる",
-            "en": "Return the INSERT error immediately so the transaction rolls back"
+            "ja": "エラー時は panic させる",
+            "en": "Panic on the error"
           }
         },
         {
-          "id": "retry-insert",
+          "id": "f-f02-2",
           "text": {
             "ja": "同じ INSERT を 3 回リトライする",
             "en": "Retry the same INSERT three times"
           }
         },
         {
-          "id": "panic",
+          "id": "f-f02-1",
           "text": {
-            "ja": "エラー時は panic させる",
-            "en": "Panic on the error"
+            "ja": "INSERT のエラーを即座に返し、トランザクションはロールバックさせる",
+            "en": "Return the INSERT error immediately so the transaction rolls back"
           }
         }
       ],
-      "correctFixId": "return-wrapped",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "INSERT が失敗しても err を捨てて Commit するため、課金だけが残り注文行が存在しない状態が作れる。エラーは即座に返し、BeginTx 直後の defer でロールバックさせる。",
         "en": "The error is discarded and the transaction still commits, which leaves a charge without an order row. Return the error immediately and let a deferred Rollback undo the transaction."
@@ -192,52 +192,52 @@
       },
       "reasonOptions": [
         {
-          "id": "no-compensation",
+          "id": "r-f03-1",
           "text": {
             "ja": "BeginTx より前に課金しており、DB 失敗時に返金する分岐がない",
             "en": "The charge happens before BeginTx and no failure path refunds it"
           }
         },
         {
-          "id": "charge-too-late",
+          "id": "r-f03-2",
           "text": {
             "ja": "課金が Commit より後なので在庫を確保できない",
             "en": "Charging after Commit cannot reserve inventory"
           }
         },
         {
-          "id": "missing-lock",
+          "id": "r-f03-3",
           "text": {
             "ja": "orders 行のロックが不足している",
             "en": "The orders row is not locked"
           }
         }
       ],
-      "correctReasonId": "no-compensation",
+      "correctReasonId": "r-f03-1",
       "fixOptions": [
         {
-          "id": "refund-on-failure",
-          "text": {
-            "ja": "DB 更新・Commit が失敗したら同じ経路で Refund し、成功時だけ確定する",
-            "en": "Refund on every DB/commit failure path and keep the charge only on success"
-          }
-        },
-        {
-          "id": "ignore-db",
+          "id": "f-f03-2",
           "text": {
             "ja": "DB 失敗はログだけにして課金を優先する",
             "en": "Log DB failures and keep the charge"
           }
         },
         {
-          "id": "charge-twice",
+          "id": "f-f03-1",
+          "text": {
+            "ja": "DB 更新・Commit が失敗したら同じ経路で Refund し、成功時だけ確定する",
+            "en": "Refund on every DB/commit failure path and keep the charge only on success"
+          }
+        },
+        {
+          "id": "f-f03-3",
           "text": {
             "ja": "失敗時に再度 Charge して補償する",
             "en": "Compensate by charging again on failure"
           }
         }
       ],
-      "correctFixId": "refund-on-failure",
+      "correctFixId": "f-f03-1",
       "explanation": {
         "ja": "課金はトランザクションの外で先に確定する。その後に INSERT や Commit が失敗しても返金しないため、ユーザーは請求だけ受ける。課金を確定させた以上、失敗経路すべてで Refund する補償が必要。",
         "en": "The charge is captured outside the transaction. If the insert or commit then fails, nothing refunds it, so the customer is billed for an order that does not exist. Once the charge is captured, every failure path needs a refund."
@@ -262,52 +262,52 @@
       },
       "reasonOptions": [
         {
-          "id": "no-rollback",
-          "text": {
-            "ja": "BeginTx 後の早期 return に Rollback がなく、接続とロックが残る",
-            "en": "Early returns after BeginTx do not roll back, leaking the connection and locks"
-          }
-        },
-        {
-          "id": "wrong-isolation",
+          "id": "r-f04-2",
           "text": {
             "ja": "分離レベルが未指定なので直列化できない",
             "en": "The isolation level is unspecified, so serialization is impossible"
           }
         },
         {
-          "id": "tx-not-needed",
+          "id": "r-f04-1",
+          "text": {
+            "ja": "BeginTx 後の早期 return に Rollback がなく、接続とロックが残る",
+            "en": "Early returns after BeginTx do not roll back, leaking the connection and locks"
+          }
+        },
+        {
+          "id": "r-f04-3",
           "text": {
             "ja": "この処理にトランザクションは不要",
             "en": "This flow does not need a transaction"
           }
         }
       ],
-      "correctReasonId": "no-rollback",
+      "correctReasonId": "r-f04-1",
       "fixOptions": [
         {
-          "id": "defer-rollback",
+          "id": "f-f04-3",
+          "text": {
+            "ja": "コンテキストにタイムアウトを足す",
+            "en": "Add a timeout to the context"
+          }
+        },
+        {
+          "id": "f-f04-1",
           "text": {
             "ja": "BeginTx 成功直後に defer で Rollback を登録し、Commit 後は無視されるようにする",
             "en": "Register a deferred Rollback right after BeginTx; it is a no-op after Commit"
           }
         },
         {
-          "id": "manual-rollback",
+          "id": "f-f04-2",
           "text": {
             "ja": "各 return の前に手動で Rollback を書く",
             "en": "Write Rollback manually before each return"
           }
-        },
-        {
-          "id": "set-timeout",
-          "text": {
-            "ja": "コンテキストにタイムアウトを足す",
-            "en": "Add a timeout to the context"
-          }
         }
       ],
-      "correctFixId": "defer-rollback",
+      "correctFixId": "f-f04-1",
       "explanation": {
         "ja": "BeginTx の後に return する分岐が複数あるが、Rollback が 1 つもない。エラーで抜けるたびにトランザクションと接続が解放されず、コネクションプールを枯渇させる。defer で 1 度だけ登録するのが定石。",
         "en": "Several branches return after BeginTx but none roll back. Each error leaks a transaction and its connection until the pool is exhausted. Register one deferred Rollback instead."

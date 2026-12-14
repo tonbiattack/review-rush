@@ -1,16 +1,15 @@
 {
   "id": "db-003",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
     "database",
-    "transaction",
-    "race"
+    "transaction"
   ],
   "title": {
-    "ja": "残高チェックと更新の競合",
-    "en": "Race between balance check and update"
+    "ja": "口座からの出金処理",
+    "en": "Account withdrawal"
   },
   "context": {
     "ja": "口座から出金する処理。残高を確認してから引き落とす。",
@@ -44,52 +43,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-1",
           "text": {
             "ja": "残高確認と更新が別々の文で、同時出金で両方がチェックを通り残高がマイナスになる（TOCTOU）",
             "en": "The check and the update are separate statements, so concurrent withdrawals both pass and overdraw (TOCTOU)"
           }
         },
         {
-          "id": "r-x1",
-          "text": {
-            "ja": "UPDATE の構文が間違っている",
-            "en": "The UPDATE syntax is wrong"
-          }
-        },
-        {
-          "id": "r-x2",
+          "id": "r-f01-3",
           "text": {
             "ja": "amount が int64 でない",
             "en": "amount is not int64"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "UPDATE の構文が間違っている",
+            "en": "The UPDATE syntax is wrong"
+          }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f01-1",
           "text": {
             "ja": "UPDATE ... WHERE balance >= ? の影響行数で判定する",
             "en": "Decide based on the affected row count of UPDATE ... WHERE balance >= ?"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "SELECT を FOR UPDATE に変えるだけで済ませる",
             "en": "Only change the SELECT to FOR UPDATE"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-3",
           "text": {
             "ja": "Withdraw を Mutex で排他する",
             "en": "Guard Withdraw with a process-local mutex"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "2 つのリクエストが同時に残高 100 を読み、それぞれ 80 を引くと、両方ともチェックを通り残高が -60 になる。条件付き UPDATE で DB に行数を判定させるか、トランザクション内で SELECT FOR UPDATE する。",
         "en": "Two requests both read a balance of 100, both pass the check, and both subtract 80, leaving -60. Make the UPDATE conditional and check affected rows, or lock the row in a transaction."
@@ -114,52 +113,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f02-3",
           "text": {
-            "ja": "SELECT と UPDATE がトランザクションで囲まれておらず、読み取りと書き込みの整合性が無い",
-            "en": "The SELECT and UPDATE are not in a transaction, so reads and writes are not consistent"
+            "ja": "UPDATE に WHERE 句が無い",
+            "en": "The UPDATE has no WHERE clause"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f02-2",
           "text": {
             "ja": "Exec は SELECT より遅い",
             "en": "Exec is slower than SELECT"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f02-1",
           "text": {
-            "ja": "UPDATE に WHERE 句が無い",
-            "en": "The UPDATE has no WHERE clause"
+            "ja": "SELECT と UPDATE がトランザクションで囲まれておらず、読み取りと書き込みの整合性が無い",
+            "en": "The SELECT and UPDATE are not in a transaction, so reads and writes are not consistent"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f02-1",
           "text": {
             "ja": "BEGIN し、行ロック付きで読み、同じトランザクション内で更新して COMMIT する",
             "en": "BEGIN, read with a row lock, update in the same transaction, then COMMIT"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f02-2",
           "text": {
             "ja": "分離レベルを READ UNCOMMITTED にする",
             "en": "Use READ UNCOMMITTED"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f02-3",
           "text": {
             "ja": "リトライを追加する",
             "en": "Add retries"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "条件付き UPDATE だけでも安全になるが、複数テーブルにまたがる処理では SELECT と UPDATE を同一トランザクションに入れ、行ロックで直列化する必要がある。",
         "en": "A conditional UPDATE is enough for one row, but multi-table flows need the SELECT and UPDATE inside one transaction with a row lock."

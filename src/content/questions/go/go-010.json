@@ -1,0 +1,278 @@
+{
+  "id": "go-010",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "transactions",
+    "payments",
+    "error-handling",
+    "go"
+  ],
+  "title": {
+    "ja": "注文確定フローの決済と保存",
+    "en": "Payment and persistence in order placement"
+  },
+  "context": {
+    "ja": "EC サイトの注文確定ユースケース。決済ゲートウェイで課金し、orders テーブルへ保存する。今回の PR は決済とトランザクション処理を追加した。",
+    "en": "An order placement use case for a shop. It charges the payment gateway and saves to the orders table. This pull request adds payment handling and transaction management."
+  },
+  "requirements": {
+    "ja": "課金に成功した注文は必ず永続化されるか、返金されていること。失敗した保存は成功として返さず、原因を呼び出し元へ返すこと。内部エラーの詳細をレスポンス本文に含めないこと。",
+    "en": "A captured charge must be persisted or refunded. Failed saves must not be reported as success, and errors must reach the caller. Internal error details must not be returned in the response body."
+  },
+  "environment": {
+    "ja": "Go 1.22 / PostgreSQL 15 / payment.Gateway はスタブ",
+    "en": "Go 1.22 / PostgreSQL 15 / payment.Gateway is stubbed"
+  },
+  "files": [
+    {
+      "id": "svc",
+      "path": "internal/checkout/service.go",
+      "language": "go",
+      "before": "package checkout\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"errors\"\n\t\"log\"\n\n\t\"example.com/shop/orders\"\n\t\"example.com/shop/payment\"\n)\n\ntype OrderRequest struct {\n\tCustomerID string\n\tAmount     int64\n}\n\ntype Service struct {\n\tdb      *sql.DB\n\tgateway payment.Gateway\n\torders  *orders.Repository\n}\n\nfunc (s *Service) PlaceOrder(ctx context.Context, req OrderRequest) (orders.Order, error) {\n\tif req.Amount <= 0 {\n\t\treturn orders.Order{}, errors.New(\"invalid amount\")\n\t}\n\n\treturn orders.Order{}, nil\n}\n",
+      "after": "package checkout\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"errors\"\n\t\"log\"\n\n\t\"example.com/shop/orders\"\n\t\"example.com/shop/payment\"\n)\n\ntype OrderRequest struct {\n\tCustomerID string\n\tAmount     int64\n}\n\ntype Service struct {\n\tdb      *sql.DB\n\tgateway payment.Gateway\n\torders  *orders.Repository\n}\n\nfunc (s *Service) PlaceOrder(ctx context.Context, req OrderRequest) (orders.Order, error) {\n\tif req.Amount <= 0 {\n\t\treturn orders.Order{}, errors.New(\"invalid amount\")\n\t}\n\n\tcharge, err := s.gateway.Charge(ctx, req.CustomerID, req.Amount)\n\tif err != nil {\n\t\treturn orders.Order{}, err\n\t}\n\n\ttx, err := s.db.BeginTx(ctx, nil)\n\tif err != nil {\n\t\treturn orders.Order{}, err\n\t}\n\tdefer func() { _ = tx.Rollback() }()\n\n\torder, err := s.orders.Insert(ctx, tx, req.CustomerID, req.Amount, charge.ID)\n\tif err != nil {\n\t\tlog.Printf(\"insert order: %v\", err)\n\t\t_ = tx.Commit()\n\t\treturn orders.Order{}, nil\n\t}\n\n\tif err := tx.Commit(); err != nil {\n\t\treturn orders.Order{}, err\n\t}\n\n\treturn order, nil\n}\n"
+    },
+    {
+      "id": "repo",
+      "path": "internal/orders/repository.go",
+      "language": "go",
+      "before": "package orders\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"fmt\"\n\t\"time\"\n)\n\ntype Order struct {\n\tID         string\n\tCustomerID string\n\tAmount     int64\n\tChargeID   string\n}\n\ntype Repository struct {\n\tdb *sql.DB\n}\n\nfunc (r *Repository) Insert(ctx context.Context, tx *sql.Tx, customerID string, amount int64, chargeID string) (Order, error) {\n\torder := Order{\n\t\tID:         newID(),\n\t\tCustomerID: customerID,\n\t\tAmount:     amount,\n\t\tChargeID:   chargeID,\n\t}\n\t_, err := tx.ExecContext(ctx,\n\t\t\"INSERT INTO orders (id, customer_id, amount, charge_id, created_at) VALUES (?, ?, ?, ?, ?)\",\n\t\torder.ID, order.CustomerID, order.Amount, order.ChargeID, time.Now().UTC())\n\tif err != nil {\n\t\treturn Order{}, err\n\t}\n\treturn order, nil\n}\n\nfunc newID() string {\n\treturn fmt.Sprintf(\"ord_%d\", time.Now().UnixNano())\n}\n",
+      "after": "package orders\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"fmt\"\n\t\"time\"\n)\n\ntype Order struct {\n\tID         string\n\tCustomerID string\n\tAmount     int64\n\tChargeID   string\n}\n\ntype Repository struct {\n\tdb *sql.DB\n}\n\nfunc (r *Repository) Insert(ctx context.Context, tx *sql.Tx, customerID string, amount int64, chargeID string) (Order, error) {\n\torder := Order{\n\t\tID:         newID(),\n\t\tCustomerID: customerID,\n\t\tAmount:     amount,\n\t\tChargeID:   chargeID,\n\t}\n\t_, err := tx.ExecContext(ctx,\n\t\t\"INSERT INTO orders (id, customer_id, amount, charge_id, created_at) VALUES (?, ?, ?, ?, ?)\",\n\t\torder.ID, order.CustomerID, order.Amount, order.ChargeID, time.Now().UTC())\n\tif err != nil {\n\t\treturn Order{}, err\n\t}\n\treturn order, nil\n}\n\nfunc newID() string {\n\treturn fmt.Sprintf(\"ord_%d\", time.Now().UnixNano())\n}\n"
+    },
+    {
+      "id": "gw",
+      "path": "internal/payment/gateway.go",
+      "language": "go",
+      "before": "package payment\n\nimport \"context\"\n\ntype Gateway interface {\n\tCharge(ctx context.Context, customerID string, amount int64) (Charge, error)\n\tRefund(ctx context.Context, chargeID string) error\n}\n\ntype Charge struct {\n\tID     string\n\tStatus string\n}\n\n// Client calls the external payment service.\ntype Client struct {\n\tbaseURL string\n}\n\nfunc (c *Client) Charge(ctx context.Context, customerID string, amount int64) (Charge, error) {\n\treturn Charge{}, nil\n}\n\nfunc (c *Client) Refund(ctx context.Context, chargeID string) error {\n\treturn nil\n}\n",
+      "after": "package payment\n\nimport \"context\"\n\ntype Gateway interface {\n\tCharge(ctx context.Context, customerID string, amount int64) (Charge, error)\n\tRefund(ctx context.Context, chargeID string) error\n}\n\ntype Charge struct {\n\tID     string\n\tStatus string\n}\n\n// Client calls the external payment service.\ntype Client struct {\n\tbaseURL string\n}\n\nfunc (c *Client) Charge(ctx context.Context, customerID string, amount int64) (Charge, error) {\n\treturn Charge{}, nil\n}\n\nfunc (c *Client) Refund(ctx context.Context, chargeID string) error {\n\treturn nil\n}\n"
+    },
+    {
+      "id": "handler",
+      "path": "internal/http/handler.go",
+      "language": "go",
+      "before": "package api\n\nimport (\n\t\"encoding/json\"\n\t\"net/http\"\n\n\t\"example.com/shop/checkout\"\n)\n\ntype orderHandler struct {\n\tservice *checkout.Service\n}\n\nfunc (h *orderHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {\n\tvar req checkout.OrderRequest\n\tif err := json.NewDecoder(r.Body).Decode(&req); err != nil {\n\t\thttp.Error(w, \"bad request\", http.StatusBadRequest)\n\t\treturn\n\t}\n\torder, err := h.service.PlaceOrder(r.Context(), req)\n\tif err != nil {\n\t\thttp.Error(w, \"internal error\", http.StatusInternalServerError)\n\t\treturn\n\t}\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\t_ = json.NewEncoder(w).Encode(map[string]any{\"order\": order})\n}\n",
+      "after": "package api\n\nimport (\n\t\"encoding/json\"\n\t\"net/http\"\n\n\t\"example.com/shop/checkout\"\n)\n\ntype orderHandler struct {\n\tservice *checkout.Service\n}\n\nfunc (h *orderHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {\n\tvar req checkout.OrderRequest\n\tif err := json.NewDecoder(r.Body).Decode(&req); err != nil {\n\t\thttp.Error(w, \"bad request\", http.StatusBadRequest)\n\t\treturn\n\t}\n\torder, err := h.service.PlaceOrder(r.Context(), req)\n\tif err != nil {\n\t\thttp.Error(w, err.Error(), http.StatusInternalServerError)\n\t\treturn\n\t}\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\t_ = json.NewEncoder(w).Encode(map[string]any{\"order\": order})\n}\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "svc",
+          "side": "new",
+          "start": 29,
+          "end": 30
+        }
+      ],
+      "title": {
+        "ja": "保存に失敗しても課金が残る",
+        "en": "The charge survives when persistence fails"
+      },
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "BeginTx より前に課金を確定しており、DB 保存や Commit が失敗したときに返金する分岐がない",
+            "en": "The charge is captured before BeginTx, and no failure path refunds it when the save or commit fails"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "トランザクションの分離レベルが低く、同じ注文が二重に保存される",
+            "en": "The low isolation level lets the same order be saved twice"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "課金のタイムアウトがないため、遅い決済でも注文が必ず作られる",
+            "en": "Without a charge timeout, orders are always created even for slow payments"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "BeginTx の分離レベルを READ COMMITTED に固定する",
+            "en": "Pin the BeginTx isolation level to READ COMMITTED"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "DB の保存・Commit が失敗した分岐すべてで Refund し、成功時だけ課金を残す",
+            "en": "Refund on every save/commit failure path and keep the charge only on success"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "注文を pending で先に永続化し、課金成功後に確定する（失敗時は補償する）",
+            "en": "Persist the order as pending first and finalize after the charge succeeds, compensating on failure"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-2",
+      "acceptedFixIds": [
+        "f-f01-2",
+        "f-f01-3"
+      ],
+      "explanation": {
+        "ja": "課金はトランザクションの外で先に確定する。しかし Insert 失敗時はログを出して Commit し、Commit 失敗時も Refund せずに返すため、ユーザーは請求だけ受けて注文が存在しない。課金を確定させた以上、すべての失敗経路で返金する補償が必要。なお、正しい根拠は「課金がトランザクション外にあり補償がない」ことで、分離レベルの説明は原因ではない。",
+        "en": "The charge is captured outside the transaction. When Insert fails the code logs and commits, and when commit fails it returns without refunding, so the customer is billed for an order that does not exist. Once a charge is captured, every failure path needs a refund. The cause is the missing compensation for a charge outside the transaction, not the isolation level."
+      },
+      "correctedCode": "\tif err := tx.Commit(); err != nil {\n\t\t_ = s.gateway.Refund(ctx, charge.ID)\n\t\treturn orders.Order{}, fmt.Errorf(\"commit: %w\", err)\n\t}\n\t// Insert 失敗の分岐でも同様に Refund してからエラーを返す。"
+    },
+    {
+      "id": "f02",
+      "category": "error-handling",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "svc",
+          "side": "new",
+          "start": 40,
+          "end": 44
+        }
+      ],
+      "title": {
+        "ja": "INSERT 失敗を成功として返している",
+        "en": "An INSERT failure is reported as success"
+      },
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "INSERT のエラーをログに出しただけで捨て、空のトランザクションを Commit して nil エラーを返している",
+            "en": "The INSERT error is only logged, an empty transaction is committed, and a nil error is returned"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "Commit のエラーだけを無視している",
+            "en": "Only the Commit error is ignored"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "INSERT の SQL が orders テーブルの列と一致していない",
+            "en": "The INSERT SQL does not match the columns of the orders table"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "INSERT のエラーを即座に返してトランザクションをロールバックし、呼び出し元へ伝える",
+            "en": "Return the INSERT error immediately so the transaction rolls back and the caller sees the failure"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "エラー時にもう一度 Insert をリトライしてから返す",
+            "en": "Retry Insert once before returning"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "エラー時は panic にしてプロセスを落とす",
+            "en": "Panic on the error so the process exits"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "explanation": {
+        "ja": "INSERT が失敗しても err を捨てて Commit するため、課金だけが残り注文行が存在しない状態が作れるうえ、ハンドラには成功が返る。エラーは即座に返し、BeginTx 直後の defer でロールバックさせる。",
+        "en": "The error is discarded and the transaction still commits, leaving a charge without an order row while the handler reports success. Return the error immediately and let the deferred Rollback undo the transaction."
+      },
+      "correctedCode": "\torder, err := s.orders.Insert(ctx, tx, req.CustomerID, req.Amount, charge.ID)\n\tif err != nil {\n\t\treturn orders.Order{}, fmt.Errorf(\"insert order: %w\", err)\n\t}"
+    },
+    {
+      "id": "f03",
+      "category": "error-handling",
+      "severity": "low",
+      "anchors": [
+        {
+          "file": "handler",
+          "side": "new",
+          "start": 22,
+          "end": 22
+        }
+      ],
+      "title": {
+        "ja": "内部エラーの詳細をレスポンスへ載せている",
+        "en": "Internal error details are returned to the client"
+      },
+      "reasonOptions": [
+        {
+          "id": "r-f03-1",
+          "text": {
+            "ja": "err.Error() をそのままレスポンス本文に書いており、DB や実装の内部情報が外部へ漏れる",
+            "en": "err.Error() is written straight into the response body, leaking internal DB and implementation details"
+          }
+        },
+        {
+          "id": "r-f03-2",
+          "text": {
+            "ja": "500 ではなく 400 を返すべきである",
+            "en": "The handler should return 400 instead of 500"
+          }
+        },
+        {
+          "id": "r-f03-3",
+          "text": {
+            "ja": "Content-Type が設定されていない",
+            "en": "Content-Type is not set"
+          }
+        }
+      ],
+      "correctReasonId": "r-f03-1",
+      "fixOptions": [
+        {
+          "id": "f-f03-1",
+          "text": {
+            "ja": "クライアントには汎用メッセージを返し、詳細はログに記録する",
+            "en": "Return a generic message to the client and log the details"
+          }
+        },
+        {
+          "id": "f-f03-2",
+          "text": {
+            "ja": "err.Error() を JSON の詳細フィールドへ分割して返す",
+            "en": "Split err.Error() into detail fields in the JSON response"
+          }
+        },
+        {
+          "id": "f-f03-3",
+          "text": {
+            "ja": "エラー時は 200 を返して本文を空にする",
+            "en": "Return 200 with an empty body on errors"
+          }
+        }
+      ],
+      "correctFixId": "f-f03-1",
+      "explanation": {
+        "ja": "内部エラーの文言をそのままクライアントへ返すと、テーブル名や接続情報などの実装詳細が漏れる。ユーザー向けには汎用メッセージを返し、調査に必要な詳細はサーバ側のログに残す。",
+        "en": "Returning the raw error text exposes implementation details such as table names and connection information. Send a generic message to the user and keep the details in server-side logs."
+      },
+      "correctedCode": "\tif err != nil {\n\t\tlog.Printf(\"place order: %v\", err)\n\t\thttp.Error(w, \"internal error\", http.StatusInternalServerError)\n\t\treturn\n\t}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "verified"
+}

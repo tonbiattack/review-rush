@@ -1,16 +1,15 @@
 {
   "id": "jv-001",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "beginner",
   "tags": [
     "jdbc",
-    "sql-injection",
     "statement"
   ],
   "title": {
-    "ja": "JDBC での文字列連結クエリ",
-    "en": "JDBC query built by concatenation"
+    "ja": "メールアドレスによるユーザー検索",
+    "en": "Finding users by email"
   },
   "context": {
     "ja": "メールアドレスからユーザー ID を引く DAO。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "入力を SQL 文字列へ連結している",
             "en": "Input is concatenated into the SQL string"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "ResultSet を close していない",
-            "en": "The ResultSet is not closed"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "email の形式チェックが無い",
             "en": "The email format is not validated"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "ResultSet を close していない",
+            "en": "The ResultSet is not closed"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "PreparedStatement と `?` プレースホルダを使う",
-            "en": "Use PreparedStatement with `?` placeholders"
+            "ja": "入力の文字数を制限する",
+            "en": "Limit input length"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "シングルクォートをエスケープする",
             "en": "Escape single quotes"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "入力の文字数を制限する",
-            "en": "Limit input length"
+            "ja": "PreparedStatement と `?` プレースホルダを使う",
+            "en": "Use PreparedStatement with `?` placeholders"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "email が SQL 文の一部として解釈されます。引用符と条件を混ぜた入力で全ユーザーの取得や更新が可能で、SQL インジェクションの典型例です。PreparedStatement のプレースホルダを使えば値は常にリテラルとして扱われます。",
         "en": "email becomes part of the SQL statement. Input mixing quotes and conditions allows reading or modifying all users: a textbook SQL injection. With PreparedStatement placeholders the value is always treated as a literal."

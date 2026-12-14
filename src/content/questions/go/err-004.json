@@ -1,15 +1,14 @@
 {
   "id": "err-004",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "error-wrapping",
-    "errors.Is"
+    "error-handling"
   ],
   "title": {
-    "ja": "エラーチェーンを切るラップ",
-    "en": "Wrapping that breaks the error chain"
+    "ja": "ストア読み込みのエラー返却",
+    "en": "Error handling in a store lookup"
   },
   "context": {
     "ja": "ストアから値を読み込み、見つからない場合は ErrNotFound を返す関数。",
@@ -47,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
           "text": {
-            "ja": "%w を使っておらずエラーチェーンが切れている",
-            "en": "It does not use %w, so the error chain is broken"
+            "ja": "context を無視している",
+            "en": "It ignores context"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "エラーメッセージが長すぎる",
             "en": "The message is too long"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
           "text": {
-            "ja": "context を無視している",
-            "en": "It ignores context"
+            "ja": "%w を使っておらずエラーチェーンが切れている",
+            "en": "It does not use %w, so the error chain is broken"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "fmt.Errorf(\"load failed: %w\", err) にする",
-            "en": "Use fmt.Errorf(\"load failed: %w\", err)"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "errors.New で新しいエラーを作る",
             "en": "Create a new error with errors.New"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "エラーを握りつぶす",
             "en": "Swallow the error"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "fmt.Errorf(\"load failed: %w\", err) にする",
+            "en": "Use fmt.Errorf(\"load failed: %w\", err)"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "fmt.Errorf に %w を使わないと元のエラーは文字列に埋め込まれるだけで、ラップされません。呼び出し側の errors.Is(err, ErrNotFound) や errors.As は false になり、原因に応じた分岐ができません。",
         "en": "Without %w the original error is only embedded as text and is not wrapped. Callers see errors.Is(err, ErrNotFound) and errors.As return false, so they cannot branch on the cause."

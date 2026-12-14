@@ -1,16 +1,14 @@
 {
   "id": "sec-008",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "ssrf",
-    "allowlist",
     "timeout"
   ],
   "title": {
-    "ja": "任意の URL を取得する HTTP クライアント",
-    "en": "An HTTP client that fetches any URL"
+    "ja": "URL プレビュー取得",
+    "en": "URL preview fetching"
   },
   "context": {
     "ja": "ユーザーが指定した URL のプレビューを取得する関数。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
           "text": {
-            "ja": "宛先の許可リストやプライベート IP の制限が無い",
-            "en": "There is no allowlist or private-IP restriction"
+            "ja": "io.ReadAll が遅い",
+            "en": "io.ReadAll is slow"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "レスポンスサイズが制限されていない",
             "en": "The response size is unlimited"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
           "text": {
-            "ja": "io.ReadAll が遅い",
-            "en": "io.ReadAll is slow"
+            "ja": "宛先の許可リストやプライベート IP の制限が無い",
+            "en": "There is no allowlist or private-IP restriction"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "レスポンスをキャッシュする",
+            "en": "Cache the response"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "スキーム・ホストを許可リストで制限し、解決後の IP を検査してタイムアウト付きクライアントを使う",
             "en": "Restrict scheme and host with an allowlist, check resolved IPs, and use a client with a timeout"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "http.Get を http.DefaultClient に置き換える",
             "en": "Replace http.Get with http.DefaultClient"
           }
-        },
-        {
-          "id": "f3",
-          "text": {
-            "ja": "レスポンスをキャッシュする",
-            "en": "Cache the response"
-          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "ユーザー入力の URL をそのまま取得すると、クラウドのメタデータエンドポイント（169.254.169.254）や社内サービスにも到達できます。また http.Get はタイムアウトを指定せず、リダイレクトも無制限です。スキームとホストの許可リスト、プライベート IP の拒否、タイムアウト付きクライアントが必要です。",
         "en": "Fetching a user-supplied URL reaches cloud metadata endpoints (169.254.169.254) and internal services. http.Get also sets no timeout and follows redirects without limit. Use a scheme/host allowlist, reject private IPs, and a client with a timeout."

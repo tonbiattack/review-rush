@@ -1,16 +1,15 @@
 {
   "id": "jv-004",
-  "version": 1,
+  "version": 2,
   "language": "java",
   "difficulty": "intermediate",
   "tags": [
-    "normal",
     "sealed",
     "pattern-matching"
   ],
   "title": {
-    "ja": "sealed 型と網羅的 switch",
-    "en": "Sealed types and an exhaustive switch"
+    "ja": "図形の面積計算",
+    "en": "Computing shape areas"
   },
   "context": {
     "ja": "図形の面積を計算する関数。",

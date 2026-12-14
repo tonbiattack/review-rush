@@ -1,16 +1,15 @@
 {
   "id": "py-012",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "intermediate",
   "tags": [
     "timezone",
-    "naive-datetime",
     "expiry"
   ],
   "title": {
-    "ja": "naive な datetime 同士の比較",
-    "en": "Comparing naive datetimes"
+    "ja": "トークン有効期限の判定",
+    "en": "Checking token expiry"
   },
   "context": {
     "ja": "トークンの有効期限を判定する関数。DB には UTC の aware datetime が保存されている。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
           "text": {
-            "ja": "naive と aware が混在して TypeError か時刻ずれになる",
-            "en": "Naive and aware values mix, causing TypeError or a wrong offset"
+            "ja": "DB が UTC でない",
+            "en": "The database is not UTC"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "datetime.now が遅い",
             "en": "datetime.now is slow"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
           "text": {
-            "ja": "DB が UTC でない",
-            "en": "The database is not UTC"
+            "ja": "naive と aware が混在して TypeError か時刻ずれになる",
+            "en": "Naive and aware values mix, causing TypeError or a wrong offset"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "datetime.now(timezone.utc) を使い、DB は aware UTC で統一する（保存時に tzinfo を付ける）",
-            "en": "Use datetime.now(timezone.utc) and keep aware UTC everywhere (attach tzinfo on write)"
+            "ja": "タイムスタンプ数値で比較する",
+            "en": "Compare numeric timestamps"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "date だけで比較する",
             "en": "Compare dates only"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "タイムスタンプ数値で比較する",
-            "en": "Compare numeric timestamps"
+            "ja": "datetime.now(timezone.utc) を使い、DB は aware UTC で統一する（保存時に tzinfo を付ける）",
+            "en": "Use datetime.now(timezone.utc) and keep aware UTC everywhere (attach tzinfo on write)"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "datetime.now() は naive（タイムゾーン無し）、DB の値が aware だと TypeError: can't compare offset-naive and offset-aware datetimes になります。逆に両方 naive だとサーバーのローカル時刻で比較され、UTC 保存の値とずれます。",
         "en": "datetime.now() is naive while database values are aware, raising TypeError: can't compare offset-naive and offset-aware datetimes. If both are naive, the comparison uses server-local time and is wrong against UTC-stored values."

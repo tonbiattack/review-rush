@@ -1,6 +1,6 @@
 {
   "id": "biz-001",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -45,52 +45,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-3",
           "text": {
-            "ja": "常に UTC の月初を返し、顧客のタイムゾーンを無視している",
-            "en": "It always returns the UTC start of month and ignores the customer time zone"
+            "ja": "time.Date は夏時間を扱えない",
+            "en": "time.Date cannot handle daylight saving time"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f01-2",
           "text": {
             "ja": "Month()+1 が 13 月になる",
             "en": "Month()+1 can become month 13"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f01-1",
           "text": {
-            "ja": "time.Date は夏時間を扱えない",
-            "en": "time.Date cannot handle daylight saving time"
+            "ja": "常に UTC の月初を返し、顧客のタイムゾーンを無視している",
+            "en": "It always returns the UTC start of month and ignores the customer time zone"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f01-1",
           "text": {
             "ja": "顧客のロケーションで翌月 1 日を計算する",
             "en": "Compute the first of next month in the customer location"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "UTC のまま時刻を 9 時間ずらす",
             "en": "Shift the UTC time by nine hours"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-3",
           "text": {
             "ja": "DueAt をそのまま返す",
             "en": "Return DueAt unchanged"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "JST の顧客では UTC 月初が 9 時間ずれ、前日 15 時になる。請求書の期日は顧客のタイムゾーンで決める必要がある。time.Date は月が 13 になっても正規化するので、月跨ぎ自体は問題ない。",
         "en": "For a JST customer the UTC month start is 15:00 the previous day. Due dates must be computed in the customer zone. time.Date normalizes month 13, so the month rollover itself is fine."
@@ -115,52 +115,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f02-3",
           "text": {
-            "ja": "整数除算で切り捨てになり、割引額が 1 セントずれる",
-            "en": "Integer division truncates, so the discount is off by a cent"
+            "ja": "Currency を考慮していない",
+            "en": "Currency is ignored"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f02-2",
           "text": {
             "ja": "percent が負のとき panic する",
             "en": "A negative percent panics"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f02-1",
           "text": {
-            "ja": "Currency を考慮していない",
-            "en": "Currency is ignored"
+            "ja": "整数除算で切り捨てになり、割引額が 1 セントずれる",
+            "en": "Integer division truncates, so the discount is off by a cent"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f-correct",
-          "text": {
-            "ja": "割引額を四捨五入してから引く（例: (amount*percent + 50) / 100）",
-            "en": "Round the discount half-up before subtracting, e.g. (amount*percent + 50) / 100"
-          }
-        },
-        {
-          "id": "f-x1",
+          "id": "f-f02-2",
           "text": {
             "ja": "float64 に変換してそのまま返す",
             "en": "Convert to float64 and return it"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f02-3",
           "text": {
             "ja": "切り上げにする",
             "en": "Always round up"
           }
+        },
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "割引額を四捨五入してから引く（例: (amount*percent + 50) / 100）",
+            "en": "Round the discount half-up before subtracting, e.g. (amount*percent + 50) / 100"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "1001 セントの 10% は 100.1 セントで、切り捨てると 100 セントになり 0.1 セントの誤差が累積する。金額計算は丸め規則を明示し、整数のまま四捨五入する。",
         "en": "10% of 1001 cents is 100.1, truncating to 100 cents and accumulating error. State the rounding rule and round half-up in integer math."

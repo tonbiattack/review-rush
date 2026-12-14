@@ -1,16 +1,14 @@
 {
   "id": "gx-006",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
-    "normal",
-    "rwmutex",
     "cache"
   ],
   "title": {
-    "ja": "RWMutex で守られたキャッシュ（正常例）",
-    "en": "A cache guarded by RWMutex (clean example)"
+    "ja": "キーバリューキャッシュの読み書き",
+    "en": "Key-value cache access"
   },
   "context": {
     "ja": "並行アクセスされるキーバリューキャッシュ。",

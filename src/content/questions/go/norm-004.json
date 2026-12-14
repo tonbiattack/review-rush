@@ -1,10 +1,16 @@
 {
   "id": "norm-004",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
-  "tags": ["normal", "validation", "pagination"],
-  "title": { "ja": "ページングパラメータの丸め", "en": "Clamping pagination parameters" },
+  "tags": [
+    "validation",
+    "pagination"
+  ],
+  "title": {
+    "ja": "ページングパラメータの丸め",
+    "en": "Clamping pagination parameters"
+  },
   "context": {
     "ja": "クエリから受け取ったページ番号と件数を、安全な範囲に丸める関数。",
     "en": "A function that clamps page number and page size from query parameters into a safe range."
@@ -23,6 +29,8 @@
     }
   ],
   "findings": [],
-  "source": { "type": "original" },
+  "source": {
+    "type": "original"
+  },
   "reviewStatus": "reviewed"
 }

@@ -1,16 +1,14 @@
 {
   "id": "db-008",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "rows",
-    "close",
-    "connection-leak"
+    "rows"
   ],
   "title": {
-    "ja": "rows.Close の無いクエリ",
-    "en": "A query without rows.Close"
+    "ja": "ユーザー名一覧の取得",
+    "en": "Fetching user names"
   },
   "context": {
     "ja": "ユーザー名の一覧を取得するリポジトリ関数。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "rows を defer Close しておらず接続を返さない",
             "en": "rows is not closed with defer, so the connection is not returned"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "rows.Err を返している",
-            "en": "It returns rows.Err"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "Scan が失敗しない",
             "en": "Scan never fails"
           }
-        }
-      ],
-      "correctReasonId": "r1",
-      "fixOptions": [
-        {
-          "id": "f1",
-          "text": {
-            "ja": "QueryContext の直後に defer rows.Close() を置く",
-            "en": "Put defer rows.Close() right after QueryContext"
-          }
         },
         {
-          "id": "f2",
+          "id": "r-f01-2",
+          "text": {
+            "ja": "rows.Err を返している",
+            "en": "It returns rows.Err"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-2",
           "text": {
             "ja": "ループの最後で Close する",
             "en": "Close at the end of the loop"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-3",
           "text": {
             "ja": "db.SetMaxOpenConns を増やす",
             "en": "Increase db.SetMaxOpenConns"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "QueryContext の直後に defer rows.Close() を置く",
+            "en": "Put defer rows.Close() right after QueryContext"
+          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "database/sql の Rows は明示的に Close するか、全行を読み切るまで接続を占有します。Scan エラーで途中 return すると閉じられず、繰り返すうちに接続プールが枯渇してタイムアウトします。",
         "en": "database/sql Rows holds a connection until Close or full exhaustion. Returning early on a Scan error leaves it open, and repeated calls exhaust the pool until requests time out."

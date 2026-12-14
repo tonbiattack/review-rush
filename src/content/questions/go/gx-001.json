@@ -1,16 +1,14 @@
 {
   "id": "gx-001",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
-    "normal",
-    "errgroup",
-    "semaphore"
+    "batch"
   ],
   "title": {
-    "ja": "上限付き並列実行のリークしない形",
-    "en": "Bounded parallel execution without leaks"
+    "ja": "同時実行数を制限したバッチ",
+    "en": "Bounded-concurrency batch processing"
   },
   "context": {
     "ja": "外部 API を同時に呼ぶバッチ処理。同時実行数を制限し、失敗時は全体を止める。",

@@ -1,16 +1,15 @@
 {
   "id": "norm-008",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
-    "normal",
     "react",
     "debounce"
   ],
   "title": {
-    "ja": "クリーンアップ付きの debounce フック",
-    "en": "A debounce hook with cleanup"
+    "ja": "入力遅延フック",
+    "en": "Delayed-input hook"
   },
   "context": {
     "ja": "入力値の変化を遅らせて返すフック。",

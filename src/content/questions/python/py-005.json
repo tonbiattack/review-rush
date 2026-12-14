@@ -1,16 +1,14 @@
 {
   "id": "py-005",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "beginner",
   "tags": [
-    "ai-generated",
-    "sql-injection",
-    "f-string"
+    "ai-generated"
   ],
   "title": {
-    "ja": "f-string で組み立てたクエリ",
-    "en": "A query built with an f-string"
+    "ja": "検索処理のレビュー",
+    "en": "Reviewing a search handler"
   },
   "context": {
     "ja": "AI に生成させた検索処理をそのままレビューする想定のコード。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
+          "text": {
+            "ja": "SELECT 結果の件数チェックが無い",
+            "en": "The SELECT result count is not checked"
+          }
+        },
+        {
+          "id": "r-f01-1",
           "text": {
             "ja": "入力を SQL 文字列へ連結しており、入力が命令として解釈される",
             "en": "Input is concatenated into SQL, so it is interpreted as commands"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "cursor の型が不正",
             "en": "The cursor type is wrong"
           }
-        },
-        {
-          "id": "r3",
-          "text": {
-            "ja": "SELECT 結果の件数チェックが無い",
-            "en": "The SELECT result count is not checked"
-          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "プレースホルダを使い、値をパラメータとして渡す",
-            "en": "Use a placeholder and pass the value as a parameter"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "シングルクォートを削除する",
             "en": "Strip single quotes"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "プレースホルダを使い、値をパラメータとして渡す",
+            "en": "Use a placeholder and pass the value as a parameter"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "入力の長さを制限する",
             "en": "Limit input length"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "name はそのまま SQL 文字列に連結されます。入力に引用符と条件を混ぜると全件取得や破壊的クエリが可能になり、SQL インジェクションになります。AI が生成したコードでよく見られるパターンです。",
         "en": "name is concatenated straight into the SQL string. Mixing quotes and conditions into the input allows reading or destroying rows: a SQL injection. This pattern is common in AI-generated code."

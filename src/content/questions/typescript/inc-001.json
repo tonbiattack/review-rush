@@ -1,17 +1,16 @@
 {
   "id": "inc-001",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "advanced",
   "tags": [
     "incident",
     "rollout",
-    "canary",
     "rollback"
   ],
   "title": {
-    "ja": "カナリア無しの設定一斉適用",
-    "en": "Pushing config to every node at once"
+    "ja": "全ノードへの設定配信",
+    "en": "Delivering config to all nodes"
   },
   "context": {
     "ja": "エッジ全ノードへ設定を配信する関数。実在の設定障害を題材にした創作シナリオ。",
@@ -49,52 +48,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "カナリアや段階的な展開が無く、全ノードへ一斉に適用している",
-            "en": "There is no canary or staged rollout; every node gets it at once"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "Promise.all が失敗を握りつぶす",
             "en": "Promise.all swallows failures"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "metrics の記録が遅い",
             "en": "Recording metrics is slow"
           }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "カナリアや段階的な展開が無く、全ノードへ一斉に適用している",
+            "en": "There is no canary or staged rollout; every node gets it at once"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "ノード数を減らす",
+            "en": "Reduce the node count"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "少数ノード→監視→段階展開にし、失敗時は直前の設定へ自動で戻す",
             "en": "Roll out to a few nodes, watch, then expand in stages; auto-revert to the previous config on failure"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "try/catch で握りつぶす",
             "en": "Swallow it with try/catch"
           }
-        },
-        {
-          "id": "f3",
-          "text": {
-            "ja": "ノード数を減らす",
-            "en": "Reduce the node count"
-          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "設定の誤りはコードと違い全ノードで同時に効きます。カナリアや段階的ロールアウトが無いため、1 つの誤設定が全リージョンを同時に停止させます。Promise.all は途中失敗でも他ノードの適用を止めず、失敗したノードだけ古い設定で残る半端な状態になります。カナリア→監視→段階展開と、直前の設定へ戻す手順が必要です。",
         "en": "A bad config takes effect everywhere at once, unlike code. Without canary or staged rollout, one bad rule stops every region simultaneously. Promise.all does not stop the other pushes on failure, leaving a mix of old and new configs. Roll out in stages with monitoring, and keep a path back to the previous config."

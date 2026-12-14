@@ -1,6 +1,6 @@
 {
   "id": "db-002",
-  "version": 1,
+  "version": 2,
   "language": "sql",
   "difficulty": "intermediate",
   "tags": [
@@ -9,8 +9,8 @@
     "rollout"
   ],
   "title": {
-    "ja": "列を削除するマイグレーション",
-    "en": "A migration that drops a column"
+    "ja": "orders テーブルのマイグレーション",
+    "en": "Orders table migration"
   },
   "context": {
     "ja": "customer_name を正規化して customers テーブルへ移した。orders から列を削除するマイグレーション。",
@@ -44,52 +44,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-1",
           "text": {
             "ja": "旧アプリがまだ列を SELECT している状態で削除しており、デプロイ中にクエリが失敗する",
             "en": "The column is dropped while old app versions still select it, so queries fail during rollout"
           }
         },
         {
-          "id": "r-x1",
+          "id": "r-f01-2",
           "text": {
             "ja": "DROP COLUMN はトランザクション内で実行できない",
             "en": "DROP COLUMN cannot run inside a transaction"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f01-3",
           "text": {
             "ja": "customer_name は外部キー",
             "en": "customer_name is a foreign key"
           }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
-          "text": {
-            "ja": "削除を後続リリースに分け、先に旧コードを停止してから削除する（expand/contract）",
-            "en": "Split the drop into a later release and stop old code first (expand/contract)"
-          }
-        },
-        {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "削除前にバックアップを取る",
             "en": "Take a backup before dropping"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-3",
           "text": {
             "ja": "IF EXISTS を付ける",
             "en": "Add IF EXISTS"
           }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "削除を後続リリースに分け、先に旧コードを停止してから削除する（expand/contract）",
+            "en": "Split the drop into a later release and stop old code first (expand/contract)"
+          }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "ローリングデプロイ中は新旧のアプリが同時に動く。旧コードが列を参照している間に削除すると 500 になる。まず新コードをデプロイし、旧コードが消えてから削除する。",
         "en": "During a rolling deploy, old and new app versions run together. Dropping a column the old code reads causes 500s. Deploy the new code first, then drop once old instances are gone."
@@ -114,52 +114,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
-          "text": {
-            "ja": "status は値の種類が少なく、単独のインデックスはほとんど使われない",
-            "en": "status has low cardinality, so a standalone index is rarely used"
-          }
-        },
-        {
-          "id": "r-x1",
+          "id": "r-f02-2",
           "text": {
             "ja": "CREATE INDEX はテーブルをロックする",
             "en": "CREATE INDEX locks the table"
           }
         },
         {
-          "id": "r-x2",
+          "id": "r-f02-3",
           "text": {
             "ja": "インデックス名が長すぎる",
             "en": "The index name is too long"
           }
-        }
-      ],
-      "correctReasonId": "r-correct",
-      "fixOptions": [
-        {
-          "id": "f-correct",
-          "text": {
-            "ja": "実際の検索条件に合わせた複合インデックスにするか、作成を見送る",
-            "en": "Use a composite index matching real queries, or skip it"
-          }
         },
         {
-          "id": "f-x1",
+          "id": "r-f02-1",
+          "text": {
+            "ja": "status は値の種類が少なく、単独のインデックスはほとんど使われない",
+            "en": "status has low cardinality, so a standalone index is rarely used"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-2",
           "text": {
             "ja": "status を数値に変える",
             "en": "Convert status to a number"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f02-1",
+          "text": {
+            "ja": "実際の検索条件に合わせた複合インデックスにするか、作成を見送る",
+            "en": "Use a composite index matching real queries, or skip it"
+          }
+        },
+        {
+          "id": "f-f02-3",
           "text": {
             "ja": "インデックスを UNIQUE にする",
             "en": "Make the index UNIQUE"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "status が数種類しかないと、オプティマイザはフルスキャンを選ぶことが多く、書き込みコストだけが増える。複合条件（例: status, created_at）で検討する。",
         "en": "With only a few status values the optimizer often prefers a full scan, adding write cost for little gain. Consider a composite index such as (status, created_at)."

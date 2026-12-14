@@ -1,6 +1,6 @@
 {
   "id": "design-002",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -47,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
+          "text": {
+            "ja": "エラーをそのまま返している",
+            "en": "It returns the error unchanged"
+          }
+        },
+        {
+          "id": "r-f01-1",
           "text": {
             "ja": "真偽値で挙動が分岐し、呼び出し側の意図が読めない",
             "en": "The boolean branches behaviour and hides caller intent"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "context を使っていない",
             "en": "It does not use context"
           }
-        },
-        {
-          "id": "r3",
-          "text": {
-            "ja": "エラーをそのまま返している",
-            "en": "It returns the error unchanged"
-          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
-          "text": {
-            "ja": "検証付きと検証なしを別関数に分ける",
-            "en": "Split into separate functions for validated and unchecked saves"
-          }
-        },
-        {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "フラグを enum にする",
             "en": "Use an enum instead of a boolean"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
+          "text": {
+            "ja": "検証付きと検証なしを別関数に分ける",
+            "en": "Split into separate functions for validated and unchecked saves"
+          }
+        },
+        {
+          "id": "f-f01-3",
           "text": {
             "ja": "常に検証する",
             "en": "Always validate"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "呼び出し側の Save(ctx, order, true) は何を意味するか読み取りにくく、検証を忘れた呼び出しと意図的なスキップを区別できません。検証付きと検証なしを別の関数（Save / SaveUnchecked）に分けると意図が名前で表せます。",
         "en": "Save(ctx, order, true) is hard to read and cannot distinguish a forgotten validation from a deliberate skip. Splitting into Save and SaveUnchecked expresses the intent in the name."

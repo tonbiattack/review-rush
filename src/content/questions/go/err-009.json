@@ -1,16 +1,14 @@
 {
   "id": "err-009",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
-    "panic",
-    "library",
-    "error-handling"
+    "library"
   ],
   "title": {
-    "ja": "ライブラリ内の panic",
-    "en": "A panic inside a library"
+    "ja": "設定文字列のパース",
+    "en": "Parsing a configuration string"
   },
   "context": {
     "ja": "設定文字列をパースする公開関数。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
-          "text": {
-            "ja": "外部入力に対して panic しておりプロセスを落とす",
-            "en": "It panics on external input and can crash the process"
-          }
-        },
-        {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "decode が遅い",
             "en": "decode is slow"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "Config が大きすぎる",
             "en": "Config is too large"
           }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "外部入力に対して panic しておりプロセスを落とす",
+            "en": "It panics on external input and can crash the process"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "(Config, error) を返す",
-            "en": "Return (Config, error)"
+            "ja": "log.Fatal に変える",
+            "en": "Change it to log.Fatal"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "recover で握りつぶす",
             "en": "Swallow it with recover"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "log.Fatal に変える",
-            "en": "Change it to log.Fatal"
+            "ja": "(Config, error) を返す",
+            "en": "Return (Config, error)"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "ライブラリの panic は呼び出し側で回復できず、HTTP ハンドラならリクエスト全体が 500 になります。設定ファイルの誤りは通常の運用上の入力なので、エラーとして返すべきです。panic はプログラムの不変条件違反に限定します。",
         "en": "A library panic cannot be recovered by callers; in an HTTP handler it fails the whole request. A bad config file is an ordinary operational input and should be returned as an error. Reserve panic for violated invariants."

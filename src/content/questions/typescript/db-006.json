@@ -1,6 +1,6 @@
 {
   "id": "db-006",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -9,8 +9,8 @@
     "batch"
   ],
   "title": {
-    "ja": "1 行ごとのトランザクション",
-    "en": "Per-row transactions"
+    "ja": "注文配列の保存処理",
+    "en": "Saving an array of orders"
   },
   "context": {
     "ja": "注文の配列を保存する処理。",
@@ -48,52 +48,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "1 行ごとにトランザクションを開始し、部分確定のまま失敗し得る",
             "en": "A transaction per row allows partial commits on failure"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "create が非同期でない",
             "en": "create is not async"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "在庫の減算が二重になる",
             "en": "Stock is decremented twice"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "トランザクションをやめて個別保存する",
+            "en": "Drop transactions and save individually"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "1 つのトランザクションにまとめ、createMany やチャンク分割で保存する",
             "en": "Use one transaction with createMany or chunked writes"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "エラーを無視してループを続ける",
             "en": "Ignore errors and continue the loop"
           }
-        },
-        {
-          "id": "f3",
-          "text": {
-            "ja": "トランザクションをやめて個別保存する",
-            "en": "Drop transactions and save individually"
-          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "ループの各要素でトランザクションを開始・コミットするため、注文数に比例して往復とコミットが増えます。途中で失敗すると先行分だけが確定し、在庫と注文が不整合のまま残ります。",
         "en": "Each element starts and commits its own transaction, so round trips and commits grow with the number of orders. A mid-loop failure leaves earlier orders committed, with stock and orders inconsistent."

@@ -22,11 +22,11 @@ describe('教材データ', () => {
     expect(report.errorCount).toBe(0);
   });
 
-  it('105 問・108 指摘で、正常コードが 20% 以上ある', () => {
+  it('108 問・117 指摘で、正常コードが 20% 以上ある', () => {
     const findings = questions.reduce((sum, q) => sum + q.findings.length, 0);
     const normal = questions.filter((q) => q.findings.length === 0).length;
-    expect(questions.length).toBe(105);
-    expect(findings).toBe(108);
+    expect(questions.length).toBe(108);
+    expect(findings).toBe(117);
     expect(normal / questions.length).toBeGreaterThanOrEqual(0.2);
   });
 
@@ -39,10 +39,42 @@ describe('教材データ', () => {
 
   it('重複概念だった 4 問が別のテーマに置き換わっている', () => {
     const byId = new Map(questions.map((q) => [q.id, q]));
-    expect(byId.get('sec-005')?.title.ja).toContain('CORS');
-    expect(byId.get('test-005')?.title.ja).toContain('例外が投げられなくても通る');
-    expect(byId.get('db-009')?.title.ja).toContain('rows.Err');
-    expect(byId.get('perf-008')?.title.ja).toContain('Mutex');
+    expect(byId.get('sec-005')?.findings[0]?.title.ja).toContain('Origin');
+    expect(byId.get('test-005')?.findings[0]?.title.ja).toContain('catch');
+    expect(byId.get('db-009')?.findings[0]?.title.ja).toContain('rows.Err');
+    expect(byId.get('perf-008')?.findings[0]?.title.ja).toContain('Mutex');
+  });
+
+  it('複数ファイル・複数正解・正常な差分を含む問題がある', () => {
+    const multiFile = questions.filter((q) => q.files.length > 1);
+    expect(multiFile.length).toBeGreaterThanOrEqual(3);
+    expect(multiFile.some((q) => q.files.some((file) => !q.findings.some((f) => f.anchors.some((a) => a.file === file.id))))).toBe(
+      true,
+    );
+    const multipleFixes = questions.filter((q) =>
+      q.findings.some((f) => (f.acceptedFixIds?.length ?? 0) > 1),
+    );
+    expect(multipleFixes.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('正解の選択肢位置が先頭に固定されていない', () => {
+    let total = 0;
+    let first = 0;
+    for (const q of questions) {
+      for (const f of q.findings) {
+        total += 1;
+        if (f.reasonOptions[0]?.id === f.correctReasonId) first += 1;
+        if (f.fixOptions[0]?.id === f.correctFixId) first += 1;
+      }
+    }
+    expect(first).toBeLessThan(total * 2 * 0.6);
+  });
+
+  it('初心者・中級者・上級者の代表問題がそれぞれ存在する', () => {
+    for (const level of ['beginner', 'intermediate', 'advanced'] as const) {
+      const count = questions.filter((q) => q.difficulty === level).length;
+      expect(count).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -87,5 +119,64 @@ describe('validateQuestions の意味的チェック', () => {
     b.title = { ja: '別の問題', en: 'Another question' };
     const report = validateQuestions([a, b]);
     expect(report.issues.some((issue) => issue.code === 'duplicate-code' && issue.level === 'warning')).toBe(true);
+  });
+
+  it('正解や欠陥を示すタイトル・タグ・選択肢 ID をエラーにする', () => {
+    const base = makeBase();
+    const finding = base.findings[0];
+    const withLeakyTitle = structuredClone(base);
+    withLeakyTitle.title = { ja: '正解のないコード', en: 'Code without a correct answer' };
+    expect(validateQuestions([withLeakyTitle]).issues.some((i) => i.code === 'leaky-title')).toBe(true);
+
+    const withLeakyTag = structuredClone(base);
+    withLeakyTag.tags = ['normal'];
+    expect(validateQuestions([withLeakyTag]).issues.some((i) => i.code === 'leaky-tag')).toBe(true);
+
+    const withLeakyId = structuredClone(base);
+    const leakyFinding = withLeakyId.findings[0];
+    leakyFinding.reasonOptions[0].id = 'r-correct';
+    if (leakyFinding.correctReasonId === finding.reasonOptions[0].id) leakyFinding.correctReasonId = 'r-correct';
+    expect(validateQuestions([withLeakyId]).issues.some((i) => i.code === 'leaky-option-id')).toBe(true);
+  });
+
+  it('問題をまたいで同じ選択肢 ID を使う finding をエラーにする', () => {
+    const base = makeBase();
+    if (base.findings.length < 2) {
+      base.findings.push(structuredClone(base.findings[0]));
+      base.findings[1].id = 'f02';
+      base.findings[1].anchors = [{ file: base.files[0].id, side: 'file' }];
+    }
+    const duplicate = structuredClone(base.findings[0].reasonOptions[0]);
+    const second = base.findings[1];
+    second.reasonOptions[0] = duplicate;
+    second.correctReasonId = duplicate.id;
+    const report = validateQuestions([base]);
+    expect(report.issues.some((i) => i.code === 'duplicate-option-id-in-question')).toBe(true);
+  });
+
+  it('acceptedReasonIds / acceptedFixIds の不正（空・正解欠落・重複・存在しない ID）をエラーにする', () => {
+    const base = makeBase();
+    const finding = base.findings[0];
+    finding.acceptedFixIds = [];
+    expect(validateQuestions([base]).issues.some((i) => i.code === 'accepted-fix-empty')).toBe(true);
+
+    const missing = structuredClone(base);
+    const other = missing.findings[0].fixOptions.find((o) => o.id !== missing.findings[0].correctFixId);
+    if (other) {
+      missing.findings[0].acceptedFixIds = [other.id];
+      expect(validateQuestions([missing]).issues.some((i) => i.code === 'accepted-fix-missing-correct')).toBe(true);
+    }
+
+    const unknown = structuredClone(base);
+    unknown.findings[0].acceptedFixIds = [unknown.findings[0].correctFixId, 'missing-fix'];
+    expect(validateQuestions([unknown]).issues.some((i) => i.code === 'accepted-fix-unknown')).toBe(true);
+
+    const dup = structuredClone(base);
+    dup.findings[0].acceptedFixIds = [dup.findings[0].correctFixId, dup.findings[0].correctFixId];
+    expect(validateQuestions([dup]).issues.some((i) => i.code === 'accepted-fix-duplicate')).toBe(true);
+
+    const reason = structuredClone(base);
+    reason.findings[0].acceptedReasonIds = [reason.findings[0].correctReasonId, 'missing-reason'];
+    expect(validateQuestions([reason]).issues.some((i) => i.code === 'accepted-reason-unknown')).toBe(true);
   });
 });

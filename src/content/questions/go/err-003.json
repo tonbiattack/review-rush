@@ -1,16 +1,14 @@
 {
   "id": "err-003",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
-    "error-handling",
-    "panic",
-    "recover"
+    "error-handling"
   ],
   "title": {
-    "ja": "recover で 200 を返すハンドラ",
-    "en": "A handler that returns 200 after recover"
+    "ja": "HTTP ハンドラの例外処理",
+    "en": "Exception handling in an HTTP handler"
   },
   "context": {
     "ja": "HTTP ハンドラで panic を recover している。",
@@ -44,52 +42,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f01-1",
           "text": {
             "ja": "panic を recover した後に 200 を返し、呼び出し元が障害を検知できない",
             "en": "After recovering a panic it returns 200, so callers cannot see the failure"
           }
         },
         {
-          "id": "r-x1",
-          "text": {
-            "ja": "recover は panic を止められない",
-            "en": "recover cannot stop a panic"
-          }
-        },
-        {
-          "id": "r-x2",
+          "id": "r-f01-3",
           "text": {
             "ja": "WriteHeader を 2 回呼ぶと panic する",
             "en": "Calling WriteHeader twice panics"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "recover は panic を止められない",
+            "en": "recover cannot stop a panic"
+          }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f01-3",
           "text": {
-            "ja": "500 を返し、panic の値とスタックをログに残す",
-            "en": "Return 500 and log the panic value and stack"
+            "ja": "panic を文字列に変換して 200 で返す",
+            "en": "Convert the panic to a string and return 200"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f01-2",
           "text": {
             "ja": "recover を削除する",
             "en": "Remove recover"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f01-1",
           "text": {
-            "ja": "panic を文字列に変換して 200 で返す",
-            "en": "Convert the panic to a string and return 200"
+            "ja": "500 を返し、panic の値とスタックをログに残す",
+            "en": "Return 500 and log the panic value and stack"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "プロセスが落ちない代わりに、失敗したリクエストが成功として扱われ、クライアントの再試行や監視が働かない。500 とログが正しい。",
         "en": "The process survives, but the failed request looks successful and retries and monitoring never trigger. Return 500 and log it."
@@ -114,52 +112,52 @@
       ],
       "reasonOptions": [
         {
-          "id": "r-correct",
+          "id": "r-f02-1",
           "text": {
             "ja": "ハンドラ全体を無条件に recover しており、プログラムのバグまで隠す",
             "en": "The whole handler is recovered unconditionally, hiding programming bugs"
           }
         },
         {
-          "id": "r-x1",
-          "text": {
-            "ja": "recover は goroutine をまたげない",
-            "en": "recover does not cross goroutines"
-          }
-        },
-        {
-          "id": "r-x2",
+          "id": "r-f02-3",
           "text": {
             "ja": "defer は panic 時に実行されない",
             "en": "defer does not run on panic"
           }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "recover は goroutine をまたげない",
+            "en": "recover does not cross goroutines"
+          }
         }
       ],
-      "correctReasonId": "r-correct",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
         {
-          "id": "f-correct",
+          "id": "f-f02-1",
           "text": {
             "ja": "ミドルウェアで境界を 1 箇所に限定し、ログと 500 に統一する",
             "en": "Confine recovery to one middleware boundary with logging and 500"
           }
         },
         {
-          "id": "f-x1",
+          "id": "f-f02-2",
           "text": {
             "ja": "各ハンドラに recover を追加する",
             "en": "Add recover to every handler"
           }
         },
         {
-          "id": "f-x2",
+          "id": "f-f02-3",
           "text": {
             "ja": "panic を error に変換して握りつぶす",
             "en": "Convert panics to errors and swallow them"
           }
         }
       ],
-      "correctFixId": "f-correct",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "境界を決めずに各所で recover すると、nil 参照などの実装バグが「正常応答」に化けて原因追跡が難しくなる。HTTP の境界で 1 回だけ recover する。",
         "en": "Scattered recovery turns nil-pointer bugs into normal responses and makes them hard to trace. Recover once at the HTTP boundary."

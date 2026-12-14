@@ -1,16 +1,14 @@
 {
   "id": "sql-006",
-  "version": 1,
+  "version": 2,
   "language": "sql",
   "difficulty": "intermediate",
   "tags": [
-    "null",
-    "not-in",
-    "three-valued-logic"
+    "sql"
   ],
   "title": {
-    "ja": "NULL を含むサブクエリの NOT IN",
-    "en": "NOT IN against a nullable subquery"
+    "ja": "BAN フィルタ付きユーザー一覧",
+    "en": "User list with a ban filter"
   },
   "context": {
     "ja": "BAN されていないユーザーを取得するクエリ。bans.user_id は NULL 可。",
@@ -48,52 +46,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-3",
           "text": {
-            "ja": "NOT IN と NULL の三値論理で結果が空になる",
-            "en": "NOT IN with NULL follows three-valued logic and yields no rows"
+            "ja": "id の型が違う",
+            "en": "The id types differ"
           }
         },
         {
-          "id": "r2",
+          "id": "r-f01-2",
           "text": {
             "ja": "bans テーブルが空",
             "en": "The bans table is empty"
           }
         },
         {
-          "id": "r3",
+          "id": "r-f01-1",
           "text": {
-            "ja": "id の型が違う",
-            "en": "The id types differ"
+            "ja": "NOT IN と NULL の三値論理で結果が空になる",
+            "en": "NOT IN with NULL follows three-valued logic and yields no rows"
           }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
           "text": {
-            "ja": "NOT EXISTS に書き換える（correlated subquery）",
-            "en": "Rewrite with NOT EXISTS"
+            "ja": "LEFT JOIN にする",
+            "en": "Use a LEFT JOIN"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "サブクエリに WHERE user_id IS NOT NULL を足す",
             "en": "Add WHERE user_id IS NOT NULL to the subquery"
           }
         },
         {
-          "id": "f3",
+          "id": "f-f01-1",
           "text": {
-            "ja": "LEFT JOIN にする",
-            "en": "Use a LEFT JOIN"
+            "ja": "NOT EXISTS に書き換える（correlated subquery）",
+            "en": "Rewrite with NOT EXISTS"
           }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "id NOT IN (1, NULL) は id <> 1 AND id <> NULL と同義で、NULL との比較は UNKNOWN です。サブクエリに NULL が 1 行でもあると WHERE 全体が成立せず、BAN されていないユーザーも含めて 0 件になります。",
         "en": "id NOT IN (1, NULL) means id <> 1 AND id <> NULL, and comparisons with NULL are UNKNOWN. One NULL row in the subquery makes the whole WHERE fail, returning zero rows even for non-banned users."

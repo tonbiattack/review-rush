@@ -1,16 +1,15 @@
 {
   "id": "ts-012",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
     "validation",
-    "number",
-    "query-param"
+    "number"
   ],
   "title": {
-    "ja": "Number にそのまま変換するクエリパラメータ",
-    "en": "A query parameter converted with Number"
+    "ja": "クエリパラメータの limit 読み取り",
+    "en": "Reading the limit query parameter"
   },
   "context": {
     "ja": "一覧 API の limit を読む関数。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "未指定・不正値の扱いが無く、0 や NaN がそのまま下流へ流れる",
             "en": "Missing and invalid values are not handled, so 0 or NaN flows downstream"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "Number が文字列を厳密に変換する",
-            "en": "Number converts strings strictly"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "searchParams が空を返す",
             "en": "searchParams returns empty"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "Number が文字列を厳密に変換する",
+            "en": "Number converts strings strictly"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "parseInt を使う",
+            "en": "Use parseInt"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "既定値・範囲・整数であることを検証してから使う",
             "en": "Validate presence, integer-ness and a range before use"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "Number.isFinite で確認する",
             "en": "Check with Number.isFinite"
           }
-        },
-        {
-          "id": "f3",
-          "text": {
-            "ja": "parseInt を使う",
-            "en": "Use parseInt"
-          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "パラメータ未指定では get が null、Number(null) は 0 になります。不正文字列は NaN になり、そのままの値で LIMIT NaN を組み立てると DB エラーになります。上限・下限と既定値を明示する必要があります。",
         "en": "A missing parameter yields null, and Number(null) is 0. An invalid string yields NaN, which breaks LIMIT NaN downstream. Define defaults and clamp the range explicitly."

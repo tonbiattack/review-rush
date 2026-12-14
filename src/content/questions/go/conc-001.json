@@ -1,12 +1,14 @@
 {
   "id": "conc-001",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
-  "tags": ["goroutine", "mutex", "race", "cache"],
+  "tags": [
+    "cache"
+  ],
   "title": {
-    "ja": "共有キャッシュの排他制御",
-    "en": "Locking in a shared cache"
+    "ja": "キャッシュの読み書き",
+    "en": "Cache reads and writes"
   },
   "context": {
     "ja": "複数のリクエストハンドラから同時に読まれるインメモリキャッシュ。Snapshot は管理画面のダンプ用。",
@@ -30,51 +32,145 @@
       "id": "f01",
       "category": "concurrency",
       "severity": "critical",
-      "anchors": [{ "file": "cache", "side": "new", "start": 10, "end": 16 }],
+      "anchors": [
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 10,
+          "end": 16
+        }
+      ],
       "reasonOptions": [
-        { "id": "unlocked-map", "text": { "ja": "Set/Get がロックを取らず、map の同時アクセスで data race になる", "en": "Set/Get take no lock, so concurrent map access is a data race" } },
-        { "id": "rwmutex-missing", "text": { "ja": "RWMutex ではなく Mutex を使っている", "en": "A Mutex is used instead of an RWMutex" } },
-        { "id": "nil-map", "text": { "ja": "data が nil のまま書き込んでいる", "en": "The map is written while nil" } }
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "RWMutex ではなく Mutex を使っている",
+            "en": "A Mutex is used instead of an RWMutex"
+          }
+        },
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "Set/Get がロックを取らず、map の同時アクセスで data race になる",
+            "en": "Set/Get take no lock, so concurrent map access is a data race"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "data が nil のまま書き込んでいる",
+            "en": "The map is written while nil"
+          }
+        }
       ],
-      "correctReasonId": "unlocked-map",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
-        { "id": "lock-both", "text": { "ja": "Set と Get の両方でロックする（読み取りは RLock）", "en": "Lock in both Set and Get (RLock for reads)" } },
-        { "id": "atomic-map", "text": { "ja": "map を atomic.Value に置き換える", "en": "Replace the map with atomic.Value" } },
-        { "id": "single-goroutine", "text": { "ja": "呼び出し側を単一 goroutine に制限する", "en": "Restrict callers to a single goroutine" } }
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "呼び出し側を単一 goroutine に制限する",
+            "en": "Restrict callers to a single goroutine"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "map を atomic.Value に置き換える",
+            "en": "Replace the map with atomic.Value"
+          }
+        },
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "Set と Get の両方でロックする（読み取りは RLock）",
+            "en": "Lock in both Set and Get (RLock for reads)"
+          }
+        }
       ],
-      "correctFixId": "lock-both",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "Go の map は並行書き込みで panic するか、無言で破壊される。mu があるのに Set/Get が使っておらず、-race で検出される典型的なレース。RWMutex にして読み取りを RLock にすると競合を減らせる。",
         "en": "Go maps panic or silently corrupt on concurrent writes. mu exists but Set/Get never use it — a textbook race caught by -race. Prefer RWMutex with RLock for reads."
       },
       "correctedCode": "func (c *Cache) Set(k, v string) { c.mu.Lock(); defer c.mu.Unlock(); c.data[k] = v }",
-      "title": { "ja": "ロックなしの map アクセス", "en": "Map access without locking" }
+      "title": {
+        "ja": "ロックなしの map アクセス",
+        "en": "Map access without locking"
+      }
     },
     {
       "id": "f02",
       "category": "concurrency",
       "severity": "high",
-      "anchors": [{ "file": "cache", "side": "new", "start": 18, "end": 22 }],
+      "anchors": [
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 18,
+          "end": 22
+        }
+      ],
       "reasonOptions": [
-        { "id": "returns-internal", "text": { "ja": "内部 map をそのまま返し、呼び出し元の書き込みがロック外でキャッシュを壊す", "en": "The internal map is returned directly, so caller writes bypass the lock and corrupt the cache" } },
-        { "id": "lock-too-long", "text": { "ja": "ロック保持中に重い処理をしている", "en": "Heavy work runs while holding the lock" } },
-        { "id": "copy-cost", "text": { "ja": "コピーのコストが高い", "en": "Copying is expensive" } }
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "内部 map をそのまま返し、呼び出し元の書き込みがロック外でキャッシュを壊す",
+            "en": "The internal map is returned directly, so caller writes bypass the lock and corrupt the cache"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "コピーのコストが高い",
+            "en": "Copying is expensive"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "ロック保持中に重い処理をしている",
+            "en": "Heavy work runs while holding the lock"
+          }
+        }
       ],
-      "correctReasonId": "returns-internal",
+      "correctReasonId": "r-f02-1",
       "fixOptions": [
-        { "id": "copy-inside", "text": { "ja": "ロック内で map をコピーして返す", "en": "Copy the map while holding the lock and return the copy" } },
-        { "id": "return-pointer", "text": { "ja": "map へのポインタを返す", "en": "Return a pointer to the map" } },
-        { "id": "document", "text": { "ja": "読み取り専用であることをコメントで明記する", "en": "Document that callers must not modify it" } }
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "map へのポインタを返す",
+            "en": "Return a pointer to the map"
+          }
+        },
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "ロック内で map をコピーして返す",
+            "en": "Copy the map while holding the lock and return the copy"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "読み取り専用であることをコメントで明記する",
+            "en": "Document that callers must not modify it"
+          }
+        }
       ],
-      "correctFixId": "copy-inside",
+      "correctFixId": "f-f02-1",
       "explanation": {
         "ja": "map は参照型なので、返した map への代入はロックなしで内部状態を書き換える。Snapshot の利用側が JSON 化の前に並べ替えや削除をするとレースになる。ロック内で新しい map へコピーする。",
         "en": "Maps are reference types: writing to the returned map mutates internal state without the lock. If a consumer sorts or deletes before serializing, it races. Copy into a fresh map under the lock."
       },
       "correctedCode": "out := make(map[string]string, len(c.data)); for k, v := range c.data { out[k] = v }; return out",
-      "title": { "ja": "内部状態の参照を漏らしている", "en": "Internal state leaks by reference" }
+      "title": {
+        "ja": "内部状態の参照を漏らしている",
+        "en": "Internal state leaks by reference"
+      }
     }
   ],
-  "source": { "type": "original" },
+  "source": {
+    "type": "original"
+  },
   "reviewStatus": "reviewed"
 }

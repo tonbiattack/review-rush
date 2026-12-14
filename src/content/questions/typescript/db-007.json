@@ -1,16 +1,15 @@
 {
   "id": "db-007",
-  "version": 1,
+  "version": 2,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
     "pagination",
-    "offset",
     "prisma"
   ],
   "title": {
-    "ja": "深い OFFSET ページング",
-    "en": "Deep OFFSET pagination"
+    "ja": "テナント投稿一覧の API",
+    "en": "Tenant post list API"
   },
   "context": {
     "ja": "テナントの投稿一覧をページングする API。",
@@ -48,52 +47,52 @@
       },
       "reasonOptions": [
         {
-          "id": "r1",
+          "id": "r-f01-1",
           "text": {
             "ja": "OFFSET により深いページほど全走査になる",
             "en": "OFFSET scans more rows the deeper the page"
           }
         },
         {
-          "id": "r2",
-          "text": {
-            "ja": "orderBy が無い",
-            "en": "There is no orderBy"
-          }
-        },
-        {
-          "id": "r3",
+          "id": "r-f01-3",
           "text": {
             "ja": "take が小さすぎる",
             "en": "take is too small"
           }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "orderBy が無い",
+            "en": "There is no orderBy"
+          }
         }
       ],
-      "correctReasonId": "r1",
+      "correctReasonId": "r-f01-1",
       "fixOptions": [
         {
-          "id": "f1",
+          "id": "f-f01-3",
+          "text": {
+            "ja": "page を 0 に固定する",
+            "en": "Pin page to 0"
+          }
+        },
+        {
+          "id": "f-f01-1",
           "text": {
             "ja": "createdAt と id のカーソル（keyset ページング）に変える",
             "en": "Switch to a createdAt+id cursor (keyset pagination)"
           }
         },
         {
-          "id": "f2",
+          "id": "f-f01-2",
           "text": {
             "ja": "take を大きくする",
             "en": "Increase take"
           }
-        },
-        {
-          "id": "f3",
-          "text": {
-            "ja": "page を 0 に固定する",
-            "en": "Pin page to 0"
-          }
         }
       ],
-      "correctFixId": "f1",
+      "correctFixId": "f-f01-1",
       "explanation": {
         "ja": "OFFSET は指定行数ぶんを読み飛ばすのではなく、データベースが手前の行を生成して捨てます。ページが深いほど走査行数が増え、レスポンスが比例して遅くなります。",
         "en": "OFFSET does not skip rows without reading them: the database generates and discards all preceding rows. Deeper pages scan more rows and responses slow down proportionally."

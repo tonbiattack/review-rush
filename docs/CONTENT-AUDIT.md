@@ -54,3 +54,38 @@
 
 - SQL 教材 7 問に正常コードがない（正常コードの全体比率は 22/105 = 21% で要件を満たすが、言語別では SQL が 0%）。
 - 「再現コードのコンパイル実行」は未導入。意味の妥当性は監査記録と解説・単体の作法チェックで担保している。
+
+## Issue #30 での教材更新（2026-12-15）
+
+対象: `src/content/questions` の全 108 問・117 指摘（正常コード 22 問 / 20.4%）。
+
+### 正解ヒントの除去
+
+- 問題タイトルを、欠陥や正常例を直接示す表現から対象シナリオの表現へ変更した（全 105 問のうち約 85 問）。検出器を `leaky-title` / `leaky-tag` / `leaky-option-id` として追加し、CI でエラーにする。
+- 難易度・ヒントを含むタグ（`normal` / `clean` / `race` / `sql-injection` / `n+1` / `deadlock` 等）を中立語に置き換え、タグから正常コードやカテゴリを推測できないようにした。
+- 選択肢 ID を全 finding で `r-<findingId>-<n>` / `f-<findingId>-<n>` に正規化し、`correct` などを含む ID を廃止した。
+- 選択肢の並びを決定論的にシャッフルし、正解位置を先頭固定から分散させた（`tests/unit/content.test.ts` で先頭固定でないことを検証）。
+- ヒントを含む context 12 問を書き換え、全問の `version` を 2 に上げた。
+
+### 複数ファイル・複数正解の問題
+
+| 問題 | 言語 / 難易度 | ファイル数 | テーマと採点 |
+| --- | --- | --- | --- |
+| `go-010` | Go / intermediate | 4 | 決済と注文保存の補償。`acceptedFixIds` に 2 つの妥当な修正（返金 or pending 化）を登録。ハンドラの内部エラー露出も独立した finding |
+| `ts-013` | TypeScript / advanced | 3 | 冪等キーの同時リクエスト、上流再試行での二重課金、期限切れ記録。`acceptedFixIds` 2 つ + 仕様依存の判断 |
+| `py-015` | Python / intermediate | 4 | 公開状態と配信物の不一致、処理前 ack、ストレージ呼び出しのタイムアウトなし。`acceptedFixIds` 2 つ |
+
+3 問とも複数ファイルに指摘または正常な差分を含み、`acceptedReasonIds` / `acceptedFixIds` の別解採点を回帰テスト（`tests/unit/scoring.test.ts`）で検証している。
+
+### 難易度
+
+- 推論段階・影響範囲・必要知識で定義した基準と代表問題を `docs/DIFFICULTY.md` に記載した（各段階の代表問題は単体テストでも存在を検証）。
+- `perf-001` / `perf-008` / `test-001` を beginner から intermediate に変更した（現分布: beginner 39 / intermediate 58 / advanced 11）。
+
+### 追加された回帰テスト
+
+- 回答漏洩: 正解ヒントのタイトル・タグ・選択肢 ID、および本番教材全問の検証。
+- 複数の妥当解: `acceptedReasonIds` / `acceptedFixIds` の別解でも満点、許容されない修正案は部分点。
+- 誤指摘: 正常コードへの指摘は 0 点、定位外の指摘は 0 点かつ偽陽性 1 件。
+- 重大見逃し: 重大度 high の見逃しが `majorMisses` に計上されること。
+- カジュアルモード: 根拠から分類・重大度を導出する `findingForReason` の単体テストと既存 E2E を維持。

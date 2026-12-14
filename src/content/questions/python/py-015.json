@@ -1,0 +1,282 @@
+{
+  "id": "py-015",
+  "version": 1,
+  "language": "python",
+  "difficulty": "intermediate",
+  "tags": [
+    "async",
+    "database",
+    "error-handling",
+    "python"
+  ],
+  "title": {
+    "ja": "記事公開の保存と配信",
+    "en": "Publishing an article: persistence and delivery"
+  },
+  "context": {
+    "ja": "記事を公開する非同期ワーカー。DB の記事を published に更新し、HTML をストレージへアップロードして公開する。今回の PR はワーカーとアップロード処理を追加した。",
+    "en": "An async worker that publishes articles. It marks the article published in the database and uploads the HTML to storage. This pull request adds the worker and upload flow."
+  },
+  "requirements": {
+    "ja": "公開処理の途中で失敗しても、配信物のない published 状態を残さないこと。失敗したメッセージは再試行されること。ストレージが応答しない場合もワーカーを待たせ続けないこと。",
+    "en": "A failure during publishing must not leave an article marked published without its artifact. Failed messages must be retried. An unresponsive storage must not block the worker indefinitely."
+  },
+  "environment": {
+    "ja": "Python 3.12 / httpx 0.27 / メッセージブローカは ack の無いメッセージを再配信する",
+    "en": "Python 3.12 / httpx 0.27 / the broker redelivers messages that were not acked"
+  },
+  "files": [
+    {
+      "id": "publish",
+      "path": "app/tasks/publish.py",
+      "language": "python",
+      "before": "from app.repo.articles import ArticleRepository\nfrom app.storage.client import StorageClient\n\n\nclass PublishService:\n    def __init__(self, repo: ArticleRepository, storage: StorageClient) -> None:\n        self.repo = repo\n        self.storage = storage\n\n    async def publish(self, article_id: int, body: bytes) -> str:\n        article = await self.repo.get(article_id)\n        article[\"status\"] = \"published\"\n        await self.repo.save(article)\n        url = await self.storage.upload(f\"articles/{article_id}.html\", body)\n        return url\n",
+      "after": "from app.repo.articles import ArticleRepository\nfrom app.storage.client import StorageClient\n\n\nclass PublishService:\n    def __init__(self, repo: ArticleRepository, storage: StorageClient) -> None:\n        self.repo = repo\n        self.storage = storage\n\n    async def publish(self, article_id: int, body: bytes) -> str:\n        article = await self.repo.get(article_id)\n        article[\"status\"] = \"published\"\n        await self.repo.save(article)\n        url = await self.storage.upload(f\"articles/{article_id}.html\", body)\n        return url\n"
+    },
+    {
+      "id": "repo",
+      "path": "app/repo/articles.py",
+      "language": "python",
+      "before": "from typing import Any\n\n\nclass ArticleRepository:\n    def __init__(self, session: Any) -> None:\n        self.session = session\n\n    async def get(self, article_id: int) -> dict[str, Any]:\n        row = await self.session.fetch_one(\n            \"SELECT id, title, status, body FROM articles WHERE id = :id\",\n            {\"id\": article_id},\n        )\n        return dict(row)\n\n    async def save(self, article: dict[str, Any]) -> None:\n        await self.session.execute(\n            \"UPDATE articles SET title = :title, status = :status, body = :body WHERE id = :id\",\n            {\n                \"id\": article[\"id\"],\n                \"title\": article[\"title\"],\n                \"status\": article[\"status\"],\n                \"body\": article[\"body\"],\n            },\n        )\n        await self.session.commit()\n",
+      "after": "from typing import Any\n\n\nclass ArticleRepository:\n    def __init__(self, session: Any) -> None:\n        self.session = session\n\n    async def get(self, article_id: int) -> dict[str, Any]:\n        row = await self.session.fetch_one(\n            \"SELECT id, title, status, body FROM articles WHERE id = :id\",\n            {\"id\": article_id},\n        )\n        return dict(row)\n\n    async def save(self, article: dict[str, Any]) -> None:\n        await self.session.execute(\n            \"UPDATE articles SET title = :title, status = :status, body = :body WHERE id = :id\",\n            {\n                \"id\": article[\"id\"],\n                \"title\": article[\"title\"],\n                \"status\": article[\"status\"],\n                \"body\": article[\"body\"],\n            },\n        )\n        await self.session.commit()\n"
+    },
+    {
+      "id": "storage",
+      "path": "app/storage/client.py",
+      "language": "python",
+      "before": "import httpx\n\n\nclass StorageClient:\n    def __init__(self, base_url: str) -> None:\n        self.base_url = base_url.rstrip(\"/\")\n\n    async def upload(self, key: str, body: bytes) -> str:\n        url = f\"{self.base_url}/{key}\"\n        async with httpx.AsyncClient() as client:\n            response = await client.put(url, content=body)\n            response.raise_for_status()\n        return url\n",
+      "after": "import httpx\n\n\nclass StorageClient:\n    def __init__(self, base_url: str) -> None:\n        self.base_url = base_url.rstrip(\"/\")\n\n    async def upload(self, key: str, body: bytes) -> str:\n        url = f\"{self.base_url}/{key}\"\n        async with httpx.AsyncClient() as client:\n            response = await client.put(url, content=body)\n            response.raise_for_status()\n        return url\n"
+    },
+    {
+      "id": "worker",
+      "path": "app/tasks/worker.py",
+      "language": "python",
+      "before": "from app.tasks.publish import PublishService\n\n\nclass PublishWorker:\n    def __init__(self, service: PublishService) -> None:\n        self.service = service\n\n    async def handle(self, message: dict[str, object]) -> None:\n        article_id = int(message[\"article_id\"])\n        body = message[\"body\"]\n        try:\n            await self.service.publish(article_id, body)\n        finally:\n            message[\"ack\"]()\n",
+      "after": "from app.tasks.publish import PublishService\n\n\nclass PublishWorker:\n    def __init__(self, service: PublishService) -> None:\n        self.service = service\n\n    async def handle(self, message: dict[str, object]) -> None:\n        article_id = int(message[\"article_id\"])\n        body = message[\"body\"]\n        message[\"ack\"]()\n        try:\n            await self.service.publish(article_id, body)\n        except Exception:\n            return\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "publish",
+          "side": "new",
+          "start": 13,
+          "end": 14
+        }
+      ],
+      "title": {
+        "ja": "公開状態と配信物が一致しない",
+        "en": "Published state and artifact can diverge"
+      },
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "DB を published にしてからアップロードしており、アップロード失敗時に配信物のない published 記事が残る",
+            "en": "The DB is marked published before the upload, so an upload failure leaves a published article with no artifact"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "アップロードしてから DB を更新しているため、DB 失敗時に孤児ファイルが残る",
+            "en": "The upload happens before the DB update, leaving orphan files when the DB update fails"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "save がトランザクション外で commit するため、記事の更新が二重に適用される",
+            "en": "save commits outside a transaction, so article updates are applied twice"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "アップロードを先に完了させ、成功後に published へ遷移させる（DB 失敗時はアップロードを削除する）",
+            "en": "Complete the upload first, switch to published only after success, and delete the uploaded object if the DB update fails"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "pending で保存し、アップロード成功後に確定する状態遷移にして、失敗時は補償する",
+            "en": "Save as pending, finalize only after a successful upload, and compensate on failure"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "アップロードのリトライ回数を増やし、DB の更新順序は変えない",
+            "en": "Increase upload retries without changing the order of DB updates"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
+      ],
+      "explanation": {
+        "ja": "DB を published に確定してからアップロードするため、アップロードが失敗すると「公開済みなのに HTML が無い」記事が残る。アップロードを先に成功させてから公開状態へ遷移させるか、pending の状態遷移と補償を入れる。",
+        "en": "The DB is committed as published before the upload, so a failed upload leaves a published article with no HTML. Either upload first and then transition to published, or introduce a pending state with compensation."
+      },
+      "correctedCode": "        article = await self.repo.get(article_id)\n        article[\"status\"] = \"pending\"\n        await self.repo.save(article)\n        url = await self.storage.upload(f\"articles/{article_id}.html\", body)\n        article[\"status\"] = \"published\"\n        await self.repo.save(article)\n        return url"
+    },
+    {
+      "id": "f02",
+      "category": "error-handling",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "worker",
+          "side": "new",
+          "start": 11,
+          "end": 15
+        }
+      ],
+      "title": {
+        "ja": "失敗した公開処理が再配信されない",
+        "en": "Failed publishes are never redelivered"
+      },
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "処理完了前に ack し、例外も握りつぶしているため、失敗したメッセージが再試行されず失われる",
+            "en": "The message is acked before processing and exceptions are swallowed, so a failed publish is never retried and is lost"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "ack が非同期メソッドではない",
+            "en": "ack is not an async method"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "article_id の型変換が失敗する",
+            "en": "The article_id conversion fails"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "処理が成功してから ack し、失敗時は ack せず例外を伝える",
+            "en": "Ack only after the publish succeeds, and on failure do not ack; let the error propagate"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "失敗時は nack で再キューし、成功時だけ ack する",
+            "en": "On failure nack to requeue, and ack only on success"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "例外を握りつぶして成功時と同じように ack する",
+            "en": "Swallow the exception and ack as if it succeeded"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1",
+        "f-f02-2"
+      ],
+      "explanation": {
+        "ja": "メッセージを処理前に ack してしまうと、ここで例外が出てもブローカは配信済みと判断し再試行しない。さらに except で握りつぶすためエラーも観測できない。成功後に ack するか、失敗時に nack して再キューする。",
+        "en": "Acking before processing lets the broker consider the message delivered even if publishing fails, so it is never retried; swallowing the exception hides the error as well. Ack only after success, or nack to requeue on failure."
+      },
+      "correctedCode": "        try:\n            await self.service.publish(article_id, body)\n        except Exception:\n            message[\"nack\"](requeue=True)\n            raise\n        message[\"ack\"]()"
+    },
+    {
+      "id": "f03",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "storage",
+          "side": "new",
+          "start": 11,
+          "end": 11
+        }
+      ],
+      "title": {
+        "ja": "ストレージ呼び出しが返らないとワーカーが止まる",
+        "en": "A stalled storage call blocks the worker"
+      },
+      "reasonOptions": [
+        {
+          "id": "r-f03-1",
+          "text": {
+            "ja": "httpx のタイムアウトを設定しておらず、ストレージが応答しないと awaited put が待ち続けてワーカーを占有する",
+            "en": "No httpx timeout is configured, so an unresponsive storage keeps the awaited put pending and blocks the worker"
+          }
+        },
+        {
+          "id": "r-f03-2",
+          "text": {
+            "ja": "AsyncClient を毎回生成している",
+            "en": "A new AsyncClient is created on every call"
+          }
+        },
+        {
+          "id": "r-f03-3",
+          "text": {
+            "ja": "raise_for_status があるため失敗が検知できない",
+            "en": "raise_for_status prevents failures from being detected"
+          }
+        }
+      ],
+      "correctReasonId": "r-f03-1",
+      "fixOptions": [
+        {
+          "id": "f-f03-1",
+          "text": {
+            "ja": "httpx.Timeout を指定し、接続・読み取り・書き込みの上限時間を設ける",
+            "en": "Set httpx.Timeout with connect, read, and write limits"
+          }
+        },
+        {
+          "id": "f-f03-2",
+          "text": {
+            "ja": "AsyncClient を使い回して接続を再利用する",
+            "en": "Reuse the AsyncClient to reuse connections"
+          }
+        },
+        {
+          "id": "f-f03-3",
+          "text": {
+            "ja": "response の後始末を finally で行う",
+            "en": "Close the response in a finally block"
+          }
+        }
+      ],
+      "correctFixId": "f-f03-1",
+      "explanation": {
+        "ja": "httpx は既定でタイムアウトを設定していないため、ストレージが応答しないと put が無期限に待つ。ワーカーの並列数は有限なので、他のジョブも処理できなくなる。Timeout を明示して失敗として扱う。",
+        "en": "httpx sets no default timeout, so an unresponsive storage leaves the put pending indefinitely. With a finite worker pool, other jobs stop as well. Set an explicit timeout so the call fails instead."
+      },
+      "correctedCode": "async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:\n    response = await client.put(url, content=body)\n    response.raise_for_status()"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "verified"
+}
