@@ -1,0 +1,178 @@
+{
+  "id": "db-004",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "database",
+    "orm",
+    "n+1"
+  ],
+  "title": {
+    "ja": "ORM のループ内クエリ",
+    "en": "Queries inside an ORM loop"
+  },
+  "context": {
+    "ja": "ユーザー一覧と各ユーザーの投稿を返す API。Prisma を使っている。",
+    "en": "An API returning users and their posts, backed by Prisma."
+  },
+  "requirements": {
+    "ja": "追加クエリを件数分発行せず、1 ページ分を一定時間で返す。",
+    "en": "Return a page without issuing one query per user, within a predictable time."
+  },
+  "files": [
+    {
+      "id": "dashboard",
+      "path": "src/api/dashboard.ts",
+      "language": "typescript",
+      "before": "",
+      "after": "import { prisma } from './db';\n\nexport async function dashboard() {\n  const users = await prisma.user.findMany();\n  const result: unknown[] = [];\n  for (const user of users) {\n    const posts = await prisma.post.findMany({ where: { authorId: user.id } });\n    result.push({ ...user, posts });\n  }\n  return result;\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "database",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "dashboard",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "ユーザーごとに投稿クエリを発行する N+1 になっている",
+            "en": "It issues one post query per user: an N+1 problem"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "findMany はトランザクションを開始する",
+            "en": "findMany starts a transaction"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "authorId が外部キーでない",
+            "en": "authorId is not a foreign key"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "include で関連を 1 クエリ（または 2 クエリ）にまとめる",
+            "en": "Load the relation with include in one or two queries"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "for を Promise.all にする",
+            "en": "Wrap the loop in Promise.all"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "findMany に LIMIT を付ける",
+            "en": "Add a LIMIT to findMany"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "ユーザー 100 人で 101 クエリになる。Prisma の include や relationLoadStrategy を使えば、関連をまとめて取得できる。",
+        "en": "A hundred users means 101 queries. Use include or relation load strategies to fetch relations in bulk."
+      },
+      "correctedCode": "const users = await prisma.user.findMany({ include: { posts: true } });",
+      "title": {
+        "ja": "ユーザーごとに投稿クエリ",
+        "en": "One post query per user"
+      }
+    },
+    {
+      "id": "f02",
+      "category": "performance",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "dashboard",
+          "side": "new",
+          "start": 4,
+          "end": 4
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "全ユーザーを無制限に取得しており、データ増加でレスポンスが破綻する",
+            "en": "It fetches every user without a limit, so responses collapse as data grows"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "findMany は常に全件を返す",
+            "en": "findMany always returns every row"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "user.id が文字列でない",
+            "en": "user.id is not a string"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "カーソルかページネーションで上限を設ける",
+            "en": "Add a bound with cursor or page pagination"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "キャッシュを追加する",
+            "en": "Add a cache"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "include を外す",
+            "en": "Remove include"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "ユーザーが数万人になると全件取得はメモリと転送量で破綻する。API では必ず件数上限を設ける。",
+        "en": "At tens of thousands of users, fetching all of them exhausts memory and bandwidth. Always bound API queries."
+      },
+      "correctedCode": "const users = await prisma.user.findMany({ take: 50, skip });",
+      "title": {
+        "ja": "全件取得で上限が無い",
+        "en": "Unbounded fetch"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

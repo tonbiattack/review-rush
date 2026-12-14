@@ -1,0 +1,178 @@
+{
+  "id": "conc-004",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "concurrency",
+    "promise",
+    "backpressure"
+  ],
+  "title": {
+    "ja": "無制限の並列取得",
+    "en": "Unbounded parallel fetching"
+  },
+  "context": {
+    "ja": "ID の一覧から各アイテムを取得する。",
+    "en": "Fetch every item in an ID list."
+  },
+  "requirements": {
+    "ja": "1 万件の ID でも同時接続を一定数に抑え、1 件の失敗で全体を無駄にしない。",
+    "en": "Keep concurrency bounded even for ten thousand IDs, and do not lose all results when one item fails."
+  },
+  "files": [
+    {
+      "id": "loader",
+      "path": "src/items/load-all.ts",
+      "language": "typescript",
+      "before": "",
+      "after": "export async function loadAll<T>(\n  ids: string[],\n  fetchOne: (id: string) => Promise<T>,\n): Promise<T[]> {\n  return Promise.all(ids.map((id) => fetchOne(id)));\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "loader",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "全 ID を同時に実行しており、件数に比例して接続とメモリを消費する",
+            "en": "All IDs run at once, consuming connections and memory proportional to the input"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "Promise.all は直列実行する",
+            "en": "Promise.all runs tasks serially"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "map は非同期関数を扱えない",
+            "en": "map cannot handle async functions"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "同時実行数を制限する（プールやセマフォで 5〜20 件ずつ）",
+            "en": "Limit concurrency with a pool or semaphore, five to twenty at a time"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "for ループで 1 件ずつ await する",
+            "en": "await one by one in a for loop"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "setTimeout でずらす",
+            "en": "Stagger with setTimeout"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "1 万件を一斉に投げると、ソケット枯渇・レート制限・メモリ増加を招く。同時実行数を絞ればスループットを保ちつつ安定する。",
+        "en": "Firing ten thousand requests exhausts sockets, triggers rate limits and spikes memory. A concurrency cap keeps throughput while staying stable."
+      },
+      "correctedCode": "return pMap(ids, fetchOne, { concurrency: 10 });",
+      "title": {
+        "ja": "同時実行数が無制限",
+        "en": "Unbounded concurrency"
+      }
+    },
+    {
+      "id": "f02",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "loader",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "1 件でも失敗すると全体が reject し、成功済みの結果も失われる",
+            "en": "A single failure rejects everything, discarding successful results"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "エラーが握りつぶされる",
+            "en": "Errors are swallowed"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "Promise.all は 2 件までしか扱えない",
+            "en": "Promise.all handles at most two items"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "allSettled で部分結果を返し、失敗だけ呼び出し元へ伝える",
+            "en": "Use allSettled to return partial results and surface only failures"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "catch で空配列を返す",
+            "en": "Return an empty array in catch"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "再試行を 10 回にする",
+            "en": "Retry ten times"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "大量取得では 1 件の 404 で全件が失敗扱いになるのは過剰。成功分を活かし、失敗 ID を別に返す设计与する。",
+        "en": "For bulk loads, failing everything on one 404 is excessive. Keep successes and report failed IDs separately."
+      },
+      "correctedCode": "const results = await Promise.allSettled(...)",
+      "title": {
+        "ja": "1 件の失敗で全体が失敗",
+        "en": "One failure fails the batch"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

@@ -1,0 +1,178 @@
+{
+  "id": "sec-004",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "security",
+    "prototype-pollution",
+    "merge"
+  ],
+  "title": {
+    "ja": "オブジェクトの深いマージ",
+    "en": "A deep object merge"
+  },
+  "context": {
+    "ja": "設定ファイルを読み込んで既定値へマージするユーティリティ。",
+    "en": "A utility that merges a config file over defaults."
+  },
+  "requirements": {
+    "ja": "ユーザー入力のキーで Object.prototype を汚染させない。",
+    "en": "User-supplied keys must not pollute Object.prototype."
+  },
+  "files": [
+    {
+      "id": "merge",
+      "path": "src/config/merge.ts",
+      "language": "typescript",
+      "before": "",
+      "after": "export function merge(target: any, source: any): any {\n  for (const key in source) {\n    if (typeof source[key] === 'object' && source[key] !== null) {\n      target[key] = merge(target[key] ?? {}, source[key]);\n    } else {\n      target[key] = source[key];\n    }\n  }\n  return target;\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "security",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "merge",
+          "side": "new",
+          "start": 6,
+          "end": 6
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "キーを検証しておらず、__proto__ や constructor でプロトタイプ汚染ができる",
+            "en": "Keys are not validated, so __proto__ or constructor enables prototype pollution"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "target が null の可能性がある",
+            "en": "target may be null"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "typeof の判定が間違っている",
+            "en": "The typeof check is wrong"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "__proto__ / prototype / constructor を拒否し、Object.create(null) など安全なオブジェクトを使う",
+            "en": "Reject __proto__, prototype and constructor, and use null-prototype objects"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "JSON.stringify で比較する",
+            "en": "Compare with JSON.stringify"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "merge を再帰ではなくループにする",
+            "en": "Make merge iterative instead of recursive"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "{\"__proto__\":{\"isAdmin\":true}} をマージすると、以後すべてのオブジェクトが isAdmin を持つ。許可したキーだけをコピーするか、危険なキーを弾く。",
+        "en": "Merging {\"__proto__\":{\"isAdmin\":true}} makes every object appear to be an admin afterwards. Copy allowlisted keys or reject dangerous ones."
+      },
+      "correctedCode": "if (key === \"__proto__\" || key === \"constructor\" || key === \"prototype\") continue;",
+      "title": {
+        "ja": "プロトタイプ汚染",
+        "en": "Prototype pollution"
+      }
+    },
+    {
+      "id": "f02",
+      "category": "security",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "merge",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "for...in は継承したプロパティも列挙するため、意図しないキーまでコピーする",
+            "en": "for...in also enumerates inherited properties and copies unintended keys"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "for...in は配列でしか使えない",
+            "en": "for...in only works on arrays"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "key が string でない",
+            "en": "key is not a string"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "Object.keys / Object.entries で自身のキーだけを列挙する",
+            "en": "Enumerate only own keys with Object.keys or Object.entries"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "Object.prototype を freeze する",
+            "en": "Freeze Object.prototype"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "hasOwnProperty を付けずに続行する",
+            "en": "Continue without hasOwnProperty"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "プロトタイプに追加されたプロパティまでコピーされ、設定に不要な値が混入する。自身の列挙可能キーだけを対象にする。",
+        "en": "Properties added to the prototype are copied too, polluting the config. Iterate only own enumerable keys."
+      },
+      "correctedCode": "for (const key of Object.keys(source)) {",
+      "title": {
+        "ja": "継承プロパティまでコピー",
+        "en": "Inherited properties copied"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

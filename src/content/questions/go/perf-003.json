@@ -1,0 +1,108 @@
+{
+  "id": "perf-003",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "performance",
+    "slice",
+    "allocation"
+  ],
+  "title": {
+    "ja": "先頭への追加で作り直すスライス",
+    "en": "Rebuilding a slice on every prepend"
+  },
+  "context": {
+    "ja": "ID の一覧を逆順にしたい。先頭へ要素を追加している。",
+    "en": "Reverse a list of IDs by prepending each element."
+  },
+  "requirements": {
+    "ja": "要素数に比例した回数の再確保を避ける。",
+    "en": "Avoid reallocating the slice a number of times proportional to its length."
+  },
+  "files": [
+    {
+      "id": "ids",
+      "path": "internal/ids/reverse.go",
+      "language": "go",
+      "before": "",
+      "after": "package ids\n\nfunc Reverse(list []string) []string {\n\tvar out []string\n\tfor _, id := range list {\n\t\tout = append([]string{id}, out...)\n\t}\n\treturn out\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "performance",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "ids",
+          "side": "new",
+          "start": 6,
+          "end": 6
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "毎回新しいスライスを作って全要素をコピーしており、O(n²) になる",
+            "en": "It allocates a new slice and copies every element each time, giving O(n²)"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "append は要素を削除する",
+            "en": "append removes elements"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "string は比較できない",
+            "en": "strings cannot be compared"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "長さを確保したスライスへ後ろから書き込む",
+            "en": "Preallocate the slice and write from the end"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "容量を 2 倍にする",
+            "en": "Double the capacity"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "sort.Strings で並べ替える",
+            "en": "Sort with sort.Strings"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "1 万件で約 5000 万回のコピーが発生する。make([]string, len(list)) で確保し、index を後ろから埋めれば O(n) で済む。",
+        "en": "Ten thousand rows cause about fifty million copies. Allocate the result and fill it from the end for O(n)."
+      },
+      "correctedCode": "out := make([]string, len(list)); for i, id := range list { out[len(list)-1-i] = id }",
+      "title": {
+        "ja": "先頭追加で O(n²)",
+        "en": "O(n²) prepends"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

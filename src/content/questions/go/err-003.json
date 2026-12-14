@@ -1,0 +1,178 @@
+{
+  "id": "err-003",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "error-handling",
+    "panic",
+    "recover"
+  ],
+  "title": {
+    "ja": "recover で 200 を返すハンドラ",
+    "en": "A handler that returns 200 after recover"
+  },
+  "context": {
+    "ja": "HTTP ハンドラで panic を recover している。",
+    "en": "An HTTP handler that recovers panics."
+  },
+  "requirements": {
+    "ja": "panic は 500 として返し、ログに残す。正常時は 200。",
+    "en": "Panics must be returned as 500 and logged; normal requests return 200."
+  },
+  "files": [
+    {
+      "id": "handler",
+      "path": "internal/http/handler.go",
+      "language": "go",
+      "before": "",
+      "after": "package http\n\nimport \"net/http\"\n\nfunc Serve(w http.ResponseWriter, r *http.Request) {\n\tdefer func() {\n\t\tif rec := recover(); rec != nil {\n\t\t\tw.WriteHeader(http.StatusOK)\n\t\t}\n\t}()\n\tprocess(r)\n\tw.WriteHeader(http.StatusOK)\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "handler",
+          "side": "new",
+          "start": 8,
+          "end": 8
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "panic を recover した後に 200 を返し、呼び出し元が障害を検知できない",
+            "en": "After recovering a panic it returns 200, so callers cannot see the failure"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "recover は panic を止められない",
+            "en": "recover cannot stop a panic"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "WriteHeader を 2 回呼ぶと panic する",
+            "en": "Calling WriteHeader twice panics"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "500 を返し、panic の値とスタックをログに残す",
+            "en": "Return 500 and log the panic value and stack"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "recover を削除する",
+            "en": "Remove recover"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "panic を文字列に変換して 200 で返す",
+            "en": "Convert the panic to a string and return 200"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "プロセスが落ちない代わりに、失敗したリクエストが成功として扱われ、クライアントの再試行や監視が働かない。500 とログが正しい。",
+        "en": "The process survives, but the failed request looks successful and retries and monitoring never trigger. Return 500 and log it."
+      },
+      "correctedCode": "log.Printf(\"panic: %v\\n%s\", rec, debug.Stack()); http.Error(w, \"internal error\", http.StatusInternalServerError)",
+      "title": {
+        "ja": "障害を成功として返す",
+        "en": "Failures reported as success"
+      }
+    },
+    {
+      "id": "f02",
+      "category": "design",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "handler",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "ハンドラ全体を無条件に recover しており、プログラムのバグまで隠す",
+            "en": "The whole handler is recovered unconditionally, hiding programming bugs"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "recover は goroutine をまたげない",
+            "en": "recover does not cross goroutines"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "defer は panic 時に実行されない",
+            "en": "defer does not run on panic"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "ミドルウェアで境界を 1 箇所に限定し、ログと 500 に統一する",
+            "en": "Confine recovery to one middleware boundary with logging and 500"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "各ハンドラに recover を追加する",
+            "en": "Add recover to every handler"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "panic を error に変換して握りつぶす",
+            "en": "Convert panics to errors and swallow them"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "境界を決めずに各所で recover すると、nil 参照などの実装バグが「正常応答」に化けて原因追跡が難しくなる。HTTP の境界で 1 回だけ recover する。",
+        "en": "Scattered recovery turns nil-pointer bugs into normal responses and makes them hard to trace. Recover once at the HTTP boundary."
+      },
+      "correctedCode": "func Recover(next http.Handler) http.Handler { ... }",
+      "title": {
+        "ja": "recover がバグを隠す",
+        "en": "Recovery hides bugs"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
