@@ -1,0 +1,115 @@
+{
+  "id": "inc-003",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "advanced",
+  "tags": [
+    "incident",
+    "split-brain",
+    "conflict",
+    "dual-write"
+  ],
+  "title": {
+    "ja": "2 つのプライマリへの同時書き込み",
+    "en": "Writing to two primaries at once"
+  },
+  "context": {
+    "ja": "DB 移行期間中の二重書き込み。実在の分断障害を題材にした創作シナリオ。",
+    "en": "Dual writes during a database migration: an original scenario inspired by a real network partition."
+  },
+  "requirements": {
+    "ja": "分断や片系障害でもデータが矛盾しない。",
+    "en": "Data must stay consistent through partitions and single-node failures."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "save",
+      "path": "src/users/save.ts",
+      "after": "export async function saveUser(user: User, primaryA: Db, primaryB: Db): Promise<void> {\n  await Promise.all([primaryA.write(user), primaryB.write(user)]);\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "save",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "二重書き込みに競合解決の規則が無い",
+        "en": "Dual writes without a conflict resolution rule"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "両系へ書くが、競合時にどちらを正とするかの規則が無い",
+            "en": "Both are written but no rule decides which wins on conflict"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "Promise.all が片方の失敗を待つ",
+            "en": "Promise.all waits on either failure"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "User がイミュータブルでない",
+            "en": "User is not immutable"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "書き込み先を 1 つにし、もう片方はレプリカとして非同期反映にする",
+            "en": "Use a single writer and replicate asynchronously"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "タイムスタンプで後勝ちにする",
+            "en": "Last-write-wins by timestamp"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "リトライする",
+            "en": "Retry"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "2 つのプライマリが分断されると、両方に別の更新が入り、復旧時にどちらが正しいか決められません。Promise.all は片方の失敗を待つだけで、片系だけ成功した状態の補償もしません。単一の書き込み先を決めるか、バージョン・時刻・優先順位による決定的な解決規則と再送の仕組みが必要です。",
+        "en": "When the two primaries split, each takes a different update and recovery has no rule for which wins. Promise.all waits on one failure but never compensates for a half-applied write. Pick a single writer, or add a deterministic resolution rule (version, timestamp, priority) plus a replay mechanism."
+      },
+      "correctedCode": "export async function saveUser(user: User, primary: Db, replica: Db): Promise<void> {\n  await primary.write(user);\n  void replica.replicate(user).catch((error) => {\n    logger.warn(\"replica lag\", { error });\n  });\n}"
+    }
+  ],
+  "source": {
+    "type": "incident",
+    "url": "https://github.blog/2018-10-30-oct21-post-incident-analysis/",
+    "attribution": {
+      "ja": "GitHub の 2018 年ネットワーク分断障害を参考にした創作シナリオ。コードは本教材のオリジナル。",
+      "en": "Original scenario inspired by the GitHub network partition incident of 2018. The code is original to this material."
+    },
+    "license": "Scenario and code are original to this material; the referenced postmortem remains under its publisher's terms."
+  },
+  "reviewStatus": "reviewed"
+}

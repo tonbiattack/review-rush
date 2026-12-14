@@ -38,6 +38,7 @@ npm run test:e2e       # Playwright（初回は npx playwright install chromium�
 
 `src/content/questions/<language>/<id>.json` に配置します。追加後は `npm run content:validate` を通してください。
 スキーマは `src/content/schema/question.schema.json`、人向けの説明は `docs/SPEC.md` にあります。
+事故・障害を題材にした教材の参考資料と取り扱いは [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md) にまとめています。
 
 ## デプロイ
 

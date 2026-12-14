@@ -1,0 +1,115 @@
+{
+  "id": "inc-002",
+  "version": 1,
+  "language": "go",
+  "difficulty": "advanced",
+  "tags": [
+    "incident",
+    "destructive-operation",
+    "dry-run",
+    "guardrail"
+  ],
+  "title": {
+    "ja": "確認も dry-run も無い一括削除",
+    "en": "A bulk delete with no confirmation or dry run"
+  },
+  "context": {
+    "ja": "プレフィックス配下を削除する運用ツール。実在の誤操作障害を題材にした創作シナリオ。",
+    "en": "An operations tool deleting a prefix: an original scenario inspired by a real operator mistake."
+  },
+  "requirements": {
+    "ja": "誤った引数でも本番データを消さない。",
+    "en": "A wrong argument must not destroy production data."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "purge",
+      "path": "cmd/purge/main.go",
+      "after": "func Purge(ctx context.Context, store *Store, prefix string) error {\n\treturn store.DeletePrefix(ctx, prefix)\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "purge",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "破壊的操作に確認・dry-run・件数表示が無い",
+        "en": "A destructive operation without confirmation, dry run or count"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "削除対象の確認・dry-run・件数表示が無く、誤入力がそのまま実行される",
+            "en": "There is no confirmation, dry run or count, so a typo executes directly"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "context が未使用",
+            "en": "context is unused"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "Prefix に誤りがあると panic する",
+            "en": "A wrong Prefix panics"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "件数を表示し、dry-run を既定にし、本番は明示的なフラグ無しでは実行しない",
+            "en": "Print the count, default to dry run, and never execute in production without an explicit flag"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "ログを追加する",
+            "en": "Add logging"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "prefix を定数にする",
+            "en": "Make prefix a constant"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "prefix を 1 文字間違えるだけで意図しない領域を消せます。削除対象の件数を表示し、--dry-run を既定にし、本番では明示的な確認を要求するのが運用ツールの最低条件です。実在の障害でも、単純なコマンドの誤入力が大規模障害の引き金になりました。",
+        "en": "One wrong character in prefix deletes the wrong area. A destructive tool should print the target count, default to --dry-run, and require explicit confirmation in production. Real outages have been triggered by mistyping a simple operational command."
+      },
+      "correctedCode": "func Purge(ctx context.Context, store *Store, prefix string) error {\n\tcount, err := store.CountPrefix(ctx, prefix)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif !*confirm || *dryRun {\n\t\tfmt.Printf(\"would delete %d objects under %q\\n\", count, prefix)\n\t\treturn nil\n\t}\n\treturn store.DeletePrefix(ctx, prefix)\n}"
+    }
+  ],
+  "source": {
+    "type": "incident",
+    "url": "https://aws.amazon.com/message/41926/",
+    "attribution": {
+      "ja": "AWS S3 の 2017 年障害（誤ったコマンド実行）を参考にした創作シナリオ。コードは本教材のオリジナル。",
+      "en": "Original scenario inspired by the AWS S3 outage of 2017 (a mistyped operational command). The code is original to this material."
+    },
+    "license": "Scenario and code are original to this material; the referenced postmortem remains under its publisher's terms."
+  },
+  "reviewStatus": "reviewed"
+}
