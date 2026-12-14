@@ -82,9 +82,13 @@ export function App() {
       </a>
       <header className="app-header">
         <a className="brand" href={routeHref({ name: 'list' })}>
-          <span className="brand__mark" aria-hidden="true">
-            RR
-          </span>
+          <img
+            className="brand__mark"
+            src={`${import.meta.env.BASE_URL}icon.svg`}
+            alt=""
+            width={35}
+            height={35}
+          />
           <span className="brand__text">
             <strong>{t('app.title')}</strong>
             <small>{t('app.tagline')}</small>

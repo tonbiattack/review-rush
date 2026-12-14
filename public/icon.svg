@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Review Rush">
+  <defs>
+    <linearGradient id="rr-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6db6ff" />
+      <stop offset="1" stop-color="#2f6fd0" />
+    </linearGradient>
+    <linearGradient id="rr-shine" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity="0.32" />
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#rr-bg)" />
+  <rect width="64" height="64" rx="15" fill="url(#rr-shine)" />
+  <circle cx="26.5" cy="26.5" r="14.5" fill="#0b1220" fill-opacity="0.22" />
+  <circle cx="26.5" cy="26.5" r="14.5" fill="none" stroke="#f7fbff" stroke-width="4.5" />
+  <path d="M37.6 37.6 L49.5 49.5" stroke="#f7fbff" stroke-width="6.5" stroke-linecap="round" />
+  <path d="M17.5 26.5h7.5" stroke="#ff9b9b" stroke-width="4.2" stroke-linecap="round" />
+  <path d="M28 26.5h7.5" stroke="#8df2b8" stroke-width="4.2" stroke-linecap="round" />
+  <path d="M31.75 22.75v7.5" stroke="#8df2b8" stroke-width="4.2" stroke-linecap="round" />
+</svg>
