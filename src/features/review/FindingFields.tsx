@@ -11,6 +11,8 @@ interface FindingFieldsProps {
   idPrefix: string;
   /** 練習（カジュアル）は根拠+任意修正案、模擬試験（実務試験）は 4 項目を独立回答。 */
   mode: ExamMode;
+  /** 模擬試験の選択肢順を試験ごとに固定するための seed（試験セッション ID）。 */
+  optionSeed?: string;
 }
 
 interface ChoiceStepProps {
@@ -89,17 +91,25 @@ function ChoiceStep({
  * - 模擬試験（実務試験）: 分類・重大度・根拠・修正案をそれぞれ独立に選ぶ。
  *   正解からの自動補完や、正解の分類だけに絞った候補表示はしない。候補は常に全件を文言順で出す。
  */
-export function FindingFields({ question, value, onChange, idPrefix, mode }: FindingFieldsProps) {
+export function FindingFields({
+  question,
+  value,
+  onChange,
+  idPrefix,
+  mode,
+  optionSeed,
+}: FindingFieldsProps) {
   const { t, lang } = useI18n();
-  const reasons = useMemo(() => collectOptions(question, 'reason', lang), [question, lang]);
-  const fixes = useMemo(() => collectOptions(question, 'fix', lang), [question, lang]);
+  const seed = mode === 'exam' ? optionSeed : undefined;
+  const reasons = useMemo(() => collectOptions(question, 'reason', lang, seed), [question, lang, seed]);
+  const fixes = useMemo(() => collectOptions(question, 'fix', lang, seed), [question, lang, seed]);
   const categories = useMemo(
-    () => categoryChoices(lang, (category) => t(`category.${category}`)),
-    [lang, t],
+    () => categoryChoices(lang, (category) => t(`category.${category}`), seed),
+    [lang, t, seed],
   );
   const severities = useMemo(
-    () => severityChoices(lang, (severity) => t(`severity.${severity}`)),
-    [lang, t],
+    () => severityChoices(lang, (severity) => t(`severity.${severity}`), seed),
+    [lang, t, seed],
   );
 
   const exam = mode === 'exam';
