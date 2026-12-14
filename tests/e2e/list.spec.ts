@@ -30,6 +30,21 @@ test.describe('問題一覧', () => {
     await expect(rows).toHaveCount(total);
   });
 
+  test('入口に対象読者と前提知識を表示し、難易度で絞り込める', async ({ page }) => {
+    const audience = page.getByRole('region', { name: '対象読者' });
+    await expect(audience).toBeVisible();
+    await expect(audience).toContainText('前提知識');
+    await expect(audience).toContainText('エンジニア');
+
+    const difficulty = page.getByRole('combobox', { name: '難易度' });
+    await difficulty.selectOption('beginner');
+    const rows = page.locator('.question-row');
+    expect(await rows.count()).toBeGreaterThan(0);
+    for (const row of await rows.all()) {
+      await expect(row).toContainText('初級');
+    }
+  });
+
   test('ランダム出題と URL 直リンク', async ({ page }) => {
     await page.getByRole('button', { name: 'ランダムに 1 問' }).click();
     await expect(page).toHaveURL(/#\/q\/.+/);
