@@ -1,0 +1,28 @@
+{
+  "id": "norm-006",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": ["normal", "validation", "parsing"],
+  "title": { "ja": "安全なページ番号のパース", "en": "Parsing a page number safely" },
+  "context": {
+    "ja": "URL のクエリからページ番号を読み、不正なら既定値に戻す関数。",
+    "en": "A function that reads a page number from the URL query and falls back when it is invalid."
+  },
+  "requirements": {
+    "ja": "正の整数だけを受け付け、小数・空文字・NaN は既定値にする。",
+    "en": "Accept only positive integers and fall back for decimals, empty strings and NaN."
+  },
+  "files": [
+    {
+      "id": "parse-page",
+      "path": "src/url/parse-page.ts",
+      "language": "typescript",
+      "before": "",
+      "after": "export function parsePage(raw: string | null, fallback = 1): number {\n  if (raw === null || raw.trim() === '') {\n    return fallback;\n  }\n  const n = Number(raw);\n  return Number.isInteger(n) && n > 0 ? n : fallback;\n}"
+    }
+  ],
+  "findings": [],
+  "source": { "type": "original" },
+  "reviewStatus": "reviewed"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "norm-004",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": ["normal", "validation", "pagination"],
+  "title": { "ja": "ページングパラメータの丸め", "en": "Clamping pagination parameters" },
+  "context": {
+    "ja": "クエリから受け取ったページ番号と件数を、安全な範囲に丸める関数。",
+    "en": "A function that clamps page number and page size from query parameters into a safe range."
+  },
+  "requirements": {
+    "ja": "負数・ゼロ・過大な件数を安全な値にし、1 ページ 100 件を超えない。",
+    "en": "Turn negative, zero or oversized values into safe ones and never exceed 100 rows per page."
+  },
+  "files": [
+    {
+      "id": "pagination",
+      "path": "internal/http/pagination.go",
+      "language": "go",
+      "before": "",
+      "after": "package http\n\nconst (\n\tdefaultPageSize = 20\n\tmaxPageSize     = 100\n)\n\nfunc Clamp(page, size int) (int, int) {\n\tif page < 1 {\n\t\tpage = 1\n\t}\n\tif size < 1 {\n\t\tsize = defaultPageSize\n\t}\n\tif size > maxPageSize {\n\t\tsize = maxPageSize\n\t}\n\treturn page, size\n}"
+    }
+  ],
+  "findings": [],
+  "source": { "type": "original" },
+  "reviewStatus": "reviewed"
+}

@@ -1,0 +1,108 @@
+{
+  "id": "conc-003",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "concurrency",
+    "goroutine-leak",
+    "channel"
+  ],
+  "title": {
+    "ja": "受信されないチャネル送信",
+    "en": "A send with no receiver"
+  },
+  "context": {
+    "ja": "起動時にワーカーへ値を送る。コンテキストで停止する。",
+    "en": "Send a value to a worker channel at startup and stop on context cancellation."
+  },
+  "requirements": {
+    "ja": "コンテキスト終了時に goroutine を残さない。",
+    "en": "Leave no goroutines behind when the context is cancelled."
+  },
+  "files": [
+    {
+      "id": "worker",
+      "path": "internal/worker/start.go",
+      "language": "go",
+      "before": "",
+      "after": "package worker\n\nimport \"context\"\n\nfunc Start(ctx context.Context) {\n\tch := make(chan int)\n\tgo func() { ch <- 1 }()\n\t<-ctx.Done()\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "worker",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "受信者がいないチャネルへ送信しており、送信側 goroutine が永久にブロックする",
+            "en": "It sends on a channel with no receiver, blocking that goroutine forever"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "バッファ付きチャネルは使えない",
+            "en": "Buffered channels cannot be used"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "ctx.Done() が nil になる",
+            "en": "ctx.Done() can be nil"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "select で ctx.Done() と送信を待ち合わせるか、バッファ付きにする",
+            "en": "select between ctx.Done() and the send, or use a buffered channel"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "go func を外して同期送信する",
+            "en": "Remove the goroutine and send synchronously"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "time.Sleep で待つ",
+            "en": "Wait with time.Sleep"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "Start は ctx 終了で戻るが、送信 goroutine はチャネルに受信者が現れないため残り続ける。select でキャンセル可能にする。",
+        "en": "Start returns on cancellation, but the sender stays blocked forever because no receiver appears. Make the send cancellable with select."
+      },
+      "correctedCode": "select { case ch <- 1: case <-ctx.Done(): }",
+      "title": {
+        "ja": "送信 goroutine がリーク",
+        "en": "A sender goroutine leaks"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

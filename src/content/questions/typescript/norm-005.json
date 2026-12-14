@@ -1,0 +1,37 @@
+{
+  "id": "norm-005",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": [
+    "normal",
+    "discriminated-union",
+    "exhaustive"
+  ],
+  "title": {
+    "ja": "判別可能ユニオンと網羅チェック",
+    "en": "A discriminated union with exhaustiveness"
+  },
+  "context": {
+    "ja": "図形の面積を返す関数。未知の種類を型で防いでいる。",
+    "en": "A function that returns the area of a shape."
+  },
+  "requirements": {
+    "ja": "すべての種類を処理し、将来の追加時にコンパイルエラーにする。",
+    "en": "Handle every kind and make future additions a compile error."
+  },
+  "files": [
+    {
+      "id": "shape",
+      "path": "src/shape.ts",
+      "language": "typescript",
+      "before": "",
+      "after": "type Shape =\n  | { kind: 'circle'; radius: number }\n  | { kind: 'square'; side: number };\n\nexport function area(shape: Shape): number {\n  switch (shape.kind) {\n    case 'circle':\n      return Math.PI * shape.radius ** 2;\n    case 'square':\n      return shape.side ** 2;\n    default: {\n      const never: never = shape;\n      return never;\n    }\n  }\n}"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

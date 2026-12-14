@@ -1,0 +1,178 @@
+{
+  "id": "test-002",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "testing",
+    "snapshot",
+    "msw"
+  ],
+  "title": {
+    "ja": "大きなスナップショットとモックの後始末",
+    "en": "Large snapshots and mock cleanup"
+  },
+  "context": {
+    "ja": "ダッシュボードの結合テスト。MSW で API をモックし、画面全体のスナップショットを撮っている。",
+    "en": "A dashboard integration test that mocks the API with MSW and snapshots the whole screen."
+  },
+  "requirements": {
+    "ja": "無関係な変更で壊れず、テスト間でモックが漏れない。",
+    "en": "Survive unrelated changes and never leak mock handlers between tests."
+  },
+  "files": [
+    {
+      "id": "dashboard-test",
+      "path": "src/dashboard/dashboard.test.tsx",
+      "language": "typescript",
+      "before": "",
+      "after": "import { render, screen } from '@testing-library/react';\nimport { rest } from 'msw';\nimport { server } from '../test/server';\nimport { Dashboard } from './Dashboard';\n\ntest('renders dashboard', async () => {\n  server.use(\n    rest.get('/api/dashboard', (_req, res, ctx) => res(ctx.json({ users: [], stats: { total: 0 } }))),\n  );\n  render(<Dashboard />);\n  await screen.findByText('Dashboard');\n  expect(await screen.findByTestId('dashboard')).toMatchSnapshot();\n});"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "testing",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "dashboard-test",
+          "side": "new",
+          "start": 12,
+          "end": 12
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "画面全体のスナップショットは無関係な変更でも失敗し、更新が形骸化する",
+            "en": "A whole-screen snapshot fails on unrelated changes, so updates become mechanical"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "スナップショットは非同期に撮れない",
+            "en": "Snapshots cannot be taken asynchronously"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "findByTestId は使えない",
+            "en": "findByTestId cannot be used"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "利用者が見る要素（見出し・件数）を個別に検証する",
+            "en": "Assert the user-visible elements individually"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "スナップショットを --ci で更新する",
+            "en": "Update snapshots in CI"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "toMatchInlineSnapshot にする",
+            "en": "Switch to toMatchInlineSnapshot"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "DOM 全体はクラス名や属性の変更でも差分が出る。壊れたときに「何が問題か」を説明できないスナップショットは、レビューで中身を確認されなくなる。",
+        "en": "Whole-DOM snapshots churn on class and attribute changes. A snapshot that cannot explain a failure stops being reviewed."
+      },
+      "correctedCode": "expect(await screen.findByRole(\"heading\", { name: \"Dashboard\" })).toBeVisible();",
+      "title": {
+        "ja": "大きすぎるスナップショット",
+        "en": "Oversized snapshot"
+      }
+    },
+    {
+      "id": "f02",
+      "category": "testing",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "dashboard-test",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "server.use で追加したハンドラを後始末しておらず、後続テストへ漏れる",
+            "en": "Handlers added with server.use are never reset and leak into later tests"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "msw は Node で使えない",
+            "en": "MSW cannot run in Node"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "rest は非推奨",
+            "en": "rest is deprecated"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "afterEach(() => server.resetHandlers()) を設定する",
+            "en": "Call server.resetHandlers() in afterEach"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "テストの最後に server.close() する",
+            "en": "Call server.close() at the end of the test"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "ハンドラをグローバルに置く",
+            "en": "Move the handlers to the global setup"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "use で足したハンドラはテストをまたいで残る。後続テストが別のレスポンスを期待していても、前のモックが返って誤った成功・失敗になる。",
+        "en": "Handlers added with use persist across tests, so a later test receives the previous response and passes or fails for the wrong reason."
+      },
+      "correctedCode": "afterEach(() => server.resetHandlers());",
+      "title": {
+        "ja": "モックがテスト間に漏れる",
+        "en": "Mock state leaks between tests"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
