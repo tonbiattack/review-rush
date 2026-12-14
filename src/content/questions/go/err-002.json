@@ -1,0 +1,108 @@
+{
+  "id": "err-002",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "errors",
+    "sentinel",
+    "wrapping"
+  ],
+  "title": {
+    "ja": "ラップされたエラーの比較",
+    "en": "Comparing a wrapped error"
+  },
+  "context": {
+    "ja": "ユーザー取得のエラーをセンチネル値と比較して分岐している。",
+    "en": "The code branches by comparing a user lookup error to a sentinel value."
+  },
+  "requirements": {
+    "ja": "「見つからない」はハンドラで正常終了として扱い、それ以外のエラーは返す。",
+    "en": "Treat not-found as a normal outcome in the handler and return other errors."
+  },
+  "files": [
+    {
+      "id": "users",
+      "path": "internal/users/users.go",
+      "language": "go",
+      "before": "",
+      "after": "package users\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n)\n\nvar ErrNotFound = errors.New(\"not found\")\n\ntype Repo struct{}\n\nfunc (r *Repo) Find(id int) (*User, error) {\n\tu, err := r.load(id)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"find user: %w\", err)\n\t}\n\treturn u, nil\n}\n\nfunc Handle(id int) error {\n\t_, err := (&Repo{}).Find(id)\n\tif err == ErrNotFound {\n\t\treturn nil\n\t}\n\treturn err\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "users",
+          "side": "new",
+          "start": 22,
+          "end": 22
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "Find が %w でラップしているため == 比較は必ず false になる",
+            "en": "Find wraps with %w, so the == comparison is always false"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "errors.New は比較できない",
+            "en": "errors.New values cannot be compared"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "%w はエラーを握りつぶす",
+            "en": "%w swallows the error"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "errors.Is(err, ErrNotFound) を使う",
+            "en": "Use errors.Is(err, ErrNotFound)"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "Find のラップをやめて err をそのまま返す",
+            "en": "Stop wrapping in Find and return err directly"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "strings.Contains でメッセージを検索する",
+            "en": "Match the message with strings.Contains"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "fmt.Errorf の %w は元のエラーをチェーンに包むため、外側の err は ErrNotFound と同一ではない。errors.Is ならチェーンを辿って一致を判定できる。",
+        "en": "fmt.Errorf with %w wraps the original error, so the outer error is not identical to ErrNotFound. errors.Is walks the chain to find a match."
+      },
+      "correctedCode": "if errors.Is(err, ErrNotFound) {",
+      "title": {
+        "ja": "エラー比較が効かない",
+        "en": "The error check never matches"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

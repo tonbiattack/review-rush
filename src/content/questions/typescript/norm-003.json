@@ -1,0 +1,37 @@
+{
+  "id": "norm-003",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": [
+    "normal",
+    "result-type",
+    "generics"
+  ],
+  "title": {
+    "ja": "Result 型の map ヘルパー",
+    "en": "A map helper for a Result type"
+  },
+  "context": {
+    "ja": "成功と失敗を表す Result 型と、成功値だけを変換するヘルパー。",
+    "en": "A Result type plus a helper that transforms only the success value."
+  },
+  "requirements": {
+    "ja": "失敗時は同じ Result をそのまま返し、例外を投げない。",
+    "en": "Return the same failure unchanged and never throw."
+  },
+  "files": [
+    {
+      "id": "result",
+      "path": "src/result.ts",
+      "language": "typescript",
+      "before": "",
+      "after": "export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };\n\nexport function mapResult<T, U, E>(r: Result<T, E>, f: (v: T) => U): Result<U, E> {\n  return r.ok ? { ok: true, value: f(r.value) } : r;\n}"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

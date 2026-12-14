@@ -1,0 +1,108 @@
+{
+  "id": "perf-002",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "performance",
+    "regexp",
+    "allocation"
+  ],
+  "title": {
+    "ja": "ループ内の正規表現コンパイル",
+    "en": "Regex compilation inside a loop"
+  },
+  "context": {
+    "ja": "CSV の各行を正規化するバッチ処理。1 行ずつ正規表現をコンパイルしている。",
+    "en": "A batch job that normalizes CSV rows and compiles the regex once per row."
+  },
+  "requirements": {
+    "ja": "10 万行を処理してもアロケーションを抑え、同じ結果を返す。",
+    "en": "Process 100k rows with low allocation while returning the same result."
+  },
+  "files": [
+    {
+      "id": "export",
+      "path": "internal/export/normalize.go",
+      "language": "go",
+      "before": "",
+      "after": "package export\n\nimport (\n\t\"regexp\"\n\t\"strings\"\n)\n\nfunc Normalize(rows []string) []string {\n\tout := make([]string, 0, len(rows))\n\tfor _, row := range rows {\n\t\tre := regexp.MustCompile(`\\s+`)\n\t\tout = append(out, strings.ToLower(re.ReplaceAllString(strings.TrimSpace(row), \" \")))\n\t}\n\treturn out\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "performance",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "export",
+          "side": "new",
+          "start": 11,
+          "end": 11
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "正規表現を毎行コンパイルしており、行数に比例して遅くなる",
+            "en": "The regex is compiled per row, so cost grows with the row count"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "MustCompile は panic するので使えない",
+            "en": "MustCompile panics, so it cannot be used"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "strings.ToLower が O(n²) になる",
+            "en": "strings.ToLower is O(n²)"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "正規表現をパッケージ変数として 1 回だけコンパイルする",
+            "en": "Compile the regex once as a package-level variable"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "regexp.Compile に置き換えてエラーを無視する",
+            "en": "Switch to regexp.Compile and ignore the error"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "バッチを並列化する",
+            "en": "Parallelize the batch"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "regexp.MustCompile は呼び出しごとにパースとコンパイルを行う。ループの外で 1 回だけコンパイルすれば、10 万行でもコンパイルは 1 回になる。",
+        "en": "regexp.MustCompile parses and compiles on every call. Compiling once outside the loop reduces 100k compilations to one."
+      },
+      "correctedCode": "var whitespace = regexp.MustCompile(`\\s+`)",
+      "title": {
+        "ja": "毎行コンパイルしている",
+        "en": "Compiled once per row"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

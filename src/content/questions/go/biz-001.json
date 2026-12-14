@@ -1,0 +1,179 @@
+{
+  "id": "biz-001",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "business-logic",
+    "money",
+    "rounding",
+    "time"
+  ],
+  "title": {
+    "ja": "請求の期日と割引計算",
+    "en": "Invoice due date and discount math"
+  },
+  "context": {
+    "ja": "月次請求の期日計算と、パーセント割引の金額計算。金額はセント単位の整数で扱う。",
+    "en": "Monthly invoice due dates and percentage discounts. Amounts are integer cents."
+  },
+  "requirements": {
+    "ja": "期日は翌月 1 日（顧客のタイムゾーン基準）。割引は四捨五入し、1 セントもずれないようにする。",
+    "en": "Due on the 1st of the next month in the customer time zone, with discounts rounded half-up to the cent."
+  },
+  "files": [
+    {
+      "id": "billing",
+      "path": "internal/billing/invoice.go",
+      "language": "go",
+      "before": "",
+      "after": "package billing\n\nimport \"time\"\n\ntype Invoice struct {\n\tAmountCents int64\n\tCurrency    string\n\tDueAt       time.Time\n}\n\nfunc NextDue(inv Invoice, now time.Time) time.Time {\n\treturn time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, time.UTC)\n}\n\nfunc ApplyDiscount(inv Invoice, percent int64) int64 {\n\treturn inv.AmountCents * (100 - percent) / 100\n}"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "billing",
+          "side": "new",
+          "start": 12,
+          "end": 12
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "常に UTC の月初を返し、顧客のタイムゾーンを無視している",
+            "en": "It always returns the UTC start of month and ignores the customer time zone"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "Month()+1 が 13 月になる",
+            "en": "Month()+1 can become month 13"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "time.Date は夏時間を扱えない",
+            "en": "time.Date cannot handle daylight saving time"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "顧客のロケーションで翌月 1 日を計算する",
+            "en": "Compute the first of next month in the customer location"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "UTC のまま時刻を 9 時間ずらす",
+            "en": "Shift the UTC time by nine hours"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "DueAt をそのまま返す",
+            "en": "Return DueAt unchanged"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "JST の顧客では UTC 月初が 9 時間ずれ、前日 15 時になる。請求書の期日は顧客のタイムゾーンで決める必要がある。time.Date は月が 13 になっても正規化するので、月跨ぎ自体は問題ない。",
+        "en": "For a JST customer the UTC month start is 15:00 the previous day. Due dates must be computed in the customer zone. time.Date normalizes month 13, so the month rollover itself is fine."
+      },
+      "correctedCode": "loc := inv.DueAt.Location(); return time.Date(now.In(loc).Year(), now.In(loc).Month()+1, 1, 0, 0, 0, 0, loc)",
+      "title": {
+        "ja": "期日が顧客のタイムゾーンとずれる",
+        "en": "Due date ignores the customer zone"
+      }
+    },
+    {
+      "id": "f02",
+      "category": "business-logic",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "billing",
+          "side": "new",
+          "start": 16,
+          "end": 16
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-correct",
+          "text": {
+            "ja": "整数除算で切り捨てになり、割引額が 1 セントずれる",
+            "en": "Integer division truncates, so the discount is off by a cent"
+          }
+        },
+        {
+          "id": "r-x1",
+          "text": {
+            "ja": "percent が負のとき panic する",
+            "en": "A negative percent panics"
+          }
+        },
+        {
+          "id": "r-x2",
+          "text": {
+            "ja": "Currency を考慮していない",
+            "en": "Currency is ignored"
+          }
+        }
+      ],
+      "correctReasonId": "r-correct",
+      "fixOptions": [
+        {
+          "id": "f-correct",
+          "text": {
+            "ja": "割引額を四捨五入してから引く（例: (amount*percent + 50) / 100）",
+            "en": "Round the discount half-up before subtracting, e.g. (amount*percent + 50) / 100"
+          }
+        },
+        {
+          "id": "f-x1",
+          "text": {
+            "ja": "float64 に変換してそのまま返す",
+            "en": "Convert to float64 and return it"
+          }
+        },
+        {
+          "id": "f-x2",
+          "text": {
+            "ja": "切り上げにする",
+            "en": "Always round up"
+          }
+        }
+      ],
+      "correctFixId": "f-correct",
+      "explanation": {
+        "ja": "1001 セントの 10% は 100.1 セントで、切り捨てると 100 セントになり 0.1 セントの誤差が累積する。金額計算は丸め規則を明示し、整数のまま四捨五入する。",
+        "en": "10% of 1001 cents is 100.1, truncating to 100 cents and accumulating error. State the rounding rule and round half-up in integer math."
+      },
+      "correctedCode": "discount := (inv.AmountCents*percent + 50) / 100; return inv.AmountCents - discount",
+      "title": {
+        "ja": "割引が切り捨てでずれる",
+        "en": "Discount truncation"
+      }
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
