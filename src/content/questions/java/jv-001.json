@@ -1,0 +1,108 @@
+{
+  "id": "jv-001",
+  "version": 1,
+  "language": "java",
+  "difficulty": "beginner",
+  "tags": [
+    "jdbc",
+    "sql-injection",
+    "statement"
+  ],
+  "title": {
+    "ja": "JDBC での文字列連結クエリ",
+    "en": "JDBC query built by concatenation"
+  },
+  "context": {
+    "ja": "メールアドレスからユーザー ID を引く DAO。",
+    "en": "A DAO that looks up user IDs by email."
+  },
+  "requirements": {
+    "ja": "任意のメール文字列に対して安全に検索でき、SQL として解釈されない。",
+    "en": "Search safely for any email string, never interpreting it as SQL."
+  },
+  "files": [
+    {
+      "id": "user-dao",
+      "path": "src/main/java/app/UserDao.java",
+      "before": "",
+      "after": "public final class UserDao {\n    private final Connection connection;\n\n    public UserDao(Connection connection) {\n        this.connection = connection;\n    }\n\n    public List<String> findByEmail(String email) throws SQLException {\n        try (Statement statement = connection.createStatement();\n             ResultSet rows = statement.executeQuery(\n                 \"SELECT id FROM users WHERE email = '\" + email + \"'\")) {\n            List<String> ids = new ArrayList<>();\n            while (rows.next()) {\n                ids.add(rows.getString(\"id\"));\n            }\n            return ids;\n        }\n    }\n}",
+      "language": "java"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "security",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "user-dao",
+          "side": "new",
+          "start": 11,
+          "end": 11
+        }
+      ],
+      "title": {
+        "ja": "PreparedStatement ではなく文字列連結している",
+        "en": "Using concatenation instead of PreparedStatement"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "入力を SQL 文字列へ連結している",
+            "en": "Input is concatenated into the SQL string"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "ResultSet を close していない",
+            "en": "The ResultSet is not closed"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "email の形式チェックが無い",
+            "en": "The email format is not validated"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "PreparedStatement と `?` プレースホルダを使う",
+            "en": "Use PreparedStatement with `?` placeholders"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "シングルクォートをエスケープする",
+            "en": "Escape single quotes"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "入力の文字数を制限する",
+            "en": "Limit input length"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "email が SQL 文の一部として解釈されます。引用符と条件を混ぜた入力で全ユーザーの取得や更新が可能で、SQL インジェクションの典型例です。PreparedStatement のプレースホルダを使えば値は常にリテラルとして扱われます。",
+        "en": "email becomes part of the SQL statement. Input mixing quotes and conditions allows reading or modifying all users: a textbook SQL injection. With PreparedStatement placeholders the value is always treated as a literal."
+      },
+      "correctedCode": "public List<String> findByEmail(String email) throws SQLException {\n    String sql = \"SELECT id FROM users WHERE email = ?\";\n    try (PreparedStatement statement = connection.prepareStatement(sql)) {\n        statement.setString(1, email);\n        try (ResultSet rows = statement.executeQuery()) {\n            List<String> ids = new ArrayList<>();\n            while (rows.next()) {\n                ids.add(rows.getString(\"id\"));\n            }\n            return ids;\n        }\n    }\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

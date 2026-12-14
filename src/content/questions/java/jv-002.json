@@ -1,0 +1,107 @@
+{
+  "id": "jv-002",
+  "version": 1,
+  "language": "java",
+  "difficulty": "beginner",
+  "tags": [
+    "exception-handling",
+    "null"
+  ],
+  "title": {
+    "ja": "例外を握りつぶして null を返す",
+    "en": "Swallowing the exception and returning null"
+  },
+  "context": {
+    "ja": "環境変数を取得するヘルパー。取得できなければ null を返す。",
+    "en": "A helper that reads an environment variable and returns null when it cannot."
+  },
+  "requirements": {
+    "ja": "呼び出し側が未設定を区別でき、想定外の失敗は握りつぶさない。",
+    "en": "Callers must be able to tell that a value is missing, and unexpected failures must not be swallowed."
+  },
+  "files": [
+    {
+      "id": "env",
+      "path": "src/main/java/app/Env.java",
+      "before": "",
+      "after": "public final class Env {\n    private Env() {}\n\n    public static String read(String key) {\n        try {\n            return System.getenv(key);\n        } catch (Exception e) {\n            return null;\n        }\n    }\n}",
+      "language": "java"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "env",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "title": {
+        "ja": "Exception を捕捉して null を返している",
+        "en": "Catches Exception and returns null"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "例外の原因を捨てて null を返し、呼び出し側で NPE になる",
+            "en": "It discards the cause and returns null, causing NPEs in callers"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "null を返すべきではない",
+            "en": "It should never return null"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "static メソッドにしてはいけない",
+            "en": "The method should not be static"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "Optional<String> を返すか、未設定を明示した例外を投げる。想定外の例外はそのまま伝播させる",
+            "en": "Return Optional<String> or throw an explicit missing-value exception; let unexpected exceptions propagate"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "catch を Throwable に変える",
+            "en": "Change the catch to Throwable"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "空文字を返す",
+            "en": "Return an empty string"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "System.getenv は通常 SecurityException 程度しか投げず、ここでの catch はほぼ想定外のバグを隠すためだけに働きます。null が返ると呼び出し側で NPE になり、元の例外もスタックトレースも失われます。",
+        "en": "System.getenv normally throws only SecurityException, so this catch mostly hides unexpected bugs. Returning null pushes an NPE onto callers while the original exception and its stack trace are lost."
+      },
+      "correctedCode": "public static Optional<String> read(String key) {\n    return Optional.ofNullable(System.getenv(key));\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

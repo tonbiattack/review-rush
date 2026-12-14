@@ -1,0 +1,107 @@
+{
+  "id": "sql-003",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "beginner",
+  "tags": [
+    "index",
+    "function-on-column"
+  ],
+  "title": {
+    "ja": "列に関数を適用した検索条件",
+    "en": "A search condition with a function on the column"
+  },
+  "context": {
+    "ja": "指定日の注文を取得するクエリ。created_at には B-tree インデックスがある。",
+    "en": "A query fetching orders for a given day. created_at has a B-tree index."
+  },
+  "requirements": {
+    "ja": "インデックスを使って対象日の行だけを読み、全件スキャンを避ける。",
+    "en": "Use the index to read only the rows for that day and avoid a full scan."
+  },
+  "files": [
+    {
+      "id": "orders",
+      "path": "queries/orders.sql",
+      "before": "",
+      "after": "SELECT id, created_at\nFROM orders\nWHERE date(created_at) = '2026-01-01'\nORDER BY created_at;",
+      "language": "sql"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "performance",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "orders",
+          "side": "new",
+          "start": 3,
+          "end": 3
+        }
+      ],
+      "title": {
+        "ja": "date(created_at) でインデックスが使えない",
+        "en": "date(created_at) makes the index unusable"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "列を関数で包むとインデックスが使えず全件スキャンになる",
+            "en": "Wrapping the column in a function defeats the index and forces a full scan"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "ORDER BY が無い",
+            "en": "ORDER BY is missing"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "SELECT * にしていない",
+            "en": "It does not use SELECT *"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "created_at >= 開始 AND created_at < 翌日 の範囲条件にする",
+            "en": "Use a range condition: created_at >= start AND created_at < next day"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "date(created_at) にインデックスを追加する",
+            "en": "Add an index on date(created_at)"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "ORDER BY を外す",
+            "en": "Remove ORDER BY"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "WHERE 句で列に関数を適用すると、インデックスは式ではなく元の列に張られているため利用できません。対象日の 1 行を見つけるために全行を評価するフルスキャンになり、データ量に比例して遅くなります。",
+        "en": "Applying a function to the column in WHERE hides the index, which is built on the bare column rather than the expression. Finding one day's rows requires evaluating every row: a full scan that slows down with data volume."
+      },
+      "correctedCode": "SELECT id, created_at\nFROM orders\nWHERE created_at >= '2026-01-01'\n  AND created_at < '2026-01-02'\nORDER BY created_at;"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
