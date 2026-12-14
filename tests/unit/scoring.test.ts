@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeDiagnostics, scoreQuestion, scoreQuestions } from '../../src/domain/scoring';
-import { ATTEMPT_SCHEMA_VERSION, SCORING_VERSION, type Attempt } from '../../src/domain/types';
+import { ATTEMPT_SCHEMA_VERSION, scoringVersionFor, type Attempt } from '../../src/domain/types';
 import { makeAnswer, makeAnswerFinding, makeFinding, makeQuestion } from './fixtures';
 
 const question = makeQuestion();
@@ -108,6 +108,42 @@ describe('scoreQuestions — 模擬試験', () => {
   it('問題が無ければ 0 点', () => {
     expect(scoreQuestions([]).score).toBe(0);
   });
+
+  it('採点バージョンは回答方式ごとに分かれる', () => {
+    expect(scoringVersionFor('practice')).not.toBe(scoringVersionFor('exam'));
+    // 練習は既定のまま、模擬試験は exam の採点バージョンになる。
+    expect(scoreQuestion(question, makeAnswer([makeAnswerFinding()])).scoringVersion).toBe(
+      scoringVersionFor('practice'),
+    );
+    expect(scoreQuestion(question, makeAnswer([makeAnswerFinding()]), 'exam').scoringVersion).toBe(
+      scoringVersionFor('exam'),
+    );
+    const { results } = scoreQuestions([{ question, answer: makeAnswer([makeAnswerFinding()]) }], 'exam');
+    expect(results[0].score.scoringVersion).toBe(scoringVersionFor('exam'));
+  });
+
+  it('模擬試験（実務試験）でも分類・重大度・根拠・修正案を個別に採点する', () => {
+    const score = scoreQuestion(
+      question,
+      makeAnswer([makeAnswerFinding({ severity: 'low', fixId: 'x2' })]),
+      'exam',
+    );
+    expect(score.tpCount).toBe(1);
+    expect(score.score).toBe(80);
+    expect(score.matches[0]).toMatchObject({
+      reasonCorrect: true,
+      fixCorrect: false,
+      severityCorrect: false,
+    });
+    // 分類が正解と違うと一致しない。
+    const wrongCategory = scoreQuestion(
+      question,
+      makeAnswer([makeAnswerFinding({ category: 'database' })]),
+      'exam',
+    );
+    expect(wrongCategory.tpCount).toBe(0);
+    expect(wrongCategory.fpCount).toBe(1);
+  });
 });
 
 function makeAttempt(overrides: Partial<Attempt> = {}): Attempt {
@@ -116,12 +152,12 @@ function makeAttempt(overrides: Partial<Attempt> = {}): Attempt {
     questionId: question.id,
     questionVersion: question.version,
     answer,
-    score: scoreQuestion(question, answer),
+    score: scoreQuestion(question, answer, 'practice'),
   };
   return {
     id: 'attempt-1',
     schemaVersion: ATTEMPT_SCHEMA_VERSION,
-    scoringVersion: SCORING_VERSION,
+    scoringVersion: scoringVersionFor('practice'),
     mode: 'practice',
     questions: [{ id: question.id, version: question.version }],
     results: [result],
@@ -165,7 +201,7 @@ describe('computeDiagnostics', () => {
         questionId: question.id,
         questionVersion: question.version,
         answer,
-        score: scoreQuestion(question, answer),
+        score: scoreQuestion(question, answer, 'practice'),
       },
     ];
     const diagnostics = computeDiagnostics([attempt]);

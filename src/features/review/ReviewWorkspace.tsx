@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeDiff } from '../../domain/diff';
-import type { AnchorSide, AnswerFinding, Question } from '../../domain/types';
+import type {
+  AnchorSide,
+  AnswerFinding,
+  Category,
+  ExamMode,
+  Question,
+  Severity,
+} from '../../domain/types';
 import { DifficultyBadge, LanguageBadge, SeverityBadge } from '../../components/Badges';
 import { DiffViewer, type DiffView, type LineSelection } from '../../components/DiffViewer';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -30,13 +37,15 @@ interface ReviewWorkspaceProps {
   question: Question;
   findings: AnswerFinding[];
   onFindingsChange: (findings: AnswerFinding[]) => void;
+  /** 練習（カジュアル）と模擬試験（実務試験）で回答方式を分ける。 */
+  mode: ExamMode;
 }
 
 /**
  * 問題文・差分・指摘一覧をまとめた作業領域。採点や提出は呼び出し側が持つ。
  * 選択・編集中の指摘はここで管理する。
  */
-export function ReviewWorkspace({ question, findings, onFindingsChange }: ReviewWorkspaceProps) {
+export function ReviewWorkspace({ question, findings, onFindingsChange, mode }: ReviewWorkspaceProps) {
   const { t, lang } = useI18n();
   const [target, setTarget] = useState<ReviewTarget | null>(null);
   const [editorTarget, setEditorTarget] = useState<ReviewTarget | null>(null);
@@ -92,17 +101,28 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
   }
 
   function addFinding() {
-    if (!editorTarget || !isComplete(draft)) return;
-    const meta = findingForReason(question, draft.reasonId);
-    if (!meta) return;
+    if (!editorTarget || !isComplete(draft, mode)) return;
+    // 練習（カジュアル）だけが根拠から分類・重大度を導出する。
+    // 模擬試験（実務試験）では回答者が選んだ値をそのまま保存し、正解からの補完をしない。
+    let category: Category;
+    let severity: Severity;
+    if (mode === 'exam') {
+      category = draft.category as Category;
+      severity = draft.severity as Severity;
+    } else {
+      const meta = findingForReason(question, draft.reasonId);
+      if (!meta) return;
+      category = meta.category;
+      severity = meta.severity;
+    }
     const finding: AnswerFinding = {
       id: nextFindingId(findings),
       fileId: editorTarget.fileId,
       side: editorTarget.side,
       start: editorTarget.start,
       end: editorTarget.end,
-      category: meta.category,
-      severity: meta.severity,
+      category,
+      severity,
       reasonId: draft.reasonId,
       fixId: draft.fixId,
     };
@@ -119,6 +139,10 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
     onFindingsChange(
       findings.map((finding) => {
         if (finding.id !== id) return finding;
+        if (mode === 'exam') {
+          // 実務試験では各項目は独立。根拠を変えても分類・重大度は書き換えない。
+          return { ...finding, ...patch } as AnswerFinding;
+        }
         const meta = findingForReason(question, patch.reasonId ?? finding.reasonId);
         return {
           ...finding,
@@ -138,7 +162,7 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
       ? { fileId: target.fileId, side: target.side, start: target.start, end: target.end }
       : null;
 
-  const draftComplete = isComplete(draft);
+  const draftComplete = isComplete(draft, mode);
 
   return (
     <article className="review" aria-labelledby="question-title">
@@ -233,12 +257,13 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
             <h2 id="editor-title">{t('review.addPanel')}</h2>
             <span className="finding__anchor">{labelFor(editorTarget)}</span>
           </div>
-          <p className="hint">{t('review.addPanelHint')}</p>
+          <p className="hint">{t(mode === 'exam' ? 'review.addPanelHintExam' : 'review.addPanelHint')}</p>
           <FindingFields
             question={question}
             value={draft}
             onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
             idPrefix="draft"
+            mode={mode}
           />
           <div className="editor-panel__actions">
             <button type="button" className="button" onClick={() => setEditorTarget(null)}>
@@ -291,6 +316,7 @@ export function ReviewWorkspace({ question, findings, onFindingsChange }: Review
                   value={finding}
                   onChange={(patch) => updateFinding(finding.id, patch)}
                   idPrefix={`finding-${finding.id}`}
+                  mode={mode}
                 />
               </li>
             ))}

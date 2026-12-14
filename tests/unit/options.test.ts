@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { collectOptions, optionText } from '../../src/features/review/options';
+import {
+  categoryChoices,
+  collectOptions,
+  optionText,
+  severityChoices,
+} from '../../src/features/review/options';
 import { makeFinding, makeQuestion } from './fixtures';
 
 const question = makeQuestion({
@@ -43,6 +48,52 @@ describe('collectOptions', () => {
   it('修正案も同様に集める', () => {
     const options = collectOptions(question, 'fix', 'ja');
     expect(options.map((option) => option.id)).toEqual(['x2', 'x1', 'x3']);
+  });
+});
+
+describe('模擬試験の分類・重大度の選択肢', () => {
+  const labels: Record<string, string> = {
+    security: 'セキュリティ',
+    concurrency: '並行処理',
+    database: 'データベース',
+    'error-handling': 'エラー処理',
+    performance: '性能',
+    'business-logic': '業務ロジック',
+    design: '設計',
+    testing: 'テスト',
+    'ai-generated-errors': 'AI 生成ミス',
+    low: '低',
+    medium: '中',
+    high: '高',
+    critical: '致命的',
+  };
+
+  it('分類は問題に含まれないものも含め、常に全 9 種類を文言順で出す', () => {
+    // この問題は business-logic と security しか含まないが、正解の分類を絞り込みで漏らさない。
+    const options = categoryChoices('ja', (category) => labels[category]);
+    expect(options).toHaveLength(9);
+    expect(options.map((option) => option.id).sort()).toEqual(
+      [
+        'ai-generated-errors',
+        'business-logic',
+        'concurrency',
+        'database',
+        'design',
+        'error-handling',
+        'performance',
+        'security',
+        'testing',
+      ],
+    );
+    const texts = options.map((option) => option.text);
+    expect(texts).toEqual([...texts].sort((a, b) => a.localeCompare(b, 'ja')));
+  });
+
+  it('重大度は常に全 4 段階を文言順で出す', () => {
+    const options = severityChoices('ja', (severity) => labels[severity]);
+    expect(options.map((option) => option.id).sort()).toEqual(['critical', 'high', 'low', 'medium']);
+    const texts = options.map((option) => option.text);
+    expect(texts).toEqual([...texts].sort((a, b) => a.localeCompare(b, 'ja')));
   });
 });
 

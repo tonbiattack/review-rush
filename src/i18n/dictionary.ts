@@ -222,6 +222,13 @@ const ja = {
 
   'review.addPanel': '指摘を追加',
   'review.addPanelHint': '指摘だと思う場所を選び、根拠を 1 タップ。分類と重大度は根拠から決まる。修正案は任意で、選ぶとボーナス。',
+  'review.addPanelHintExam': '指摘だと思う場所を選び、分類・重大度・根拠・修正案をそれぞれ自分で選びます。',
+  'review.category': '分類',
+  'review.severity': '重大度',
+  'review.categoryExamHint': '分類は 9 種類すべてから選びます。正解の分類だけに絞られません。',
+  'review.severityExamHint': '重大度は 4 段階から独立に選びます。',
+  'review.examReasonHint': '根拠も自分で選びます。分類・重大度から自動では決まりません。',
+  'review.examFixHint': '修正案も自分で選びます（必須）。',
   'review.fileLevelTitle': 'ファイル全体への指摘',
   'review.anchorFile': 'ファイル全体',
   'review.incompleteHint': '根拠を選ぶと追加できます。',
@@ -258,6 +265,7 @@ const ja = {
   'exam.continue': '続きから解く',
   'exam.discardConfirm': '進行中の試験と回答を破棄します。よろしいですか。',
   'exam.durationLabel': '制限時間 {minutes} 分',
+  'exam.incompleteFindings': '未完成の指摘があります。分類・重大度・根拠・修正案をすべて選んでください。',
 
   'history.imported': '{count} 件の答案を読み込みました。',
   'history.exported': '履歴を書き出しました。',
@@ -495,6 +503,13 @@ const en: Record<TranslationKey, string> = {
 
   'review.addPanel': 'Add a finding',
   'review.addPanelHint': 'Pick the line, then tap the reason. Category and severity follow from it. The fix is optional and earns a bonus.',
+  'review.addPanelHintExam': 'Pick the location, then choose category, severity, reason and fix independently.',
+  'review.category': 'Category',
+  'review.severity': 'Severity',
+  'review.categoryExamHint': 'Choose a category from all nine. The list is not narrowed to the correct one.',
+  'review.severityExamHint': 'Choose severity independently from the four levels.',
+  'review.examReasonHint': 'Choose the reason yourself. It is not derived from category or severity.',
+  'review.examFixHint': 'Choose the fix yourself (required).',
   'review.fileLevelTitle': 'File-level finding',
   'review.anchorFile': 'Whole file',
   'review.incompleteHint': 'Pick a reason to add the finding.',
@@ -531,6 +546,7 @@ const en: Record<TranslationKey, string> = {
   'exam.continue': 'Resume',
   'exam.discardConfirm': 'Discard the exam in progress and its answers?',
   'exam.durationLabel': '{minutes} minute limit',
+  'exam.incompleteFindings': 'Some findings are incomplete. Choose category, severity, reason and fix for every finding.',
 
   'history.imported': 'Imported {count} attempts.',
   'history.exported': 'History exported.',

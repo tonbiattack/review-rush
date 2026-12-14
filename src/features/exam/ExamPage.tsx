@@ -7,7 +7,7 @@ import {
   ATTEMPT_SCHEMA_VERSION,
   DIFFICULTIES,
   LANGUAGES,
-  SCORING_VERSION,
+  scoringVersionFor,
   type Answer,
   type AnswerFinding,
   type Attempt,
@@ -26,6 +26,7 @@ import {
   saveExamSession,
   StorageFullError,
 } from '../../lib/storage';
+import { isComplete } from '../review/findingValues';
 import { ReviewWorkspace } from '../review/ReviewWorkspace';
 
 const MAX_QUESTIONS = 50;
@@ -165,11 +166,11 @@ export function ExamPage() {
         return;
       }
       submittedRef.current = true;
-      const { results, score } = scoreQuestions(entries);
+      const { results, score } = scoreQuestions(entries, 'exam');
       const attempt: Attempt = {
         id: makeId('attempt'),
         schemaVersion: ATTEMPT_SCHEMA_VERSION,
-        scoringVersion: SCORING_VERSION,
+        scoringVersion: scoringVersionFor('exam'),
         mode: 'exam',
         questions: session.questions,
         results: results.map((result) => ({
@@ -327,6 +328,14 @@ export function ExamPage() {
 
   function requestSubmit() {
     setNotice(null);
+    const hasIncomplete =
+      session?.answers.some((candidate) =>
+        candidate.findings.some((finding) => !isComplete(finding, 'exam')),
+      ) ?? false;
+    if (hasIncomplete) {
+      setNotice(t('exam.incompleteFindings'));
+      return;
+    }
     if (unanswered > 0) {
       setConfirmSubmit(true);
       return;
@@ -371,6 +380,7 @@ export function ExamPage() {
               question={question}
               findings={answer?.findings ?? []}
               onFindingsChange={updateFindings}
+              mode="exam"
             />
           ) : (
             <p className="callout callout--warn">{t('common.notFound')}</p>

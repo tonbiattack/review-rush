@@ -144,8 +144,24 @@ function sortNewestFirst(attempts: Attempt[]): Attempt[] {
   return [...attempts].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }
 
+/** 旧履歴（schemaVersion 1）を書き換えずにそのまま読めるように、欠けた版だけ補う。 */
+const LEGACY_SCHEMA_VERSION = 1;
+const LEGACY_SCORING_VERSION = '1.0.0';
+
+function normalizeAttempt(attempt: Attempt, fallbackSchemaVersion: number): Attempt {
+  const raw = attempt as Attempt & { schemaVersion?: unknown; scoringVersion?: unknown };
+  return {
+    ...attempt,
+    schemaVersion:
+      typeof raw.schemaVersion === 'number' ? raw.schemaVersion : fallbackSchemaVersion,
+    scoringVersion:
+      typeof raw.scoringVersion === 'string' ? raw.scoringVersion : LEGACY_SCORING_VERSION,
+  };
+}
+
 export function loadAttempts(): Attempt[] {
-  return sortNewestFirst(readJson<Attempt[]>(KEYS.attempts, [], isAttemptList));
+  const stored = readJson<Attempt[]>(KEYS.attempts, [], isAttemptList);
+  return sortNewestFirst(stored.map((attempt) => normalizeAttempt(attempt, LEGACY_SCHEMA_VERSION)));
 }
 
 export function storeAttempts(attempts: Attempt[]): void {
@@ -249,5 +265,8 @@ export function parseAttemptsFile(text: string): Attempt[] {
   if (candidates === null || !isAttemptList(candidates)) {
     throw new ImportError('invalid attempts');
   }
-  return candidates.map((attempt) => ({ ...attempt, schemaVersion: ATTEMPT_SCHEMA_VERSION }));
+  const payloadSchemaVersion =
+    isRecord(parsed) && typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : LEGACY_SCHEMA_VERSION;
+  // 取り込んだ答案の schemaVersion / scoringVersion は保存時の値を保持する（旧履歴も同じ形で表示できる）。
+  return candidates.map((attempt) => normalizeAttempt(attempt, payloadSchemaVersion));
 }

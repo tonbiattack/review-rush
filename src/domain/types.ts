@@ -130,10 +130,29 @@ export interface Answer {
   aiAllowed: boolean;
 }
 
-export const ATTEMPT_SCHEMA_VERSION = 1;
-export const SCORING_VERSION = '1.0.0';
-
 export type ExamMode = 'practice' | 'exam';
+
+/**
+ * 履歴レコードのスキーマ版。2 で回答方式（練習=根拠+任意修正案、試験=分類・重大度・根拠・修正案を独立回答）
+ * とモード別採点版を区別する。1 の旧履歴は読み込み・表示を維持し、書き換えない。
+ */
+export const ATTEMPT_SCHEMA_VERSION = 2;
+
+/** 採点アルゴリズムの現行メジャー版。モード別の実際の値は scoringVersionFor を使う。 */
+export const SCORING_VERSION = '2.0.0';
+
+/**
+ * 採点仕様の版。回答方式がモードで異なり、将来片方だけ式を変えても履歴を混同しないよう
+ * モードごとに別の値を持つ。
+ */
+export const SCORING_VERSIONS: Record<ExamMode, string> = {
+  practice: '2.0.0-practice',
+  exam: '2.0.0-exam',
+};
+
+export function scoringVersionFor(mode: ExamMode): string {
+  return SCORING_VERSIONS[mode];
+}
 
 export interface QuestionScore {
   questionId: string;
