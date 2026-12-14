@@ -270,6 +270,8 @@ const ja = {
   'app.footerNote':
     '静的サイトのため正解データは配信物に含まれる。学習・自己評価用であり、採用選考の不正防止機能ではない。',
   'app.sourceLink': 'GitHub リポジトリ',
+  'app.portfolioLink': '他のアプリを見る',
+  'app.portfolioLinkLabel': '他のアプリを見る（新しいタブで開きます）',
   'app.version': 'MVP',
 } as const;
 
@@ -543,6 +545,8 @@ const en: Record<TranslationKey, string> = {
   'app.footerNote':
     'This is a static site, so the correct data ships with it. It is for learning and self-assessment, not for preventing cheating in hiring.',
   'app.sourceLink': 'GitHub repository',
+  'app.portfolioLink': 'See other apps',
+  'app.portfolioLinkLabel': 'See other apps (opens in a new tab)',
   'app.version': 'MVP',
 };
 
