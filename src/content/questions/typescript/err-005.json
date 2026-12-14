@@ -1,0 +1,108 @@
+{
+  "id": "err-005",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "async",
+    "for-each",
+    "unhandled-rejection"
+  ],
+  "title": {
+    "ja": "forEach の async コールバックを待っていない",
+    "en": "Not awaiting async callbacks in forEach"
+  },
+  "context": {
+    "ja": "複数の項目を保存し、失敗をまとめて記録する関数。",
+    "en": "A function that saves several items and records failures."
+  },
+  "requirements": {
+    "ja": "すべての保存完了を待ち、失敗を捕捉して呼び出し元へ返す。",
+    "en": "Wait for every save to finish and surface failures to the caller."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "save-all",
+      "path": "src/batch/save-all.ts",
+      "after": "export async function saveAll(\n  items: Item[],\n  save: (item: Item) => Promise<void>,\n): Promise<void> {\n  try {\n    items.forEach(async (item) => {\n      await save(item);\n    });\n  } catch (error) {\n    console.error(error);\n  }\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "save-all",
+          "side": "new",
+          "start": 6,
+          "end": 6
+        }
+      ],
+      "title": {
+        "ja": "forEach は返された Promise を待たない",
+        "en": "forEach does not await the promises it receives"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "forEach が Promise を待たず、失敗も catch できない",
+            "en": "forEach does not await the promises, so failures escape the catch"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "item の型が不正",
+            "en": "The item type is wrong"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "console.error が同期的でない",
+            "en": "console.error is not synchronous"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "for...of で await する、または Promise.all の結果を await して失敗を収集する",
+            "en": "Await a for...of loop, or await Promise.all and collect failures"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "forEach を map に変える",
+            "en": "Change forEach to map"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "catch を finally に変える",
+            "en": "Change catch to finally"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "forEach はコールバックの戻り値を無視するため、async コールバックの完了を待ちません。saveAll は保存が終わる前に解決し、失敗は try/catch の外で未処理の rejection になります。",
+        "en": "forEach ignores the callback return value, so it never waits for the async callbacks. saveAll resolves before the saves finish and failures become unhandled rejections outside the try/catch."
+      },
+      "correctedCode": "for (const item of items) {\n  await save(item);\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

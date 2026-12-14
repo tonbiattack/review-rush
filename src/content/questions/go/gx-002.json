@@ -1,0 +1,37 @@
+{
+  "id": "gx-002",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "normal",
+    "context",
+    "timeout"
+  ],
+  "title": {
+    "ja": "タイムアウト付きの HTTP 取得（正常例）",
+    "en": "HTTP fetch with a timeout (clean example)"
+  },
+  "context": {
+    "ja": "外部 API から最大 1MiB を取得する関数。",
+    "en": "A function fetching at most 1MiB from an external API."
+  },
+  "requirements": {
+    "ja": "呼び出し元の期限を尊重し、応答サイズを制限し、エラーに文脈を付ける。",
+    "en": "Respect the caller deadline, bound the response size and add context to errors."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "fetch",
+      "path": "internal/http/fetch.go",
+      "after": "package httpclient\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"time\"\n)\n\nfunc Fetch(ctx context.Context, client *http.Client, url string) ([]byte, error) {\n\tctx, cancel := context.WithTimeout(ctx, 5*time.Second)\n\tdefer cancel()\n\n\trequest, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"build request: %w\", err)\n\t}\n\n\tresponse, err := client.Do(request)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"get %s: %w\", url, err)\n\t}\n\tdefer response.Body.Close()\n\n\treturn io.ReadAll(io.LimitReader(response.Body, 1<<20))\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

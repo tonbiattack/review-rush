@@ -1,0 +1,37 @@
+{
+  "id": "ts-002",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "normal",
+    "exhaustiveness",
+    "assert-never"
+  ],
+  "title": {
+    "ja": "網羅性を強制する reducer",
+    "en": "A reducer that enforces exhaustiveness"
+  },
+  "context": {
+    "ja": "注文の状態を更新する reducer。",
+    "en": "A reducer updating order state."
+  },
+  "requirements": {
+    "ja": "アクション追加時に処理漏れをコンパイルエラーにする。",
+    "en": "Adding an action without handling it must be a compile error."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "reducer",
+      "path": "src/orders/reducer.ts",
+      "after": "export type Action = { type: \"add\"; amount: number } | { type: \"reset\" };\n\nexport function reduce(total: number, action: Action): number {\n  switch (action.type) {\n    case \"add\":\n      return total + action.amount;\n    case \"reset\":\n      return 0;\n    default:\n      return assertNever(action);\n  }\n}\n\nfunction assertNever(value: never): never {\n  throw new Error(`unhandled action: ${JSON.stringify(value)}`);\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

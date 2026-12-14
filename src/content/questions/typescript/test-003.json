@@ -1,0 +1,108 @@
+{
+  "id": "test-003",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "beginner",
+  "tags": [
+    "vitest",
+    "fake-timers",
+    "isolation"
+  ],
+  "title": {
+    "ja": "偽タイマーの後始末漏れ",
+    "en": "Fake timers are never restored"
+  },
+  "context": {
+    "ja": "debounce のテスト。時刻を固定するため偽タイマーを使う。",
+    "en": "Tests for debounce, using fake timers to fix the clock."
+  },
+  "requirements": {
+    "ja": "各テストが独立し、偽タイマーが他のテストへ漏れない。",
+    "en": "Each test is independent and fake timers never leak into others."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "debounce-test",
+      "path": "src/debounce.test.ts",
+      "after": "import { beforeEach, expect, test, vi } from \"vitest\";\n\nbeforeEach(() => {\n  vi.useFakeTimers();\n  vi.setSystemTime(new Date(\"2026-01-01T00:00:00Z\"));\n});\n\ntest(\"debounces calls\", () => {\n  const fn = vi.fn();\n  const debounced = debounce(fn, 100);\n  debounced();\n  vi.advanceTimersByTime(100);\n  expect(fn).toHaveBeenCalledTimes(1);\n});",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "testing",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "debounce-test",
+          "side": "new",
+          "start": 4,
+          "end": 4
+        }
+      ],
+      "title": {
+        "ja": "実タイマーに戻す処理が無い",
+        "en": "Nothing restores real timers"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "偽タイマーの後始末が無く、他のテストへ漏れる",
+            "en": "There is no teardown, so fake timers leak to other tests"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "setSystemTime を呼ぶ順序が誤っている",
+            "en": "setSystemTime is called in the wrong order"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "vi.fn の後始末が無い",
+            "en": "vi.fn is not cleaned up"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "afterEach(() => vi.useRealTimers()) を追加する",
+            "en": "Add afterEach(() => vi.useRealTimers())"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "テスト内で vi.useRealTimers を呼ぶ",
+            "en": "Call vi.useRealTimers inside the test"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "偽タイマーを使わない",
+            "en": "Stop using fake timers"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "useFakeTimers はそのテストファイルのプロセス全体に影響します。afterEach で useRealTimers を呼ばないと、後続のテストやファイルが固定時刻・偽タイマーのまま実行され、待機やタイムアウトの挙動が変わります。",
+        "en": "useFakeTimers affects the whole test process for the file. Without afterEach calling useRealTimers, later tests and files run with a frozen clock and fake timers, changing waits and timeouts."
+      },
+      "correctedCode": "afterEach(() => {\n  vi.useRealTimers();\n});"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

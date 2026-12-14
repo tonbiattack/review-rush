@@ -1,0 +1,108 @@
+{
+  "id": "conc-005",
+  "version": 1,
+  "language": "go",
+  "difficulty": "advanced",
+  "tags": [
+    "mutex",
+    "data-race",
+    "cache"
+  ],
+  "title": {
+    "ja": "読み取りロック中の書き込み",
+    "en": "Writing while holding a read lock"
+  },
+  "context": {
+    "ja": "キャッシュの取得処理。ヒットしなければ外部から取得して保存する。",
+    "en": "A cache lookup that fetches and stores on a miss."
+  },
+  "requirements": {
+    "ja": "複数の goroutine から同時に呼んでもデータ競合を起こさない。",
+    "en": "No data races when called concurrently from many goroutines."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "cache",
+      "path": "internal/cache/cache.go",
+      "after": "package cache\n\nimport (\n\t\"context\"\n\t\"sync\"\n)\n\ntype Cache struct {\n\tmu      sync.RWMutex\n\tentries map[string]string\n\tfetch   func(ctx context.Context, key string) (string, error)\n}\n\nfunc (c *Cache) Get(ctx context.Context, key string) (string, error) {\n\tc.mu.RLock()\n\tdefer c.mu.RUnlock()\n\n\tif value, ok := c.entries[key]; ok {\n\t\treturn value, nil\n\t}\n\n\tvalue, err := c.fetch(ctx, key)\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\tc.entries[key] = value\n\treturn value, nil\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 14,
+          "end": 14
+        }
+      ],
+      "title": {
+        "ja": "RLock のまま map を書き換えている",
+        "en": "The map is mutated while holding RLock"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "RLock 中に書き込みを行っており排他されていない",
+            "en": "It writes while holding RLock, so the write is not exclusive"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "map の初期化漏れ",
+            "en": "The map is not initialized"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "context を渡していない",
+            "en": "It does not pass context"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "ロック区間を分け、取得はロック外・書き込みは Lock で行う（singleflight で重複取得も抑える）",
+            "en": "Split the critical sections: fetch outside the lock and write under Lock (singleflight also deduplicates)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "RLock を Lock に変えるだけにする",
+            "en": "Only change RLock to Lock"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "map を sync.Map にする",
+            "en": "Use sync.Map"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "RLock は複数の読み取りを同時に許可しますが、書き込みの排他はしません。この関数は RLock 中に c.entries へ書き込むためデータ競合になり、map の破損や fatal error を招きます。さらに外部呼び出しをロック保持中に行い、他の読み取りも待たせます。",
+        "en": "RLock admits concurrent readers but does not exclude them from writes. This function writes to c.entries while holding RLock, causing a data race that can corrupt the map or crash the program. It also performs the external fetch while holding the lock, stalling every other reader."
+      },
+      "correctedCode": "func (c *Cache) Get(ctx context.Context, key string) (string, error) {\n\tc.mu.RLock()\n\tvalue, ok := c.entries[key]\n\tc.mu.RUnlock()\n\tif ok {\n\t\treturn value, nil\n\t}\n\n\tvalue, err := c.fetch(ctx, key)\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\n\tc.mu.Lock()\n\tc.entries[key] = value\n\tc.mu.Unlock()\n\treturn value, nil\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

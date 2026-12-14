@@ -1,0 +1,108 @@
+{
+  "id": "sec-005",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "jwt",
+    "verification",
+    "auth"
+  ],
+  "title": {
+    "ja": "検証せずデコードした JWT",
+    "en": "Decoding a JWT without verifying it"
+  },
+  "context": {
+    "ja": "Authorization ヘッダのトークンから現在のユーザーを取り出す関数。",
+    "en": "A function that reads the current user from an Authorization token."
+  },
+  "requirements": {
+    "ja": "改ざん・期限切れ・別鍵で署名されたトークンを受け付けない。",
+    "en": "Reject tampered, expired and differently-signed tokens."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "auth",
+      "path": "src/auth/current-user.ts",
+      "after": "import jwt from \"jsonwebtoken\";\n\nexport function currentUser(token: string): User {\n  const payload = jwt.decode(token) as User | null;\n  if (!payload) {\n    throw new Error(\"invalid token\");\n  }\n  return payload;\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "security",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "auth",
+          "side": "new",
+          "start": 4,
+          "end": 4
+        }
+      ],
+      "title": {
+        "ja": "decode は署名を検証しない",
+        "en": "decode does not verify the signature"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "decode を使っており署名・期限を検証していない",
+            "en": "It uses decode and never verifies signature or expiry"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "User 型へのキャストが危険",
+            "en": "Casting to User is unsafe"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "jsonwebtoken の依存が古い",
+            "en": "The jsonwebtoken dependency is old"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "jwt.verify(token, secret, { algorithms: [\"HS256\"] }) を使い、結果をスキーマ検証する",
+            "en": "Use jwt.verify(token, secret, { algorithms: [\"HS256\"] }) and validate the result with a schema"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "decode の前に文字列長をチェックする",
+            "en": "Check the string length before decoding"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "Bearer を削除する",
+            "en": "Strip the Bearer prefix"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "jwt.decode は Base64URL を復号するだけで、署名・有効期限・発行者を検証しません。任意の payload を書き換えたトークンで他人になりすませます。検証には verify と許可アルゴリズムの指定が必要です。",
+        "en": "jwt.decode merely base64url-decodes the token and does not check signature, expiry or issuer. Anyone can forge a payload and impersonate another user. Verification requires verify with an explicit algorithms allowlist."
+      },
+      "correctedCode": "const payload = jwt.verify(token, secret, { algorithms: [\"HS256\"] });\nreturn userSchema.parse(payload);"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
