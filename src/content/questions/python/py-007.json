@@ -1,0 +1,107 @@
+{
+  "id": "py-007",
+  "version": 1,
+  "language": "python",
+  "difficulty": "beginner",
+  "tags": [
+    "default-argument",
+    "mutable"
+  ],
+  "title": {
+    "ja": "可変デフォルト引数",
+    "en": "A mutable default argument"
+  },
+  "context": {
+    "ja": "リストに要素を追加して返すヘルパー。",
+    "en": "A helper that appends an item to a list and returns it."
+  },
+  "requirements": {
+    "ja": "呼び出しごとに独立したリストを扱い、前回の呼び出しの影響を受けない。",
+    "en": "Each call must use an independent list and never see earlier calls."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "items",
+      "path": "app/items.py",
+      "after": "def add_item(item: str, items: list[str] = []) -> list[str]:\n    items.append(item)\n    return items",
+      "language": "python"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "design",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "items",
+          "side": "new",
+          "start": 1,
+          "end": 1
+        }
+      ],
+      "title": {
+        "ja": "空リストが呼び出し間で共有される",
+        "en": "The empty list is shared between calls"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "可変オブジェクトがデフォルト値として共有されている",
+            "en": "A mutable object is shared as the default value"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "append の戻り値を返している",
+            "en": "It returns the result of append"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "型ヒントが間違っている",
+            "en": "The type hint is wrong"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "items: list[str] | None = None にして関数内で新しいリストを作る",
+            "en": "Use items: list[str] | None = None and create a new list inside"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "デフォルトを tuple にする",
+            "en": "Use a tuple as the default"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "呼び出し側で必ずリストを渡す",
+            "en": "Always pass a list from the caller"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "デフォルト引数は関数定義時に一度だけ評価されます。引数を省略した呼び出しはすべて同じリストを共有し、2 回目以降の結果に以前の要素が残ります。テストの実行順で結果が変わる典型的なバグです。",
+        "en": "Default arguments are evaluated once at definition time. Every call that omits the argument shares the same list, so later results contain earlier items: a classic order-dependent bug."
+      },
+      "correctedCode": "def add_item(item: str, items: list[str] | None = None) -> list[str]:\n    values = list(items) if items is not None else []\n    values.append(item)\n    return values"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

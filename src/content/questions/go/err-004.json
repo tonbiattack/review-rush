@@ -1,0 +1,107 @@
+{
+  "id": "err-004",
+  "version": 1,
+  "language": "go",
+  "difficulty": "intermediate",
+  "tags": [
+    "error-wrapping",
+    "errors.Is"
+  ],
+  "title": {
+    "ja": "エラーチェーンを切るラップ",
+    "en": "Wrapping that breaks the error chain"
+  },
+  "context": {
+    "ja": "ストアから値を読み込み、見つからない場合は ErrNotFound を返す関数。",
+    "en": "A function that loads a value from a store and returns ErrNotFound when absent."
+  },
+  "requirements": {
+    "ja": "呼び出し側が errors.Is で ErrNotFound を判定でき、原因もログに残る。",
+    "en": "Callers must be able to detect ErrNotFound with errors.Is, and the cause must remain in logs."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "store",
+      "path": "internal/store/store.go",
+      "after": "package store\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"fmt\"\n)\n\nvar ErrNotFound = errors.New(\"not found\")\n\nfunc Load(ctx context.Context, load func() (string, error)) (string, error) {\n\tvalue, err := load()\n\tif err != nil {\n\t\treturn \"\", fmt.Errorf(\"load failed\")\n\t}\n\treturn value, nil\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "store",
+          "side": "new",
+          "start": 14,
+          "end": 14
+        }
+      ],
+      "title": {
+        "ja": "%w ではなく %v でラップしチェーンを切っている",
+        "en": "Wrapping with %v instead of %w breaks the chain"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "%w を使っておらずエラーチェーンが切れている",
+            "en": "It does not use %w, so the error chain is broken"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "エラーメッセージが長すぎる",
+            "en": "The message is too long"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "context を無視している",
+            "en": "It ignores context"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "fmt.Errorf(\"load failed: %w\", err) にする",
+            "en": "Use fmt.Errorf(\"load failed: %w\", err)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "errors.New で新しいエラーを作る",
+            "en": "Create a new error with errors.New"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "エラーを握りつぶす",
+            "en": "Swallow the error"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "fmt.Errorf に %w を使わないと元のエラーは文字列に埋め込まれるだけで、ラップされません。呼び出し側の errors.Is(err, ErrNotFound) や errors.As は false になり、原因に応じた分岐ができません。",
+        "en": "Without %w the original error is only embedded as text and is not wrapped. Callers see errors.Is(err, ErrNotFound) and errors.As return false, so they cannot branch on the cause."
+      },
+      "correctedCode": "if err != nil {\n\treturn \"\", fmt.Errorf(\"load failed: %w\", err)\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

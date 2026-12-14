@@ -1,0 +1,108 @@
+{
+  "id": "jv-005",
+  "version": 1,
+  "language": "java",
+  "difficulty": "intermediate",
+  "tags": [
+    "thread-safety",
+    "HashMap",
+    "cache"
+  ],
+  "title": {
+    "ja": "スレッドセーフでない static キャッシュ",
+    "en": "A non-thread-safe static cache"
+  },
+  "context": {
+    "ja": "テナント設定をメモリにキャッシュするクラス。Web サーバから並行に呼ばれる。",
+    "en": "A class caching tenant settings, called concurrently from a web server."
+  },
+  "requirements": {
+    "ja": "同時アクセスでも map が破損せず、同じキーの読み込みが重複しない。",
+    "en": "The map must not corrupt under concurrency and a key must not be loaded twice."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "tenant-cache",
+      "path": "src/main/java/app/TenantCache.java",
+      "after": "public final class TenantCache {\n    private static final Map<String, byte[]> CACHE = new HashMap<>();\n\n    private TenantCache() {}\n\n    public static byte[] get(String key, Loader loader) {\n        return CACHE.computeIfAbsent(key, loader::load);\n    }\n}",
+      "language": "java"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "tenant-cache",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "title": {
+        "ja": "HashMap を複数スレッドで共有している",
+        "en": "A HashMap is shared across threads"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "HashMap がスレッドセーフでなく、並行更新で破損する",
+            "en": "HashMap is not thread-safe and concurrent updates corrupt it"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "byte[] が可変",
+            "en": "byte[] is mutable"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "loader が null を返す可能性",
+            "en": "The loader may return null"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "ConcurrentHashMap と computeIfAbsent（またはキャッシュライブラリ）を使う",
+            "en": "Use ConcurrentHashMap with computeIfAbsent (or a cache library)"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "メソッドを synchronized にする",
+            "en": "Make the method synchronized"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "毎回ロードする",
+            "en": "Load on every call"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "HashMap はスレッドセーフではありません。並行する computeIfAbsent で内部構造が破損し、値の消失や無限ループを起こす可能性があります。さらにローダーが同一キーで複数回実行され得ます。",
+        "en": "HashMap is not thread-safe. Concurrent computeIfAbsent can corrupt its internals, losing entries or looping forever, and the loader may run several times for the same key."
+      },
+      "correctedCode": "private static final Map<String, byte[]> CACHE = new ConcurrentHashMap<>();\n\npublic static byte[] get(String key, Loader loader) {\n    return CACHE.computeIfAbsent(key, loader::load);\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

@@ -1,0 +1,108 @@
+{
+  "id": "db-006",
+  "version": 1,
+  "language": "typescript",
+  "difficulty": "intermediate",
+  "tags": [
+    "prisma",
+    "transaction",
+    "batch"
+  ],
+  "title": {
+    "ja": "1 行ごとのトランザクション",
+    "en": "Per-row transactions"
+  },
+  "context": {
+    "ja": "注文の配列を保存する処理。",
+    "en": "A routine that stores an array of orders."
+  },
+  "requirements": {
+    "ja": "大量の注文でも一定時間で保存し、途中失敗時は部分保存を残さない。",
+    "en": "Store many orders in predictable time and never leave a partial batch on failure."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "save-orders",
+      "path": "src/orders/save.ts",
+      "after": "export async function saveOrders(orders: Order[]): Promise<void> {\n  for (const order of orders) {\n    await prisma.$transaction(async (tx) => {\n      await tx.order.create({ data: order });\n      await tx.stock.decrement({ where: { id: order.stockId }, data: { amount: 1 } });\n    });\n  }\n}",
+      "language": "typescript"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "database",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "save-orders",
+          "side": "new",
+          "start": 3,
+          "end": 3
+        }
+      ],
+      "title": {
+        "ja": "注文ごとにトランザクションを開始している",
+        "en": "A transaction is opened per order"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "1 行ごとにトランザクションを開始し、部分確定のまま失敗し得る",
+            "en": "A transaction per row allows partial commits on failure"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "create が非同期でない",
+            "en": "create is not async"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "在庫の減算が二重になる",
+            "en": "Stock is decremented twice"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "1 つのトランザクションにまとめ、createMany やチャンク分割で保存する",
+            "en": "Use one transaction with createMany or chunked writes"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "エラーを無視してループを続ける",
+            "en": "Ignore errors and continue the loop"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "トランザクションをやめて個別保存する",
+            "en": "Drop transactions and save individually"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "ループの各要素でトランザクションを開始・コミットするため、注文数に比例して往復とコミットが増えます。途中で失敗すると先行分だけが確定し、在庫と注文が不整合のまま残ります。",
+        "en": "Each element starts and commits its own transaction, so round trips and commits grow with the number of orders. A mid-loop failure leaves earlier orders committed, with stock and orders inconsistent."
+      },
+      "correctedCode": "await prisma.$transaction(async (tx) => {\n  await tx.order.createMany({ data: orders });\n  for (const order of orders) {\n    await tx.stock.decrement({ where: { id: order.stockId }, data: { amount: 1 } });\n  }\n});"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

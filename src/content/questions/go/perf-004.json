@@ -1,0 +1,107 @@
+{
+  "id": "perf-004",
+  "version": 1,
+  "language": "go",
+  "difficulty": "beginner",
+  "tags": [
+    "strings",
+    "allocation"
+  ],
+  "title": {
+    "ja": "ループ内の文字列連結",
+    "en": "String concatenation inside a loop"
+  },
+  "context": {
+    "ja": "行の一覧を 1 つの文字列にまとめる関数。数千行を想定する。",
+    "en": "A function joining lines into one string, for thousands of lines."
+  },
+  "requirements": {
+    "ja": "入力量に対して線形時間で処理し、不要なメモリコピーを避ける。",
+    "en": "Process in linear time relative to input and avoid needless copies."
+  },
+  "files": [
+    {
+      "before": "",
+      "id": "join",
+      "path": "internal/text/join.go",
+      "after": "package text\n\nfunc JoinLines(lines []string) string {\n\tresult := \"\"\n\tfor _, line := range lines {\n\t\tresult += line + \"\\n\"\n\t}\n\treturn result\n}",
+      "language": "go"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "performance",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "join",
+          "side": "new",
+          "start": 6,
+          "end": 6
+        }
+      ],
+      "title": {
+        "ja": "+= による再確保が O(n²) になる",
+        "en": "Reallocation from += makes it O(n²)"
+      },
+      "reasonOptions": [
+        {
+          "id": "r1",
+          "text": {
+            "ja": "不変文字列の連結で毎回全体をコピーしている",
+            "en": "Concatenating immutable strings copies the whole result each time"
+          }
+        },
+        {
+          "id": "r2",
+          "text": {
+            "ja": "range のコピーコストが高い",
+            "en": "Copying the range value is expensive"
+          }
+        },
+        {
+          "id": "r3",
+          "text": {
+            "ja": "改行が CRLF になっていない",
+            "en": "The newline is not CRLF"
+          }
+        }
+      ],
+      "correctReasonId": "r1",
+      "fixOptions": [
+        {
+          "id": "f1",
+          "text": {
+            "ja": "strings.Builder に書き込み、最後に String() を返す",
+            "en": "Write into strings.Builder and return String() at the end"
+          }
+        },
+        {
+          "id": "f2",
+          "text": {
+            "ja": "result の容量を事前に確保する",
+            "en": "Preallocate result capacity"
+          }
+        },
+        {
+          "id": "f3",
+          "text": {
+            "ja": "bytes.Buffer を毎回作り直す",
+            "en": "Recreate a bytes.Buffer each iteration"
+          }
+        }
+      ],
+      "correctFixId": "f1",
+      "explanation": {
+        "ja": "Go の文字列は不変で、+= のたびに新しい文字列を確保して全体をコピーします。行数 n に対して合計 O(n²) のコピーが発生し、大きな入力で急激に遅くなります。",
+        "en": "Go strings are immutable; every += allocates a new string and copies the whole result. For n lines this copies O(n²) bytes in total and degrades sharply on large input."
+      },
+      "correctedCode": "func JoinLines(lines []string) string {\n\tvar builder strings.Builder\n\tfor _, line := range lines {\n\t\tbuilder.WriteString(line)\n\t\tbuilder.WriteByte('\\n')\n\t}\n\treturn builder.String()\n}"
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
