@@ -38,7 +38,7 @@ export async function openFindingEditor(page: Page, line: number) {
 
 /** 表示中の最初の追加行（新サイド）の行番号を返す。出題は毎回同じとは限らないため。 */
 export async function firstNewLine(page: Page): Promise<number> {
-  const row = page.locator('[data-testid="diff-row"][data-new]').first();
+  const row = page.locator('[data-testid="diff-row"][data-new]:not([data-new=""])').first();
   await expect(row).toBeVisible();
   return Number(await row.getAttribute('data-new'));
 }
