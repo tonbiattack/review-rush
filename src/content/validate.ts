@@ -367,6 +367,46 @@ export function validateQuestionSemantics(question: Question): ValidationIssue[]
     }
   }
 
+  // 正常コードの解説（指摘が無い理由）。正常問題でのみ許可する。
+  if (question.cleanReview) {
+    if (question.findings.length > 0) {
+      issues.push(
+        issue('error', 'clean-review-on-defect', id, '指摘がある問題に cleanReview は指定できない'),
+      );
+    }
+    if (
+      question.cleanReview.explanation.ja.trim() === '' ||
+      question.cleanReview.explanation.en.trim() === ''
+    ) {
+      issues.push(issue('error', 'empty-clean-review', id, 'cleanReview.explanation が空'));
+    }
+    if (!question.cleanReview.references || question.cleanReview.references.length === 0) {
+      issues.push(
+        issue('error', 'missing-clean-references', id, 'cleanReview.references が 1 件もない（根拠に辿れない）'),
+      );
+    } else {
+      const seenUrls = new Set<string>();
+      for (const reference of question.cleanReview.references) {
+        if (!/^https:\/\//.test(reference.url)) {
+          issues.push(
+            issue('error', 'invalid-clean-reference-url', id, `cleanReview の参照 URL が HTTPS でない: ${reference.url}`),
+          );
+        }
+        if (reference.title.ja.trim() === '' || reference.title.en.trim() === '') {
+          issues.push(
+            issue('error', 'empty-clean-reference-title', id, `cleanReview の参照タイトルが空: ${reference.url}`),
+          );
+        }
+        if (seenUrls.has(reference.url)) {
+          issues.push(
+            issue('error', 'duplicate-clean-reference-url', id, `cleanReview の参照 URL が重複: ${reference.url}`),
+          );
+        }
+        seenUrls.add(reference.url);
+      }
+    }
+  }
+
   // 出典（OSS・事故教材は出典とライセンスが必須）
   if (question.source.type !== 'original') {
     if (!question.source.url) {
@@ -509,6 +549,18 @@ export function validateCollection(
   for (const language of ['go', 'typescript', 'python', 'java', 'sql']) {
     if (!languageCounts.get(language)) {
       issues.push(issue('warning', 'missing-language', null, `言語 ${language} の教材がない`));
+    }
+  }
+
+  // 言語別に正常コードが 0 件のときは警告する（全体比率だけで偏りを見逃さない）。
+  for (const [language, total] of languageCounts) {
+    const languageNormal = questions.filter(
+      (q) => q.language === language && q.findings.length === 0,
+    ).length;
+    if (languageNormal === 0) {
+      issues.push(
+        issue('warning', 'normal-ratio-language', null, `言語 ${language} に正常コードが ${languageNormal}/${total} 問`),
+      );
     }
   }
   for (const category of CATEGORIES) {

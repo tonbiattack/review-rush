@@ -26,7 +26,13 @@ function countBy<T extends string>(values: T[]): Array<[T, number]> {
 console.log(`問題数: ${questions.length}`);
 console.log('\n言語:');
 for (const [language, count] of countBy(questions.map((q) => q.language))) {
-  console.log(`  ${language.padEnd(12)} ${count}`);
+  const normalCount = questions.filter(
+    (q) => q.language === language && q.findings.length === 0,
+  ).length;
+  const percent = Math.round((normalCount / count) * 100);
+  console.log(
+    `  ${language.padEnd(12)} ${String(count).padStart(3)} 問   正常例 ${String(normalCount).padStart(3)} (${String(percent).padStart(3)}%)`,
+  );
 }
 console.log('\n難易度:');
 for (const [difficulty, count] of countBy(questions.map((q) => q.difficulty))) {

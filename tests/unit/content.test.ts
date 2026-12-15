@@ -22,12 +22,44 @@ describe('教材データ', () => {
     expect(report.errorCount).toBe(0);
   });
 
-  it('120 問・139 指摘で、正常コードが 20% 以上ある', () => {
+  it('123 問・139 指摘で、正常コードが 20% 以上ある', () => {
     const findings = questions.reduce((sum, q) => sum + q.findings.length, 0);
     const normal = questions.filter((q) => q.findings.length === 0).length;
-    expect(questions.length).toBe(120);
+    expect(questions.length).toBe(123);
     expect(findings).toBe(139);
     expect(normal / questions.length).toBeGreaterThanOrEqual(0.2);
+  });
+
+  it('言語別の正常コード比率を集計でき、SQL にも正常例がある', () => {
+    const languages = [...new Set(questions.map((q) => q.language))].sort();
+    const stats = languages.map((language) => {
+      const total = questions.filter((q) => q.language === language).length;
+      const normal = questions.filter(
+        (q) => q.language === language && q.findings.length === 0,
+      ).length;
+      return { language, total, normal, ratio: normal / total };
+    });
+    for (const item of stats) {
+      expect(item.ratio, `${item.language} に正常例がない`).toBeGreaterThan(0);
+    }
+    const sql = stats.find((item) => item.language === 'sql');
+    expect(sql?.normal).toBeGreaterThanOrEqual(6);
+  });
+
+  it('SQL の正常例 3 問が日英の解説と根拠を持つ', () => {
+    for (const id of ['sql-014', 'sql-015', 'sql-016']) {
+      const question = questions.find((q) => q.id === id);
+      expect(question, `${id} が存在しない`).toBeDefined();
+      expect(question?.findings).toEqual([]);
+      expect(question?.cleanReview?.explanation.ja.trim()).not.toBe('');
+      expect(question?.cleanReview?.explanation.en.trim()).not.toBe('');
+      expect(question?.cleanReview?.references.length).toBeGreaterThanOrEqual(1);
+      for (const reference of question?.cleanReview?.references ?? []) {
+        expect(reference.url).toMatch(/^https:\/\//);
+        expect(reference.title.ja.trim()).not.toBe('');
+        expect(reference.title.en.trim()).not.toBe('');
+      }
+    }
   });
 
   it('問題タイトルがすべて一意である', () => {
@@ -224,8 +256,7 @@ describe('validateQuestions の意味的チェック', () => {
     ).toBe(true);
   });
 
-  it('acceptedFindings の不正をエラーにする', () => {
-    const clean = questions.find((q) => q.findings.length === 0);
+  it('acceptedFindings の不正をエラーにする', () => {    const clean = questions.find((q) => q.findings.length === 0);
     if (!clean) throw new Error('clean question not found');
     const cleanWithAlt = structuredClone(clean);
     cleanWithAlt.acceptedFindings = [
@@ -277,6 +308,37 @@ describe('validateQuestions の意味的チェック', () => {
     emptyText.acceptedFindings = [{ ...alt, id: 'alt01', title: { ja: '', en: 'Alternative' } }];
     expect(
       validateQuestionSemantics(emptyText).some((i) => i.code === 'empty-accepted-finding'),
+    ).toBe(true);
+  });
+
+  it('cleanReview を指摘のある問題に付けるとエラー、空や非 HTTPS の根拠も検出する', () => {
+    const defect = makeBase();
+    defect.cleanReview = {
+      explanation: { ja: '説明', en: 'Explanation' },
+      references: [{ title: { ja: '参考', en: 'Reference' }, url: 'https://example.com/doc' }],
+    };
+    expect(
+      validateQuestionSemantics(defect).some((i) => i.code === 'clean-review-on-defect'),
+    ).toBe(true);
+
+    const clean = questions.find((q) => q.findings.length === 0);
+    if (!clean) throw new Error('clean question not found');
+    const emptyExplanation = structuredClone(clean);
+    emptyExplanation.cleanReview = {
+      explanation: { ja: '', en: 'Explanation' },
+      references: [{ title: { ja: '参考', en: 'Reference' }, url: 'https://example.com/doc' }],
+    };
+    expect(
+      validateQuestionSemantics(emptyExplanation).some((i) => i.code === 'empty-clean-review'),
+    ).toBe(true);
+
+    const insecure = structuredClone(clean);
+    insecure.cleanReview = {
+      explanation: { ja: '説明', en: 'Explanation' },
+      references: [{ title: { ja: '参考', en: 'Reference' }, url: 'http://example.com/doc' }],
+    };
+    expect(
+      validateQuestionSemantics(insecure).some((i) => i.code === 'invalid-clean-reference-url'),
     ).toBe(true);
   });
 });

@@ -56,6 +56,21 @@ console.log(
   } 問`,
 );
 
+// 言語別の正常コード比率（全体比率だけでは言語ごとの偏りが見えないため表示する）。
+const languages = [...new Set(questions.map((q) => q.language))].sort();
+if (languages.length > 0) {
+  console.log('  言語別 正常コード比率:');
+  for (const language of languages) {
+    const total = questions.filter((q) => q.language === language).length;
+    const normal = questions.filter(
+      (q) => q.language === language && q.findings.length === 0,
+    ).length;
+    console.log(
+      `    ${language.padEnd(12)} ${normal}/${total} (${total ? Math.round((normal / total) * 100) : 0}%)`,
+    );
+  }
+}
+
 if (warnings.length > 0) {
   console.log(`\n警告 ${warnings.length} 件:`);
   for (const warning of warnings) {

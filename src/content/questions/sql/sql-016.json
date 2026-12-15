@@ -1,0 +1,63 @@
+{
+  "id": "sql-016",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "intermediate",
+  "tags": [
+    "sql",
+    "database",
+    "concurrency"
+  ],
+  "title": {
+    "ja": "在庫の出庫更新",
+    "en": "Decrementing stock on hand"
+  },
+  "context": {
+    "ja": "注文確定時に在庫を減らす更新文。今回の PR は在庫テーブルに対する更新を追加した。",
+    "en": "A statement that reduces stock when an order is confirmed. This pull request adds the inventory update."
+  },
+  "requirements": {
+    "ja": "在庫がある場合だけ減らし、在庫が不足している場合は 1 行も更新しないこと。同時に複数の出庫があっても在庫がマイナスにならないこと。",
+    "en": "Reduce stock only when enough is available, and update no rows when stock is insufficient. Stock must never go negative even with concurrent decrements."
+  },
+  "environment": {
+    "ja": "SQLite / inventory.product_id は主キー / on_hand は CHECK 制約で 0 以上 / :quantity は出庫数、:product_id は商品 ID",
+    "en": "SQLite / inventory.product_id is the primary key / on_hand has a CHECK constraint of 0 or more / :quantity is the amount to remove and :product_id is the product id"
+  },
+  "files": [
+    {
+      "id": "inventory",
+      "path": "queries/decrement_inventory.sql",
+      "language": "sql",
+      "before": "",
+      "after": "UPDATE inventory\nSET on_hand = on_hand - :quantity\nWHERE product_id = :product_id\n  AND on_hand >= :quantity;\n"
+    }
+  ],
+  "findings": [],
+  "cleanReview": {
+    "explanation": {
+      "ja": "在庫の確認と減算を 1 本の `UPDATE` で行い、`on_hand >= :quantity` を同じ `WHERE` 句に置いています。SQLite は更新中にライターロックを取るため、この条件の評価と減算の間に別の更新が割り込むことはありません。在庫が足りなければ条件に一致する行が無く、0 行更新で在庫は変わりません。",
+      "en": "The check and the decrement happen in one `UPDATE`, with `on_hand >= :quantity` in the same `WHERE` clause. SQLite holds a writer lock while updating, so another update cannot interleave between evaluating the condition and subtracting. When stock is insufficient, no row matches and the update affects zero rows, leaving stock unchanged."
+    },
+    "references": [
+      {
+        "title": {
+          "ja": "SQLite: UPDATE",
+          "en": "SQLite: UPDATE"
+        },
+        "url": "https://www.sqlite.org/lang_update.html"
+      },
+      {
+        "title": {
+          "ja": "PostgreSQL: データの変更 (UPDATE)",
+          "en": "PostgreSQL: Updating Data"
+        },
+        "url": "https://www.postgresql.org/docs/current/dml-update.html"
+      }
+    ]
+  },
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

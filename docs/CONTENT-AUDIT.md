@@ -165,3 +165,21 @@
 - 未確認: 参考 URL の本文取得は未実施。追加問題の実行検証は #46 のハーネス対象外で、手動確認のみ。
 
 
+
+## Issue #49 での SQL 正常例追加（2026-12-15）
+
+対象: 追加 3 問（SQL `sql-014`〜`sql-016`）と、正常コードの「なぜ指摘が無いか」を説明する `cleanReview` の導入。監査結果は `docs/content-audit-49.json` に記録した。
+
+### 実施内容
+
+- SQL の正常コードを 3 問追加した（`sql-014`「担当外の未完了タスク」`IS NOT` の NULL 安全な比較、`sql-015`「部署ごとの在籍社員数」LEFT JOIN の条件を ON に置く、`sql-016`「在庫の出庫更新」単一 UPDATE の条件付き減算）。SQL は 16 問（正常 6 問・37.5%）になった。
+- 3 問は SQLite のハーネス（`verification/cases/sql/sql-014`〜`sql-016`）で実行検証し、`npm run content:exec` の対象に追加した。空の部署・未割当タスク・在庫不足などの境界を含む。
+- 正常コードの結果画面に「なぜ指摘が無いか」の解説と根拠を表示する `cleanReview`（任意フィールド）を追加した。指摘がある問題への指定、解説の空、根拠 0 件、非 HTTPS URL、URL 重複を validation で検出する。
+- `npm run content:stats` と `npm run content:validate` が言語別の正常コード比率を表示するようになった。言語ごとに正常例が 0 問の場合は `normal-ratio-language` 警告を出す。
+- `npm run content:validate` は 123 問・139 指摘・正常 28 問・全体 22.8%。言語別は go 8/40（20%）、typescript 8/34（24%）、python 3/19（16%）、java 3/14（21%）、sql 6/16（38%）。
+
+### 検証範囲と制約
+
+- 自動: `npm run verify`（content:validate、unit 148 件、E2E 46 件、build）と `npm run content:exec`（12 ケース・22 バリアント）。
+- 手動: 追加 3 問の要件・コード・解説・根拠を確認した。
+- 未確認: 参考 URL の本文取得は未実施。実行検証は SQLite で行っており、PostgreSQL / MySQL の方言固有の挙動は教材の `environment` に書いた前提に依る（`sql-015` の GROUP BY の列選択など）。
