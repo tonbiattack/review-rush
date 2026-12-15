@@ -1,6 +1,6 @@
 {
   "id": "py-012",
-  "version": 2,
+  "version": 3,
   "language": "python",
   "difficulty": "intermediate",
   "tags": [
@@ -101,13 +101,6 @@
       "references": [
         {
           "title": {
-            "ja": "Go公式: time パッケージ",
-            "en": "Go: time package"
-          },
-          "url": "https://pkg.go.dev/time"
-        },
-        {
-          "title": {
             "ja": "Python公式: aware と naive",
             "en": "Python: Aware and naive objects"
           },
@@ -120,6 +113,10 @@
           },
           "url": "https://docs.python.org/3/tutorial/errors.html"
         }
+      ],
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-3"
       ]
     }
   ],

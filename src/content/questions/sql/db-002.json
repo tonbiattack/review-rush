@@ -1,6 +1,6 @@
 {
   "id": "db-002",
-  "version": 2,
+  "version": 3,
   "language": "sql",
   "difficulty": "intermediate",
   "tags": [
@@ -121,6 +121,10 @@
           },
           "url": "https://www.postgresql.org/docs/current/"
         }
+      ],
+      "acceptedSeverities": [
+        "critical",
+        "high"
       ]
     },
     {
@@ -207,11 +211,41 @@
           },
           "url": "https://www.postgresql.org/docs/current/"
         }
+      ],
+      "acceptedSeverities": [
+        "low",
+        "medium"
       ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "CREATE INDEX が書き込みロックを取る",
+        "en": "Plain CREATE INDEX takes a write lock"
+      },
+      "note": {
+        "ja": "可視性の高いテーブルで CREATE INDEX を CONCURRENTLY なしで実行すると、構築中は書き込みがブロックされる。CONCURRENTLY を使うか、メンテナンス時間に実施する判断が必要。",
+        "en": "A non-CONCURRENTLY CREATE INDEX on a busy table blocks writes while it builds. Use CONCURRENTLY or schedule a maintenance window."
+      },
+      "categories": [
+        "database"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "migration",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "py-005",
-  "version": 2,
+  "version": 3,
   "language": "python",
   "difficulty": "beginner",
   "tags": [
@@ -118,5 +118,31 @@
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "外部入力を SQL へ連結する SQL インジェクション",
+        "en": "SQL injection via concatenated external input"
+      },
+      "note": {
+        "ja": "同一行に対する security 分類の指摘も妥当です。AI 生成由来であることと SQL インジェクションであることは両立するため、security でも部分点を与えます。",
+        "en": "A security-category finding on the same line is also valid. Being AI-generated and being a SQL injection are compatible, so security answers earn partial credit."
+      },
+      "categories": [
+        "security"
+      ],
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "find-user",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }

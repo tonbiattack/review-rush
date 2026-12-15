@@ -1,6 +1,6 @@
 {
   "id": "ai-003",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
@@ -112,6 +112,10 @@
           },
           "url": "https://owasp.org/www-project-top-ten/"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     }
   ],

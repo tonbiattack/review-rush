@@ -1,6 +1,6 @@
 {
   "id": "sec-008",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -119,11 +119,42 @@
           },
           "url": "https://owasp.org/www-project-top-ten/"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "critical"
       ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "レスポンスサイズが無制限でメモリを枯渇させられる",
+        "en": "Unbounded response body can exhaust memory"
+      },
+      "note": {
+        "ja": "io.ReadAll にサイズ上限が無く、巨大な応答を返す URL を指定されるとプロセスのメモリを食い尽くす。io.LimitReader などで上限を設けるべき。",
+        "en": "io.ReadAll has no size cap, so a URL returning a huge body can consume the process memory. Wrap the body in io.LimitReader with a fixed maximum."
+      },
+      "categories": [
+        "performance",
+        "security"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "fetch",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "weight": 0.3
+    }
+  ]
 }

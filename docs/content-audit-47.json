@@ -1,0 +1,843 @@
+{
+  "issue": 47,
+  "date": "2026-12-15",
+  "scope": [
+    "go",
+    "typescript",
+    "python",
+    "sql"
+  ],
+  "languages": {
+    "go": {
+      "questions": 40,
+      "updated": 26
+    },
+    "python": {
+      "questions": 16,
+      "updated": 7
+    },
+    "sql": {
+      "questions": 7,
+      "updated": 7
+    },
+    "typescript": {
+      "questions": 34,
+      "updated": 14
+    }
+  },
+  "questions": [
+    {
+      "id": "ai-002",
+      "language": "go",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "ai-003",
+      "language": "go",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "biz-001",
+      "language": "go",
+      "version": 5,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "explanation"
+      ]
+    },
+    {
+      "id": "conc-001",
+      "language": "go",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "conc-002",
+      "language": "go",
+      "version": 5,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "anchors"
+      ]
+    },
+    {
+      "id": "conc-003",
+      "language": "go",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "conc-005",
+      "language": "go",
+      "version": 5,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFixIds"
+      ]
+    },
+    {
+      "id": "conc-006",
+      "language": "go",
+      "version": 5,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFindings"
+      ]
+    },
+    {
+      "id": "conc-008",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "db-001",
+      "language": "go",
+      "version": 5,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "explanation"
+      ]
+    },
+    {
+      "id": "db-003",
+      "language": "go",
+      "version": 5,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "db-008",
+      "language": "go",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "db-009",
+      "language": "go",
+      "version": 5,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "design-002",
+      "language": "go",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFixIds"
+      ]
+    },
+    {
+      "id": "err-001",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "err-002",
+      "language": "go",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFixIds"
+      ]
+    },
+    {
+      "id": "err-003",
+      "language": "go",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "err-004",
+      "language": "go",
+      "version": 5,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "err-006",
+      "language": "go",
+      "version": 3,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "err-009",
+      "language": "go",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "go-001",
+      "language": "go",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFindings",
+        "correctedCode"
+      ]
+    },
+    {
+      "id": "go-010",
+      "language": "go",
+      "version": 2,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "gx-001",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "gx-002",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "gx-003",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "gx-004",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "gx-006",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "inc-002",
+      "language": "go",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "net-001",
+      "language": "go",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFindings",
+        "acceptedSeverities",
+        "correctedCode",
+        "ja",
+        "en"
+      ]
+    },
+    {
+      "id": "norm-002",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "norm-004",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "perf-002",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "perf-003",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "perf-004",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "perf-005",
+      "language": "go",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "perf-008",
+      "language": "go",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "anchors"
+      ]
+    },
+    {
+      "id": "sec-002",
+      "language": "go",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "sec-006",
+      "language": "go",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFixIds"
+      ]
+    },
+    {
+      "id": "sec-007",
+      "language": "go",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFixIds"
+      ]
+    },
+    {
+      "id": "sec-008",
+      "language": "go",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFindings",
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "inc-004",
+      "language": "python",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "py-001",
+      "language": "python",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFixIds"
+      ]
+    },
+    {
+      "id": "py-002",
+      "language": "python",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "py-003",
+      "language": "python",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "py-004",
+      "language": "python",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "correctedCode"
+      ]
+    },
+    {
+      "id": "py-005",
+      "language": "python",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFindings"
+      ]
+    },
+    {
+      "id": "py-006",
+      "language": "python",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "py-007",
+      "language": "python",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "py-008",
+      "language": "python",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "py-009",
+      "language": "python",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFixIds",
+        "anchors"
+      ]
+    },
+    {
+      "id": "py-011",
+      "language": "python",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "py-012",
+      "language": "python",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFixIds",
+        "references"
+      ]
+    },
+    {
+      "id": "py-013",
+      "language": "python",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "py-014",
+      "language": "python",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "py-015",
+      "language": "python",
+      "version": 2,
+      "result": "updated",
+      "notes": [
+        "anchors"
+      ]
+    },
+    {
+      "id": "test-004",
+      "language": "python",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFixIds"
+      ]
+    },
+    {
+      "id": "db-002",
+      "language": "sql",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFindings"
+      ]
+    },
+    {
+      "id": "db-005",
+      "language": "sql",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFindings"
+      ]
+    },
+    {
+      "id": "sql-003",
+      "language": "sql",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFixIds"
+      ]
+    },
+    {
+      "id": "sql-004",
+      "language": "sql",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "text",
+        "correctedCode",
+        "references"
+      ]
+    },
+    {
+      "id": "sql-005",
+      "language": "sql",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFindings"
+      ]
+    },
+    {
+      "id": "sql-006",
+      "language": "sql",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "acceptedFixIds"
+      ]
+    },
+    {
+      "id": "sql-007",
+      "language": "sql",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities",
+        "references"
+      ]
+    },
+    {
+      "id": "ai-001",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "correctedCode"
+      ]
+    },
+    {
+      "id": "ai-004",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "conc-004",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFixIds",
+        "explanation"
+      ]
+    },
+    {
+      "id": "db-004",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "references"
+      ]
+    },
+    {
+      "id": "db-006",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFindings"
+      ]
+    },
+    {
+      "id": "db-007",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "design-001",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "design-003",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "design-005",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "err-005",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "inc-001",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFindings"
+      ]
+    },
+    {
+      "id": "inc-003",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "references"
+      ]
+    },
+    {
+      "id": "norm-003",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "norm-005",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "norm-006",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "norm-007",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "norm-008",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "norm-010",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "perf-001",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "perf-006",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "perf-009",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "react-007",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "sec-001",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedReasonIds"
+      ]
+    },
+    {
+      "id": "sec-004",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "sec-005",
+      "language": "typescript",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "acceptedFindings"
+      ]
+    },
+    {
+      "id": "test-001",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedFindings"
+      ]
+    },
+    {
+      "id": "test-002",
+      "language": "typescript",
+      "version": 3,
+      "result": "updated",
+      "notes": [
+        "acceptedReasonIds"
+      ]
+    },
+    {
+      "id": "test-003",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "test-005",
+      "language": "typescript",
+      "version": 4,
+      "result": "updated",
+      "notes": [
+        "acceptedSeverities"
+      ]
+    },
+    {
+      "id": "test-006",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "ts-001",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "ts-002",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "ts-012",
+      "language": "typescript",
+      "version": 2,
+      "result": "ok",
+      "notes": []
+    },
+    {
+      "id": "ts-013",
+      "language": "typescript",
+      "version": 1,
+      "result": "ok",
+      "notes": []
+    }
+  ]
+}

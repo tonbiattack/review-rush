@@ -1,6 +1,6 @@
 {
   "id": "perf-009",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
@@ -113,6 +113,10 @@
           },
           "url": "https://developer.mozilla.org/en-US/docs/Web/Performance"
         }
+      ],
+      "acceptedSeverities": [
+        "low",
+        "medium"
       ]
     }
   ],

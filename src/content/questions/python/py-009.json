@@ -1,6 +1,6 @@
 {
   "id": "py-009",
-  "version": 2,
+  "version": 3,
   "language": "python",
   "difficulty": "beginner",
   "tags": [
@@ -38,7 +38,7 @@
           "file": "first-line",
           "side": "new",
           "start": 1,
-          "end": 1
+          "end": 6
         }
       ],
       "title": {
@@ -113,6 +113,10 @@
           },
           "url": "https://docs.python.org/3/tutorial/errors.html"
         }
+      ],
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
       ]
     }
   ],

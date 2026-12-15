@@ -1,6 +1,6 @@
 {
   "id": "sec-001",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -114,6 +114,10 @@
           },
           "url": "https://owasp.org/www-project-top-ten/"
         }
+      ],
+      "acceptedReasonIds": [
+        "r-f01-1",
+        "r-f01-2"
       ]
     },
     {

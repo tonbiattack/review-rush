@@ -1,6 +1,6 @@
 {
   "id": "conc-006",
-  "version": 3,
+  "version": 5,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
@@ -119,6 +119,10 @@
           },
           "url": "https://pkg.go.dev/sync"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     }
   ],
@@ -147,6 +151,31 @@
           "side": "new",
           "start": 7,
           "end": 7
+        }
+      ],
+      "weight": 0.4
+    },
+    {
+      "id": "alt02",
+      "title": {
+        "ja": "項目数に比例して goroutine を無制限に起動している",
+        "en": "One unbounded goroutine per item"
+      },
+      "note": {
+        "ja": "ProcessAll は items ごとに goroutine を起動し、同時実行数の上限がない。項目数が多いバッチや、process が外部呼び出しで詰まる場面では goroutine とメモリが急増する。ワーカープールや errgroup.SetLimit で上限を設ける。",
+        "en": "ProcessAll starts one goroutine per item with no concurrency limit. Large batches, or a process that blocks on external calls, grow goroutines and memory without bound. Use a worker pool or errgroup.SetLimit."
+      },
+      "categories": [
+        "concurrency",
+        "performance"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "workers",
+          "side": "new",
+          "start": 4,
+          "end": 4
         }
       ],
       "weight": 0.4

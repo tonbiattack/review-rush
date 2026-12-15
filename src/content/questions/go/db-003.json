@@ -1,6 +1,6 @@
 {
   "id": "db-003",
-  "version": 3,
+  "version": 5,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -37,8 +37,8 @@
         {
           "file": "accounts",
           "side": "new",
-          "start": 12,
-          "end": 12
+          "start": 9,
+          "end": 15
         }
       ],
       "reasonOptions": [
@@ -127,6 +127,10 @@
           },
           "url": "https://go.dev/doc/database/"
         }
+      ],
+      "acceptedSeverities": [
+        "critical",
+        "high"
       ]
     },
     {
@@ -137,7 +141,7 @@
         {
           "file": "accounts",
           "side": "new",
-          "start": 15,
+          "start": 9,
           "end": 15
         }
       ],
@@ -227,6 +231,10 @@
           },
           "url": "https://go.dev/doc/database/"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     }
   ],
@@ -282,6 +290,30 @@
         }
       ],
       "weight": 0.4
+    },
+    {
+      "id": "alt03",
+      "title": {
+        "ja": "Withdraw が context を受け取らず、キャンセルやタイムアウトを伝播できない",
+        "en": "Withdraw takes no context, so cancellation and deadlines cannot propagate"
+      },
+      "note": {
+        "ja": "呼び出し側がリクエストの期限を渡せず、DB 待ちが無限に続きうる。QueryRowContext / ExecContext と ctx 引数が必要。",
+        "en": "Callers cannot pass a request deadline, so a DB wait can hang. Use QueryRowContext/ExecContext with a ctx parameter."
+      },
+      "categories": [
+        "design"
+      ],
+      "severity": "low",
+      "anchors": [
+        {
+          "file": "accounts",
+          "side": "new",
+          "start": 7,
+          "end": 7
+        }
+      ],
+      "weight": 0.3
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "db-006",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -120,5 +120,32 @@
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "在庫の減算に条件が無く、在庫以上に売れる",
+        "en": "Stock is decremented without a guard, so it can go negative"
+      },
+      "note": {
+        "ja": "stock.decrement に在庫が 1 以上である条件（条件付き UPDATE や amount <= stock のチェック）が無いため、在庫不足でも減算が通りマイナス在庫になり得る。トランザクション境界とは別の業務ロジック上の欠陥で、模範指摘（注文ごとのトランザクション）とは重複しない。",
+        "en": "stock.decrement has no condition requiring at least one unit in stock, so the decrement succeeds even when stock is short and the row can go negative. This is a business-logic defect distinct from the per-order transaction finding."
+      },
+      "categories": [
+        "business-logic",
+        "database"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "save-orders",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }

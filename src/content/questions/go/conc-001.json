@@ -1,6 +1,6 @@
 {
   "id": "conc-001",
-  "version": 3,
+  "version": 4,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -212,6 +212,10 @@
           },
           "url": "https://pkg.go.dev/sync"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     }
   ],

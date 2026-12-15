@@ -1,6 +1,6 @@
 {
   "id": "test-005",
-  "version": 3,
+  "version": 4,
   "language": "typescript",
   "difficulty": "beginner",
   "tags": [
@@ -113,6 +113,10 @@
           },
           "url": "https://vitest.dev/guide/"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
       ]
     }
   ],

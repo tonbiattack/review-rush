@@ -1,6 +1,6 @@
 {
   "id": "err-003",
-  "version": 2,
+  "version": 4,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -112,6 +112,13 @@
           },
           "url": "https://pkg.go.dev/errors"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "critical"
+      ],
+      "acceptedReasonIds": [
+        "r-f01-1"
       ]
     },
     {
@@ -122,8 +129,8 @@
         {
           "file": "handler",
           "side": "new",
-          "start": 7,
-          "end": 7
+          "start": 6,
+          "end": 10
         }
       ],
       "reasonOptions": [
@@ -198,11 +205,45 @@
           },
           "url": "https://go.dev/doc/effective_go"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "low"
+      ],
+      "acceptedReasonIds": [
+        "r-f02-1"
       ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "process が応答済みだと recover しても 500 を返せない",
+        "en": "Once process has written a response, the recovered handler cannot send 500"
+      },
+      "note": {
+        "ja": "panic 時点でヘッダが確定していると WriteHeader は無視され、要求は 200 のまま成功扱いになる。応答書き込み前にバッファし、commit 前にステータスを確定する設計が要る。",
+        "en": "If headers were already flushed when the panic happens, WriteHeader is ignored and the request still looks successful. Buffer the response and decide the status before committing it."
+      },
+      "categories": [
+        "error-handling",
+        "design"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "handler",
+          "side": "new",
+          "start": 11,
+          "end": 12
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }

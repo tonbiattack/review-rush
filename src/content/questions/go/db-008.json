@@ -1,6 +1,6 @@
 {
   "id": "db-008",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -119,6 +119,10 @@
           },
           "url": "https://go.dev/doc/database/"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     }
   ],

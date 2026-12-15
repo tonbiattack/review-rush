@@ -1,6 +1,6 @@
 {
   "id": "inc-001",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "advanced",
   "tags": [
@@ -133,5 +133,31 @@
     },
     "license": "Scenario and code are original to this material; the referenced postmortem remains under its publisher's terms."
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "失敗しても成功件数として記録する",
+        "en": "Failures are recorded as successes"
+      },
+      "note": {
+        "ja": "Promise.all の reject 後に metrics.record(\"config.applied\", nodes.length) がノード総数を成功として記録する経路があり、部分失敗を見逃す。段階展開とは別に、成功率の計測値そのものが誤る点は独立した指摘として妥当。",
+        "en": "After Promise.all rejects, metrics.record(\"config.applied\", nodes.length) can still record the total node count as applied, hiding partial failure. Distinct from the staged-rollout finding: the metric itself is wrong."
+      },
+      "categories": [
+        "business-logic"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "apply",
+          "side": "new",
+          "start": 3,
+          "end": 3
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }

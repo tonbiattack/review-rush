@@ -1,6 +1,6 @@
 {
   "id": "sec-005",
-  "version": 3,
+  "version": 4,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -120,5 +120,31 @@
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "プリフライト応答が不完全",
+        "en": "Incomplete preflight response"
+      },
+      "note": {
+        "ja": "Access-Control-Allow-Methods と Access-Control-Allow-Headers を返しておらず、content-type: application/json を伴うクロスオリジン POST はプリフライトで拒否され得る。オリジン反射（模範指摘）とは別に、正規のクライアントも通らない構成上の欠陥。",
+        "en": "The middleware never sets Access-Control-Allow-Methods or Access-Control-Allow-Headers, so a cross-origin POST with content-type: application/json can fail its preflight. Distinct from origin reflection: even legitimate clients are blocked."
+      },
+      "categories": [
+        "design"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "cors",
+          "side": "new",
+          "start": 4,
+          "end": 7
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }

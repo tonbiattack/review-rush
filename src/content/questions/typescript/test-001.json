@@ -1,6 +1,6 @@
 {
   "id": "test-001",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -198,5 +198,31 @@
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "beforeEach 側にも固定 sleep がある",
+        "en": "The setup also waits a fixed sleep"
+      },
+      "note": {
+        "ja": "beforeEach の await sleep(50) もキュー初期化完了を時間で待つ推測であり、負荷時に同じ理由で不安定化する。本体テストの sleep（模範指摘 f01）とは別箇所の同種の欠陥。",
+        "en": "The await sleep(50) in beforeEach also assumes the queue opens fast enough and flakes under load. Same failure mode as the body sleep but a different location, so it is an additional valid point."
+      },
+      "categories": [
+        "testing"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "queue-test",
+          "side": "new",
+          "start": 10,
+          "end": 10
+        }
+      ],
+      "weight": 0.4
+    }
+  ]
 }

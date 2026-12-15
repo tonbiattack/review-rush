@@ -1,6 +1,6 @@
 {
   "id": "conc-004",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -113,6 +113,10 @@
           },
           "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop"
         }
+      ],
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
       ]
     },
     {
@@ -176,7 +180,7 @@
       ],
       "correctFixId": "f-f02-1",
       "explanation": {
-        "ja": "大量取得では 1 件の 404 で全件が失敗扱いになるのは過剰。成功分を活かし、失敗 ID を別に返す设计与する。",
+        "ja": "大量取得では 1 件の 404 で全件が失敗扱いになるのは過剰。成功分を活かし、失敗 ID を別に返す設計にする。",
         "en": "For bulk loads, failing everything on one 404 is excessive. Keep successes and report failed IDs separately."
       },
       "correctedCode": "const results = await Promise.allSettled(...)",

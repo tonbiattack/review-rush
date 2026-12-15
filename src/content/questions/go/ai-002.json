@@ -1,6 +1,6 @@
 {
   "id": "ai-002",
-  "version": 3,
+  "version": 4,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -107,6 +107,10 @@
           },
           "url": "https://owasp.org/www-project-top-ten/"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     },
     {
@@ -193,6 +197,10 @@
           },
           "url": "https://owasp.org/www-project-top-ten/"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     },
     {
@@ -279,6 +287,10 @@
           },
           "url": "https://owasp.org/www-project-top-ten/"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
       ]
     }
   ],

@@ -1,6 +1,6 @@
 {
   "id": "py-015",
-  "version": 1,
+  "version": 2,
   "language": "python",
   "difficulty": "intermediate",
   "tags": [
@@ -244,7 +244,7 @@
         {
           "file": "storage",
           "side": "new",
-          "start": 11,
+          "start": 10,
           "end": 11
         }
       ],

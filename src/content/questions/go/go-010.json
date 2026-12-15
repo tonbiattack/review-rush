@@ -1,6 +1,6 @@
 {
   "id": "go-010",
-  "version": 1,
+  "version": 2,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -137,6 +137,10 @@
           },
           "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "critical"
       ]
     },
     {
@@ -309,6 +313,10 @@
           },
           "url": "https://pkg.go.dev/errors"
         }
+      ],
+      "acceptedSeverities": [
+        "low",
+        "medium"
       ]
     }
   ],

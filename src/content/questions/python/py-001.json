@@ -1,6 +1,6 @@
 {
   "id": "py-001",
-  "version": 2,
+  "version": 3,
   "language": "python",
   "difficulty": "intermediate",
   "tags": [
@@ -113,6 +113,10 @@
           },
           "url": "https://www.python-httpx.org/async/"
         }
+      ],
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-3"
       ]
     }
   ],

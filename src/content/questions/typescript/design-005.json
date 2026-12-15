@@ -1,6 +1,6 @@
 {
   "id": "design-005",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -112,6 +112,10 @@
           },
           "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
       ]
     }
   ],

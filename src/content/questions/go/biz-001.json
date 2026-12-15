@@ -1,6 +1,6 @@
 {
   "id": "biz-001",
-  "version": 3,
+  "version": 5,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -115,6 +115,10 @@
           },
           "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
       ]
     },
     {
@@ -178,8 +182,8 @@
       ],
       "correctFixId": "f-f02-1",
       "explanation": {
-        "ja": "1001 セントの 10% は 100.1 セントで、切り捨てると 100 セントになり 0.1 セントの誤差が累積する。金額計算は丸め規則を明示し、整数のまま四捨五入する。",
-        "en": "10% of 1001 cents is 100.1, truncating to 100 cents and accumulating error. State the rounding rule and round half-up in integer math."
+        "ja": "1001 セントの 10% 引きは 900.9 セントだが、AmountCents*(100-percent)/100 は課金額そのものを切り捨てて 900 セントを返すため、割引額は 101 セントになり四捨五入（901 セント）と 1 セントずれる。金額計算は丸め規則を明示し、整数のまま四捨五入する。",
+        "en": "10% off 1001 cents leaves 900.9 cents, but AmountCents*(100-percent)/100 truncates the charge itself to 900, so the discount taken is 101 cents and differs from the half-up charge of 901. State the rounding rule and round half-up in integer math."
       },
       "correctedCode": "discount := (inv.AmountCents*percent + 50) / 100; return inv.AmountCents - discount",
       "title": {
@@ -208,6 +212,10 @@
           },
           "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
       ]
     }
   ],

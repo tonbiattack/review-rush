@@ -1,6 +1,6 @@
 {
   "id": "ai-001",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -93,7 +93,7 @@
         "ja": "デプロイ時に設定ファイルが壊れていても、アプリは既定値で動き続け、誤ったリトライ回数やタイムアウトで本番障害になる。フェイルファストにする。",
         "en": "If the config is broken at deploy time, the app keeps running on defaults and can fail production with wrong retries or timeouts. Fail fast."
       },
-      "correctedCode": "throw new Error(`invalid config: ${(err as Error).message}`);",
+      "correctedCode": "} catch (err) {\n  throw new Error(`invalid config: ${(err as Error).message}`);\n}",
       "title": {
         "ja": "設定エラーを隠す",
         "en": "Hides config errors"

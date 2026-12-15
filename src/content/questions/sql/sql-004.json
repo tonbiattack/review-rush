@@ -1,6 +1,6 @@
 {
   "id": "sql-004",
-  "version": 2,
+  "version": 3,
   "language": "sql",
   "difficulty": "intermediate",
   "tags": [
@@ -112,12 +112,16 @@
           },
           "url": "https://use-the-index-luke.com/"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "low"
       ]
     },
     {
       "id": "f02",
       "category": "database",
-      "severity": "high",
+      "severity": "low",
       "anchors": [
         {
           "file": "events",
@@ -127,15 +131,15 @@
         }
       ],
       "title": {
-        "ja": "複合インデックスの順序と一致しているが DESC で全件ソート",
-        "en": "The DESC sort cannot use the index order"
+        "ja": "並び順が一意でなく結果が揺れる",
+        "en": "Non-unique ordering"
       },
       "reasonOptions": [
         {
           "id": "r-f02-1",
           "text": {
-            "ja": "ソート順とインデックス定義が一致せずソートが残る",
-            "en": "The sort order does not match the index and the sort remains"
+            "ja": "並び順が一意でなく、同時刻の行の順序が不定",
+            "en": "The order is not unique, so ties have no deterministic order"
           }
         },
         {
@@ -172,17 +176,17 @@
         {
           "id": "f-f02-1",
           "text": {
-            "ja": "(tenant_id, created_at DESC) のインデックスを用意するか、昇順インデックスの逆順スキャンになるよう条件を保つ",
-            "en": "Provide an index on (tenant_id, created_at DESC), or keep the predicate so an ascending index is scanned backwards"
+            "ja": "ORDER BY とインデックスに id を追加して順序を一意にする",
+            "en": "Add id to ORDER BY and the index to make the order deterministic"
           }
         }
       ],
       "correctFixId": "f-f02-1",
       "explanation": {
-        "ja": "(tenant_id, created_at) の複合インデックスは昇順です。ORDER BY created_at DESC はインデックスを逆順にたどれば済みますが、プランナが日付条件を範囲と認識できないとソートが残ります。tenant_id の等値条件と created_at の範囲を明示し、インデックス定義に DESC を合わせます。",
-        "en": "The composite index is ascending. ORDER BY created_at DESC can be served by scanning it backwards, but if the planner cannot treat the date predicate as a range the sort remains. Keep the tenant equality plus created_at range, and match the index definition with DESC."
+        "ja": "ORDER BY created_at DESC だけでは、created_at が同じ行の順序が決まらない。LIMIT 50 の境界で並びが揺れ、ページングで重複や欠落が起きる。id を tie-breaker に加える。既存の (tenant_id, created_at) インデックスは逆順スキャンで DESC を満たせるが、順序を確実に固定するなら (tenant_id, created_at DESC, id DESC) がよい。",
+        "en": "ORDER BY created_at DESC alone does not order rows with equal timestamps. Around the LIMIT 50 boundary the order can shift, and paging can repeat or skip rows. Add id as a tie-breaker. The existing (tenant_id, created_at) index can serve DESC by a backward scan, but (tenant_id, created_at DESC, id DESC) fixes the order deterministically."
       },
-      "correctedCode": "CREATE INDEX CONCURRENTLY idx_events_tenant_created\n    ON events (tenant_id, created_at DESC);",
+      "correctedCode": "SELECT id, type, created_at\nFROM events\nWHERE tenant_id = 42\n  AND created_at >= NOW() - INTERVAL '7 days'\nORDER BY created_at DESC, id DESC\nLIMIT 50;",
       "references": [
         {
           "title": {
@@ -193,11 +197,15 @@
         },
         {
           "title": {
-            "ja": "PostgreSQL ドキュメント",
-            "en": "PostgreSQL Documentation"
+            "ja": "PostgreSQL: ORDER BY 句",
+            "en": "PostgreSQL: ORDER BY Clause"
           },
-          "url": "https://www.postgresql.org/docs/current/"
+          "url": "https://www.postgresql.org/docs/current/queries-order.html"
         }
+      ],
+      "acceptedSeverities": [
+        "low",
+        "medium"
       ]
     }
   ],

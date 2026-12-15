@@ -1,6 +1,6 @@
 {
   "id": "err-009",
-  "version": 2,
+  "version": 4,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
@@ -112,6 +112,13 @@
           },
           "url": "https://pkg.go.dev/errors"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
+      ],
+      "acceptedReasonIds": [
+        "r-f01-1"
       ]
     }
   ],

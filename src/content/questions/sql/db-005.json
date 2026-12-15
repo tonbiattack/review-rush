@@ -1,6 +1,6 @@
 {
   "id": "db-005",
-  "version": 2,
+  "version": 3,
   "language": "sql",
   "difficulty": "advanced",
   "tags": [
@@ -114,6 +114,10 @@
           },
           "url": "https://www.postgresql.org/docs/current/"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     },
     {
@@ -200,11 +204,41 @@
           },
           "url": "https://www.postgresql.org/docs/current/"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
       ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "バックフィル中の新規行が取り残される",
+        "en": "Rows inserted during the backfill are missed"
+      },
+      "note": {
+        "ja": "列追加からバックフィル完了までの間に登録されたユーザーは、検証済みでも email_verified=false のまま残る。アプリ側の書き込み経路を同時に更新するか、バックフィルを再実行できる形にする必要がある。",
+        "en": "Users created between the column addition and the backfill end keep email_verified=false even when verified. Update the write path together, or make the backfill re-runnable."
+      },
+      "categories": [
+        "error-handling"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "migration",
+          "side": "new",
+          "start": 2,
+          "end": 4
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }
