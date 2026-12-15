@@ -1,0 +1,56 @@
+{
+  "id": "sql-011",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "advanced",
+  "tags": [
+    "database",
+    "queue",
+    "locking",
+    "transactions"
+  ],
+  "title": {
+    "ja": "イベント配信の未処理取得",
+    "en": "Claiming pending outbox events"
+  },
+  "context": {
+    "ja": "複数のワーカーが outbox_events から未処理のイベントを取得して配信する。今回の PR は取得処理を追加した。",
+    "en": "Several workers claim pending events from outbox_events and deliver them. This pull request adds the claim queries."
+  },
+  "requirements": {
+    "ja": "同じイベントを複数のワーカーが同時に取得しないこと。処理中のまま固まったイベントは一定時間後に再取得できること。",
+    "en": "No event may be claimed by two workers at once. Events stuck in processing must become claimable again after a delay."
+  },
+  "environment": {
+    "ja": "PostgreSQL 16 / 複数ワーカープロセス / 配信は at-least-once で、受信側はイベント ID で重複排除する",
+    "en": "PostgreSQL 16 / several worker processes / delivery is at-least-once and consumers deduplicate by event ID"
+  },
+  "files": [
+    {
+      "id": "migration",
+      "path": "migrations/0084_outbox.sql",
+      "language": "sql",
+      "before": "CREATE INDEX outbox_events_pending_idx\n    ON outbox_events (available_at, id);\n\n",
+      "after": "CREATE INDEX outbox_events_pending_idx\n    ON outbox_events (available_at, id)\n    WHERE status = 'pending';\n\n"
+    },
+    {
+      "id": "claim",
+      "path": "queries/claim_events.sql",
+      "language": "sql",
+      "before": "WITH claimed AS (\n    SELECT id\n    FROM outbox_events\n    WHERE status = 'pending'\n      AND available_at <= now()\n    ORDER BY available_at, id\n    FOR UPDATE SKIP LOCKED\n    LIMIT 50\n)\nUPDATE outbox_events e\nSET status = 'processing', locked_at = now()\nFROM claimed c\nWHERE e.id = c.id\n  AND e.status = 'pending'\nRETURNING e.id, e.payload;\n",
+      "after": "WITH claimed AS (\n    SELECT id\n    FROM outbox_events\n    WHERE status = 'pending'\n      AND available_at <= now()\n    ORDER BY available_at, id\n    FOR UPDATE SKIP LOCKED\n    LIMIT 50\n)\nUPDATE outbox_events e\nSET status = 'processing', locked_at = now()\nFROM claimed c\nWHERE e.id = c.id\nRETURNING e.id, e.payload;\n"
+    },
+    {
+      "id": "retry",
+      "path": "queries/requeue_stuck_events.sql",
+      "language": "sql",
+      "before": "UPDATE outbox_events\nSET status = 'pending',\n    available_at = now() + interval '30 seconds'\nWHERE status = 'processing'\n  AND locked_at < now() - interval '10 minutes';\n",
+      "after": "UPDATE outbox_events\nSET status = 'pending',\n    available_at = now() + interval '30 seconds'\nWHERE status = 'processing'\n  AND locked_at < now() - interval '5 minutes';\n"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

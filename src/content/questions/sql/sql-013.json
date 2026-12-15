@@ -1,0 +1,49 @@
+{
+  "id": "sql-013",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "advanced",
+  "tags": [
+    "database",
+    "pagination",
+    "performance",
+    "sql"
+  ],
+  "title": {
+    "ja": "注文一覧のページ送り",
+    "en": "Order list pagination"
+  },
+  "context": {
+    "ja": "管理画面の注文一覧を新しい順にページ送りする。今回の PR はページ送りの取得クエリとインデックスを追加した。",
+    "en": "An admin order list is paginated newest first. This pull request adds the page query and index."
+  },
+  "requirements": {
+    "ja": "created_at の降順、同時刻なら id の降順で、ページ間で重複や取りこぼしがないこと。前回の最終行を境界にして次のページを取得する。",
+    "en": "Order by created_at descending and id descending, with no duplicates or gaps between pages. Use the last row of the previous page as the boundary for the next page."
+  },
+  "environment": {
+    "ja": "PostgreSQL 16 / orders.id は bigserial / 同時刻の注文が複数ある / 画面はカーソル方式でページを進む / ページサイズは $3 で渡す",
+    "en": "PostgreSQL 16 / orders.id is bigserial / several orders share a created_at / the UI advances pages with a cursor / page size is passed as $3"
+  },
+  "files": [
+    {
+      "id": "index",
+      "path": "migrations/0086_order_paging_index.sql",
+      "language": "sql",
+      "before": "CREATE INDEX orders_paid_paging_idx\n    ON orders (created_at DESC, id DESC);\n\n",
+      "after": "CREATE INDEX orders_paid_paging_idx\n    ON orders (created_at DESC, id DESC)\n    WHERE status = 'paid';\n\n"
+    },
+    {
+      "id": "page",
+      "path": "queries/orders_page.sql",
+      "language": "sql",
+      "before": "SELECT o.id, o.created_at, o.total_cents\nFROM orders o\nWHERE o.status = 'paid'\n  AND (o.created_at, o.id) < ($1, $2)\nORDER BY o.created_at DESC, o.id DESC\nLIMIT 50;\n",
+      "after": "SELECT o.id, o.created_at, o.total_cents\nFROM orders o\nWHERE o.status = 'paid'\n  AND (o.created_at, o.id) < ($1, $2)\nORDER BY o.created_at DESC, o.id DESC\nLIMIT $3;\n"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

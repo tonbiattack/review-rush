@@ -1,0 +1,235 @@
+{
+  "id": "jv-014",
+  "version": 1,
+  "language": "java",
+  "difficulty": "advanced",
+  "tags": [
+    "java",
+    "concurrency",
+    "performance",
+    "error-handling"
+  ],
+  "title": {
+    "ja": "見積の一括取得",
+    "en": "Fetching quotes in a batch"
+  },
+  "context": {
+    "ja": "複数の SKU の見積を外部 API から取得して返すバッチ処理。今回の PR は CompletableFuture を使った並列化を追加した。",
+    "en": "A batch operation that fetches quotes for several SKUs from an external API. This pull request adds parallel execution with CompletableFuture."
+  },
+  "requirements": {
+    "ja": "各 SKU の取得を並行して行い、1 件の失敗で他の SKU の結果を失わないこと。API の応答が遅い場合でも共有スレッドプールを塞がず、タイムアウトで返ること。",
+    "en": "Fetch each SKU concurrently; one failure must not discard the results for the other SKUs. A slow API call must not occupy the shared thread pool and must time out."
+  },
+  "environment": {
+    "ja": "Java 21 / Spring Boot / 同じ JVM で他の非同期処理も動いている / 下流 API は 1 リクエスト数秒かかることがある",
+    "en": "Java 21 / Spring Boot / other async work shares the same JVM / the downstream API can take seconds per request"
+  },
+  "files": [
+    {
+      "id": "priceservice",
+      "path": "src/main/java/app/pricing/PriceService.java",
+      "language": "java",
+      "before": "package app.pricing;\n\nimport java.util.List;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.stream.Collectors;\n\npublic class PriceService {\n    private final QuoteClient quotes;\n\n    public PriceService(QuoteClient quotes) {\n        this.quotes = quotes;\n    }\n\n    public List<Quote> quoteAll(List<String> skus) {\n        return skus.stream()\n            .map(sku -> quotes.fetch(sku))\n            .collect(Collectors.toList());\n    }\n}\n",
+      "after": "package app.pricing;\n\nimport java.util.List;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.stream.Collectors;\n\npublic class PriceService {\n    private final QuoteClient quotes;\n\n    public PriceService(QuoteClient quotes) {\n        this.quotes = quotes;\n    }\n\n    public List<Quote> quoteAll(List<String> skus) {\n        List<CompletableFuture<Quote>> futures = skus.stream()\n            .map(sku -> CompletableFuture.supplyAsync(() -> quotes.fetch(sku)))\n            .toList();\n        return futures.stream()\n            .map(CompletableFuture::join)\n            .collect(Collectors.toList());\n    }\n}\n"
+    },
+    {
+      "id": "quoteclient",
+      "path": "src/main/java/app/pricing/QuoteClient.java",
+      "language": "java",
+      "before": "package app.pricing;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.time.Duration;\n\npublic class QuoteClient {\n    private final HttpClient http = HttpClient.newBuilder()\n        .connectTimeout(Duration.ofSeconds(1))\n        .build();\n\n    public Quote fetch(String sku) {\n        try {\n            var request = HttpRequest.newBuilder(\n                    URI.create(\"https://quotes.example.com/quotes?sku=\" + sku))\n                .timeout(Duration.ofSeconds(2))\n                .GET()\n                .build();\n            var response = http.send(request, HttpResponse.BodyHandlers.ofString());\n            if (response.statusCode() != 200) {\n                throw new IllegalStateException(\"quote failed: \" + response.statusCode());\n            }\n            return Quote.parse(response.body());\n        } catch (Exception e) {\n            throw new RuntimeException(e);\n        }\n    }\n}\n",
+      "after": "package app.pricing;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.time.Duration;\n\npublic class QuoteClient {\n    private final HttpClient http = HttpClient.newBuilder()\n        .connectTimeout(Duration.ofSeconds(1))\n        .build();\n\n    public Quote fetch(String sku) {\n        try {\n            var request = HttpRequest.newBuilder(\n                    URI.create(\"https://quotes.example.com/quotes?sku=\" + sku))\n                .timeout(Duration.ofSeconds(2))\n                .GET()\n                .build();\n            var response = http.send(request, HttpResponse.BodyHandlers.ofString());\n            if (response.statusCode() != 200) {\n                throw new IllegalStateException(\"quote failed: \" + response.statusCode());\n            }\n            return Quote.parse(response.body());\n        } catch (Exception e) {\n            throw new RuntimeException(e);\n        }\n    }\n}\n"
+    },
+    {
+      "id": "controller",
+      "path": "src/main/java/app/pricing/BatchController.java",
+      "language": "java",
+      "before": "package app.pricing;\n\nimport java.util.List;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n@RestController\npublic class BatchController {\n    private final PriceService service;\n\n    public BatchController(PriceService service) {\n        this.service = service;\n    }\n\n    @PostMapping(\"/quotes/batch\")\n    public List<QuoteResponse> quotes(@RequestBody BatchRequest request) {\n        return service.quoteAll(request.skus()).stream()\n            .map(QuoteResponse::from)\n            .toList();\n    }\n}\n",
+      "after": "package app.pricing;\n\nimport java.util.List;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n@RestController\npublic class BatchController {\n    private final PriceService service;\n\n    public BatchController(PriceService service) {\n        this.service = service;\n    }\n\n    @PostMapping(\"/quotes/batch\")\n    public List<QuoteResponse> quotes(@RequestBody BatchRequest request) {\n        return service.quoteAll(request.skus()).stream()\n            .map(QuoteResponse::from)\n            .toList();\n    }\n}\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "performance",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "priceservice",
+          "side": "new",
+          "start": 15,
+          "end": 17
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "supplyAsync に Executor を渡しておらず、ブロッキングな HTTP 呼び出しが JVM 共通の ForkJoinPool で実行されるため、並列度が小さく他の非同期処理も待たせる",
+            "en": "supplyAsync has no Executor, so blocking HTTP calls run on the shared ForkJoinPool with limited parallelism and delay other async work"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "CompletableFuture が例外を握りつぶして必ず null を返す",
+            "en": "CompletableFuture swallows exceptions and always returns null"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "List.toList がイミュータブルなリストを返すため並列実行できない",
+            "en": "List.toList returns an immutable list, which prevents parallelism"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "見積取得専用の境界付き ExecutorService（または virtual threads）を渡し、同時実行数とキューを制限する",
+            "en": "Pass a dedicated bounded ExecutorService (or virtual threads) for quote fetches, limiting concurrency and queueing"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "共通プールの並列度を 1 に設定する",
+            "en": "Set the common pool parallelism to 1"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "CompletableFuture をネストして並列度を増やす",
+            "en": "Nest CompletableFutures to increase parallelism"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1"
+      ],
+      "explanation": {
+        "ja": "supplyAsync の Executor を省略すると ForkJoinPool.commonPool が使われる。その並列度は利用可能な CPU 性能に依存し、待ち時間の長い I/O で埋めると同じ JVM の他のタスクが進まなくなる。用途別の境界付き Executor を渡し、完了後に閉じるかアプリのライフサイクルで管理する。",
+        "en": "Omitting the Executor makes supplyAsync use ForkJoinPool.commonPool. Its parallelism is tied to available CPU power, so slow I/O that fills it stalls unrelated work in the same JVM. Pass a dedicated bounded executor and manage its lifecycle."
+      },
+      "correctedCode": "    private final ExecutorService executor = Executors.newFixedThreadPool(8);\n\n    public List<Quote> quoteAll(List<String> skus) {\n        List<CompletableFuture<Quote>> futures = skus.stream()\n            .map(sku -> CompletableFuture.supplyAsync(() -> quotes.fetch(sku), executor))\n            .toList();\n        return futures.stream()\n            .map(CompletableFuture::join)\n            .collect(Collectors.toList());\n    }",
+      "title": {
+        "ja": "遅い HTTP 呼び出しが共通プールを占有する",
+        "en": "Blocking HTTP calls occupy the shared pool"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Oracle: CompletableFuture",
+            "en": "Oracle: CompletableFuture"
+          },
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+        },
+        {
+          "title": {
+            "ja": "Oracle: ForkJoinPool",
+            "en": "Oracle: ForkJoinPool"
+          },
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ForkJoinPool.html"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "error-handling",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "priceservice",
+          "side": "new",
+          "start": 18,
+          "end": 20
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "join が 1 つの CompletionException をそのまま投げ、他の Future の結果や失敗内容を区別せずに全体を失敗させる",
+            "en": "join rethrows one CompletionException and discards the other futures, failing the whole batch without per-SKU errors"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "Collectors.toList が null を受け入れない",
+            "en": "Collectors.toList rejects nulls"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "TimeUnit を指定したタイムアウトが join に必要",
+            "en": "join requires a TimeUnit timeout"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "各 Future を handle で成功/失敗の結果に変換してから集め、SKU ごとのエラーを返す。必要なら timeout も付ける",
+            "en": "Convert each future with handle to a success or failure result, collect them, and return per-SKU errors, adding a timeout as needed"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "最初の例外で全体を失敗させる仕様のまま、スタックトレースをログへ出す",
+            "en": "Keep failing the whole batch on the first exception and log the stack trace"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "join を get に置き換えてタイムアウトを付ける",
+            "en": "Replace join with get and add a timeout"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1"
+      ],
+      "explanation": {
+        "ja": "join は失敗した Future で CompletionException を投げ、その時点でストリームの処理が止まる。1 社の見積 API が失敗しただけで、成功した SKU の結果も返せなくなる。CompletableFuture.handle などで例外を値に変換し、呼び出し元が SKU ごとの結果を扱えるようにする。",
+        "en": "join throws CompletionException for a failed future, which stops the stream. A failure for one vendor quote prevents returning the successful SKUs. Use CompletableFuture.handle to turn exceptions into values so callers can see per-SKU results."
+      },
+      "correctedCode": "    public List<QuoteResult> quoteAll(List<String> skus) {\n        List<CompletableFuture<QuoteResult>> futures = skus.stream()\n            .map(sku -> CompletableFuture.supplyAsync(() -> quotes.fetch(sku), executor))\n            .map(f -> f.handle((quote, error) -> error == null\n                ? QuoteResult.ok(quote)\n                : QuoteResult.failed(error)))\n            .toList();\n        return futures.stream().map(CompletableFuture::join).toList();\n    }",
+      "title": {
+        "ja": "1 件の失敗で一括取得全体が失敗する",
+        "en": "One failed SKU aborts the whole batch"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Oracle: CompletionStage handle",
+            "en": "Oracle: CompletionStage handle"
+          },
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletionStage.html"
+        },
+        {
+          "title": {
+            "ja": "Oracle: CompletableFuture",
+            "en": "Oracle: CompletableFuture"
+          },
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+        }
+      ]
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

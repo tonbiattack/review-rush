@@ -1,0 +1,349 @@
+{
+  "id": "sql-009",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "advanced",
+  "tags": [
+    "database",
+    "security",
+    "concurrency",
+    "authorization"
+  ],
+  "title": {
+    "ja": "ワークスペース招待の再発行と受諾",
+    "en": "Reissuing and accepting workspace invitations"
+  },
+  "context": {
+    "ja": "ワークスペースの管理者が招待リンクを再発行し、招待された人が受諾する。リンクの生トークンは保存せずハッシュだけを DB に置く。今回の PR は再発行時の古いリンク失効と、受諾時の有効期限チェックを追加した。",
+    "en": "A workspace admin reissues an invitation link and the invited person accepts it. Only the token hash is stored. This pull request adds revocation of older links when reissuing and an expiry check when accepting."
+  },
+  "requirements": {
+    "ja": "各ワークスペース・メールについて有効な招待は常に 1 つだけであること。リンクは 1 回だけ使え、期限切れ・取り消し済みでは受諾できないこと。招待先メールアドレスの本人だけが受諾できること。",
+    "en": "Each workspace and email may have only one active invitation. A link can be used once and must fail when expired or revoked. Only the person matching the invited email address may accept it."
+  },
+  "environment": {
+    "ja": "PostgreSQL 16 / pgcrypto の digest と gen_random_uuid を使う / users(id uuid, email text) がある / 認証済みユーザーは p_user_id で渡される / 招待メールは転送されることがある",
+    "en": "PostgreSQL 16 / pgcrypto digest and gen_random_uuid / a users(id uuid, email text) table exists / authenticated users arrive as p_user_id / invitation emails can be forwarded"
+  },
+  "files": [
+    {
+      "id": "schema",
+      "path": "migrations/0082_invitations.sql",
+      "language": "sql",
+      "before": "",
+      "after": "CREATE EXTENSION IF NOT EXISTS pgcrypto;\n\nCREATE TABLE invitations (\n    id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n    workspace_id uuid NOT NULL,\n    email        text NOT NULL,\n    token_hash   bytea NOT NULL UNIQUE,\n    expires_at   timestamptz NOT NULL,\n    accepted_at  timestamptz,\n    revoked_at   timestamptz,\n    created_at   timestamptz NOT NULL DEFAULT now()\n);\n"
+    },
+    {
+      "id": "create",
+      "path": "queries/create_invitation.sql",
+      "language": "sql",
+      "before": "INSERT INTO invitations (workspace_id, email, token_hash, expires_at)\nVALUES ($1, $2, digest($3, 'sha256'), now() + interval '7 days');\n",
+      "after": "BEGIN;\n\nUPDATE invitations\nSET revoked_at = now()\nWHERE workspace_id = $1\n  AND email = $2\n  AND accepted_at IS NULL\n  AND revoked_at IS NULL;\n\nINSERT INTO invitations (workspace_id, email, token_hash, expires_at)\nVALUES ($1, $2, digest($3, 'sha256'), now() + interval '7 days');\n\nCOMMIT;\n"
+    },
+    {
+      "id": "accept",
+      "path": "queries/accept_invitation.sql",
+      "language": "sql",
+      "before": "UPDATE invitations\nSET accepted_at = now()\nWHERE token_hash = digest($1, 'sha256');\n\nINSERT INTO memberships (workspace_id, user_id)\nSELECT workspace_id, $2 FROM invitations\nWHERE token_hash = digest($1, 'sha256');\n",
+      "after": "CREATE OR REPLACE FUNCTION accept_invitation(p_token text, p_user_id uuid)\nRETURNS text\nLANGUAGE plpgsql AS $$\nDECLARE\n    v_workspace uuid;\n    v_email     text;\nBEGIN\n    SELECT workspace_id, email\n      INTO v_workspace, v_email\n    FROM invitations\n    WHERE token_hash = digest(p_token, 'sha256')\n      AND expires_at > now()\n      AND revoked_at IS NULL\n    LIMIT 1;\n\n    IF v_workspace IS NULL THEN\n        RETURN 'invalid';\n    END IF;\n\n    INSERT INTO memberships (workspace_id, user_id)\n    VALUES (v_workspace, p_user_id);\n\n    UPDATE invitations\n    SET accepted_at = now()\n    WHERE token_hash = digest(p_token, 'sha256');\n\n    RETURN 'ok';\nEND;\n$$;\n"
+    },
+    {
+      "id": "revoke",
+      "path": "queries/revoke_invitation.sql",
+      "language": "sql",
+      "before": "UPDATE invitations\nSET revoked_at = now()\nWHERE id = $1\n  AND workspace_id = $2\n  AND accepted_at IS NULL\n  AND revoked_at IS NULL;\n",
+      "after": "UPDATE invitations\nSET revoked_at = now()\nWHERE id = $1\n  AND workspace_id = $2\n  AND accepted_at IS NULL\n  AND revoked_at IS NULL;\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "accept",
+          "side": "new",
+          "start": 8,
+          "end": 14
+        },
+        {
+          "file": "accept",
+          "side": "new",
+          "start": 24,
+          "end": 26
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "招待行をロックせず、accepted_at IS NULL も確認していない。同時に受諾されると両方が有効と判断し、両方が memberships を挿入してから accepted_at を上書きする",
+            "en": "It does not lock the invitation row or check accepted_at IS NULL. Concurrent accepts both see it as valid and both insert memberships before overwriting accepted_at"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "token_hash が UNIQUE なので既存の行は必ず 1 つに決まる",
+            "en": "token_hash is UNIQUE, so the existing row is always determined"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "UPDATE は自動的に 2 回目の呼び出しを失敗させる",
+            "en": "UPDATE automatically makes the second call fail"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "accepted_at = now() を条件付き UPDATE にし、accepted_at IS NULL を含めて RETURNING で受諾できた行だけを取得する。memberships も同じトランザクションで挿入し、(workspace_id, user_id) を一意にする",
+            "en": "Make acceptance a conditional UPDATE including accepted_at IS NULL and return the row with RETURNING; insert memberships in the same transaction and make (workspace_id, user_id) unique"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "受諾前に memberships を DELETE してから INSERT する",
+            "en": "Delete the membership before inserting on acceptance"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "リンクの有効期限を 30 分に短くする",
+            "en": "Shorten the link expiry to 30 minutes"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1"
+      ],
+      "explanation": {
+        "ja": "2 つのセッションが同時に SELECT すると、どちらもまだ accepted_at が NULL の行を見る。memberships への INSERT と accepted_at の UPDATE が分離した手順なので、両方が成功してしまう。状態遷移を条件付き UPDATE 1 文にまとめ、影響行数または RETURNING で勝者を 1 人に絞る。",
+        "en": "Two sessions that SELECT at once both see accepted_at as NULL. Because the membership INSERT and the accepted_at UPDATE are separate steps, both can succeed. Put the state transition in one conditional UPDATE and use its affected row or RETURNING to let only one caller win."
+      },
+      "correctedCode": "    UPDATE invitations\n    SET accepted_at = now()\n    WHERE token_hash = digest(p_token, 'sha256')\n      AND accepted_at IS NULL\n      AND revoked_at IS NULL\n      AND expires_at > now()\n    RETURNING workspace_id, email\n      INTO v_workspace, v_email;\n\n    IF NOT FOUND THEN\n        RETURN 'invalid';\n    END IF;\n\n    INSERT INTO memberships (workspace_id, user_id)\n    VALUES (v_workspace, p_user_id)\n    ON CONFLICT (workspace_id, user_id) DO NOTHING;\n    RETURN 'ok';",
+      "title": {
+        "ja": "同じリンクを 2 回受諾できる",
+        "en": "The same link can be accepted twice"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: UPDATE",
+            "en": "PostgreSQL: UPDATE"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-update.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: Transaction Isolation",
+            "en": "PostgreSQL: Transaction Isolation"
+          },
+          "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "security",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "accept",
+          "side": "new",
+          "start": 8,
+          "end": 9
+        },
+        {
+          "file": "accept",
+          "side": "new",
+          "start": 21,
+          "end": 22
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "招待をメールから取得しているのに v_email を比較しておらず、p_user_id のユーザーがテーブルに出たメールと一致するかを確認していない。リンクを転送された別のログインユーザーが参加できる",
+            "en": "It reads the invited email into v_email but never compares it with the p_user_id user, so a different logged-in user who was forwarded the link can join"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "p_user_id が uuid 型なのでユーザーは必ず一致する",
+            "en": "p_user_id is a uuid, so the user always matches"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "v_email を SELECT しているだけで暗号化はされない",
+            "en": "Selecting v_email does not encrypt it"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "users と p_user_id を結合し、検証済みのメールアドレスが v_email と一致する場合だけ受諾する",
+            "en": "Join users on p_user_id and accept only when the verified email matches v_email"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "招待リンクに長いランダムトークンを使う",
+            "en": "Use a long random token for invitation links"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "受諾時に v_email を監査ログへ書く",
+            "en": "Log v_email in an audit log on acceptance"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1"
+      ],
+      "explanation": {
+        "ja": "リポジトリのメールは招待の宛先を示すだけで、受諾者がそのメールの持ち主だとは限らない。リンクは転送・貼り付けで共有されうる。認証済みユーザーの ID からメールを取り出し、大文字小文字を正規化して招待先と照合する。",
+        "en": "The repository email identifies the invitation recipient, not the accept call. A link can be forwarded or pasted anywhere. Read the authenticated user’s email by p_user_id, normalize case, and compare it with the invited email."
+      },
+      "correctedCode": "    SELECT i.workspace_id, i.email\n      INTO v_workspace, v_email\n    FROM invitations i\n    JOIN users u ON u.id = p_user_id AND lower(u.email) = lower(i.email)\n    WHERE i.token_hash = digest(p_token, 'sha256')\n      AND i.accepted_at IS NULL\n      AND i.revoked_at IS NULL\n      AND i.expires_at > now();",
+      "title": {
+        "ja": "招待先でない利用者も受諾できる",
+        "en": "Someone other than the invited user can accept"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: Authorization Cheat Sheet",
+            "en": "OWASP: Authorization Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: SELECT",
+            "en": "PostgreSQL: SELECT"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-select.html"
+        }
+      ]
+    },
+    {
+      "id": "f03",
+      "category": "database",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "schema",
+          "side": "new",
+          "start": 3,
+          "end": 12
+        },
+        {
+          "file": "create",
+          "side": "new",
+          "start": 3,
+          "end": 11
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f03-1",
+          "text": {
+            "ja": "有効な招待に対する部分ユニーク制約が無く、UPDATE で取り消せるのは既存行だけ。同時に再発行すると双方が新しい行を挿入し、どちらも有効なリンクになる",
+            "en": "There is no partial unique constraint for active invitations, and the UPDATE only affects existing rows. Concurrent reissues each insert a new row, leaving two valid links"
+          }
+        },
+        {
+          "id": "r-f03-2",
+          "text": {
+            "ja": "invitations.id の DEFAULT gen_random_uuid() が衝突する",
+            "en": "The invitations.id DEFAULT gen_random_uuid() collides"
+          }
+        },
+        {
+          "id": "r-f03-3",
+          "text": {
+            "ja": "BEGIN と COMMIT の間では他のトランザクションが見えないため、重複は起きない",
+            "en": "Other transactions cannot see between BEGIN and COMMIT, so duplicates cannot happen"
+          }
+        }
+      ],
+      "correctReasonId": "r-f03-1",
+      "fixOptions": [
+        {
+          "id": "f-f03-1",
+          "text": {
+            "ja": "workspace_id と email に、accepted_at IS NULL かつ revoked_at IS NULL の条件付き一意インデックスを作り、再発行時にワークスペース行を FOR UPDATE でロックする",
+            "en": "Create a partial unique index on workspace_id and email where accepted_at IS NULL and revoked_at IS NULL, and lock the workspace row with FOR UPDATE during reissue"
+          }
+        },
+        {
+          "id": "f-f03-2",
+          "text": {
+            "ja": "email を大文字に正規化して保存する",
+            "en": "Normalize email to uppercase before storing"
+          }
+        },
+        {
+          "id": "f-f03-3",
+          "text": {
+            "ja": "再発行を管理画面から 1 人ずつ実行させる",
+            "en": "Require admins to reissue one at a time in the UI"
+          }
+        }
+      ],
+      "correctFixId": "f-f03-1",
+      "acceptedFixIds": [
+        "f-f03-1"
+      ],
+      "explanation": {
+        "ja": "READ COMMITTED では、同時に走る 2 つの UPDATE は同じ既存行を更新できるが、それぞれが新しい行を INSERT する操作は互いの存在が見えない。部分ユニークインデックスで 2 つ目の INSERT を失敗させるか、ワークスペース単位でロックして再発行を直列化する。",
+        "en": "Under READ COMMITTED two concurrent UPDATEs may update the same existing row, but neither sees the new row the other inserts. A partial unique index rejects the second INSERT, or lock the workspace to serialize reissues."
+      },
+      "correctedCode": "CREATE UNIQUE INDEX invitations_one_active_idx\n    ON invitations (workspace_id, email)\n    WHERE accepted_at IS NULL AND revoked_at IS NULL;",
+      "title": {
+        "ja": "同時に再発行すると有効なリンクが 2 つできる",
+        "en": "Concurrent reissues leave two active links"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: Partial Indexes",
+            "en": "PostgreSQL: Partial Indexes"
+          },
+          "url": "https://www.postgresql.org/docs/current/indexes-partial.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: Index Uniqueness Checks",
+            "en": "PostgreSQL: Index Uniqueness Checks"
+          },
+          "url": "https://www.postgresql.org/docs/current/index-unique-checks.html"
+        }
+      ]
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

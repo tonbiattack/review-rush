@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import record from '../../docs/content-audit-47.json';
+import record48 from '../../docs/content-audit-48.json';
 import { scoreQuestion } from '../../src/domain/scoring';
 import type { Answer, AnswerFinding, Question, Severity } from '../../src/domain/types';
 
@@ -9,6 +10,7 @@ const modules = import.meta.glob('../../src/content/questions/**/*.json', {
 }) as Record<string, Question>;
 const questions = Object.values(modules);
 const byId = new Map(questions.map((q) => [q.id, q]));
+const auditEntries = [...record.questions, ...record48.questions];
 
 function answer(question: Question, findings: AnswerFinding[]): Answer {
   return {
@@ -45,13 +47,14 @@ function perfectAnswer(question: Question, overrides: { index: number; answer: P
   return answer(question, findings);
 }
 
-describe('Issue #47 教材監査', () => {
-  it('監査記録が対象 97 問を漏れなく、現在の版で覆っている', () => {
+describe('教材監査', () => {
+  it('監査記録が対象 106 問を漏れなく、現在の版で覆っている', () => {
     const scope = new Set(['go', 'typescript', 'python', 'sql']);
     const target = questions.filter((q) => scope.has(q.language));
-    expect(target.length).toBe(97);
-    const recorded = new Map(record.questions.map((entry) => [`${entry.language}/${entry.id}`, entry]));
-    expect(recorded.size).toBe(97);
+    expect(target.length).toBe(106);
+    const recorded = new Map(auditEntries.map((entry) => [`${entry.language}/${entry.id}`, entry]));
+    const covered = target.filter((q) => recorded.has(`${q.language}/${q.id}`));
+    expect(covered.length).toBe(106);
     for (const question of target) {
       const entry = recorded.get(`${question.language}/${question.id}`);
       expect(entry, `${question.language}/${question.id} の監査記録が無い`).toBeDefined();
@@ -60,8 +63,18 @@ describe('Issue #47 教材監査', () => {
     }
   });
 
+  it('Issue #48 の追加 12 問が監査記録に含まれる', () => {
+    expect(record48.questions.length).toBe(12);
+    for (const entry of record48.questions) {
+      const question = byId.get(entry.id);
+      expect(question, `${entry.id} が存在しない`).toBeDefined();
+      expect(entry.version, `${entry.id} の監査時の版が現在と異なる`).toBe(question?.version);
+      expect(['ok', 'updated']).toContain(entry.result);
+    }
+  });
+
   it('許容別解の根拠・修正案・重大度はすべて満点になる', () => {
-    for (const entry of record.questions) {
+    for (const entry of auditEntries) {
       const question = byId.get(entry.id);
       if (!question) throw new Error(`missing question: ${entry.id}`);
       question.findings.forEach((finding, index) => {
@@ -83,7 +96,7 @@ describe('Issue #47 教材監査', () => {
   });
 
   it('妥当な別指摘（acceptedFindings）は誤指摘にならず部分点を得る', () => {
-    for (const entry of record.questions) {
+    for (const entry of auditEntries) {
       const question = byId.get(entry.id);
       if (!question) throw new Error(`missing question: ${entry.id}`);
       for (const alternative of question.acceptedFindings ?? []) {

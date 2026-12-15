@@ -1,0 +1,325 @@
+{
+  "id": "py-018",
+  "version": 1,
+  "language": "python",
+  "difficulty": "advanced",
+  "tags": [
+    "python",
+    "security",
+    "api",
+    "authorization"
+  ],
+  "title": {
+    "ja": "エクスポートの共有範囲",
+    "en": "Export sharing scope"
+  },
+  "context": {
+    "ja": "テナントごとの顧客データを CSV にエクスポートし、ジョブ ID からダウンロード URL を返す API。今回の PR はエクスポート作成、ダウンロード、署名付き URL を追加した。",
+    "en": "An API that exports each tenant customer data to CSV and returns a download URL for a job ID. This pull request adds export creation, download, and presigned URLs."
+  },
+  "requirements": {
+    "ja": "利用者は自分が所属するテナントのデータだけをエクスポートでき、他テナントのジョブを取得できないこと。ダウンロード URL は短時間だけ有効で、URL を知る第三者が後から再利用できないこと。",
+    "en": "A user can export only their own tenant data and cannot read another tenant job. Download URLs must be short-lived so someone who obtains a URL cannot reuse it later."
+  },
+  "environment": {
+    "ja": "Python 3.12 / FastAPI / S3 互換オブジェクトストレージ / 認証済み Principal は user.id, tenant_id, role を持つ",
+    "en": "Python 3.12 / FastAPI / S3-compatible object storage / the authenticated Principal has user.id, tenant_id, and role"
+  },
+  "files": [
+    {
+      "id": "exports",
+      "path": "app/api/exports.py",
+      "language": "python",
+      "before": "from fastapi import Depends\nfrom pydantic import BaseModel\n\nfrom app.auth import Principal, current_user\nfrom app.deps import get_export_service\nfrom app.exports import ExportRequest, ExportService\n\n\nclass CreateExportBody(BaseModel):\n    tenant_id: str\n\n\ndef create_export(\n    body: CreateExportBody,\n    user: Principal = Depends(current_user),\n    service: ExportService = Depends(get_export_service),\n):\n    request = ExportRequest(tenant_id=user.tenant_id, requested_by=user.id)\n    job = service.start(request)\n    return {\"job_id\": job.id}\n",
+      "after": "from fastapi import Depends\nfrom pydantic import BaseModel\n\nfrom app.auth import Principal, current_user\nfrom app.deps import get_export_service\nfrom app.exports import ExportRequest, ExportService\n\n\nclass CreateExportBody(BaseModel):\n    tenant_id: str\n\n\ndef create_export(\n    body: CreateExportBody,\n    user: Principal = Depends(current_user),\n    service: ExportService = Depends(get_export_service),\n):\n    request = ExportRequest(tenant_id=body.tenant_id, requested_by=user.id)\n    job = service.start(request)\n    return {\"job_id\": job.id}\n"
+    },
+    {
+      "id": "download",
+      "path": "app/api/download.py",
+      "language": "python",
+      "before": "from fastapi import Depends, HTTPException\nfrom fastapi.responses import RedirectResponse\n\nfrom app.auth import Principal, current_user\nfrom app.deps import get_export_service\nfrom app.exports import ExportService\n\n\ndef download_export(\n    job_id: str,\n    user: Principal = Depends(current_user),\n    service: ExportService = Depends(get_export_service),\n):\n    job = service.get(job_id)\n    return RedirectResponse(service.presigned_url(job))\n",
+      "after": "from fastapi import Depends, HTTPException\nfrom fastapi.responses import RedirectResponse\n\nfrom app.auth import Principal, current_user\nfrom app.deps import get_export_service\nfrom app.exports import ExportService\n\n\ndef download_export(\n    job_id: str,\n    user: Principal = Depends(current_user),\n    service: ExportService = Depends(get_export_service),\n):\n    job = service.get(job_id)\n    if user.role not in {\"owner\", \"admin\"}:\n        raise HTTPException(status_code=403, detail=\"not allowed\")\n    url = service.presigned_url(job)\n    return RedirectResponse(url)\n"
+    },
+    {
+      "id": "storage",
+      "path": "app/storage.py",
+      "language": "python",
+      "before": "class ExportStorage:\n    def __init__(self, client, bucket: str) -> None:\n        self.client = client\n        self.bucket = bucket\n\n    def presigned_url(self, job) -> str:\n        return self.client.generate_presigned_url(\n            \"get_object\",\n            Params={\"Bucket\": self.bucket, \"Key\": job.object_key},\n            ExpiresIn=60,\n        )\n",
+      "after": "class ExportStorage:\n    def __init__(self, client, bucket: str) -> None:\n        self.client = client\n        self.bucket = bucket\n\n    def presigned_url(self, job) -> str:\n        return self.client.generate_presigned_url(\n            \"get_object\",\n            Params={\"Bucket\": self.bucket, \"Key\": job.object_key},\n            ExpiresIn=7 * 24 * 60 * 60,\n        )\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "security",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "exports",
+          "side": "new",
+          "start": 18,
+          "end": 19
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "テナント境界をクライアントが送った body.tenant_id から決めており、認証済みの user.tenant_id と照合していない",
+            "en": "The tenant boundary comes from the client-supplied body.tenant_id and is not checked against the authenticated user.tenant_id"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "BaseModel が tenant_id の文字列を検証しない",
+            "en": "BaseModel does not validate the tenant_id string"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "current_user の依存関係が export より後に実行される",
+            "en": "The current_user dependency runs after the export"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "テナントは常に認証済み Principal の tenant_id を使い、本文の tenant_id は受け付けない",
+            "en": "Always use the authenticated Principal tenant_id and do not accept a tenant_id in the body"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "body.tenant_id が user.tenant_id と一致しなければ 403 を返す（管理者の明示スコープもここで検証する）",
+            "en": "Return 403 unless body.tenant_id equals user.tenant_id, validating any explicit admin scope there too"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "tenant_id を user.id に置き換える",
+            "en": "Replace tenant_id with user.id"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
+      ],
+      "explanation": {
+        "ja": "誰としてリクエストしたかは current_user で分かるのに、出力対象のテナントを本文の値で決めている。任意のテナントを指定できるため、認証済みユーザーが他社データをエクスポートできる。テナントは認証主体から導出するか、明示的な照合をする。",
+        "en": "current_user identifies who is calling, yet the target tenant comes from the body. Since any tenant can be named, an authenticated user can export another company data. Derive the tenant from the principal or explicitly authorize the requested one."
+      },
+      "correctedCode": "    request = ExportRequest(tenant_id=user.tenant_id, requested_by=user.id)\n    job = service.start(request)\n    return {\"job_id\": job.id}",
+      "title": {
+        "ja": "リクエスト本文のテナントへエクスポートする",
+        "en": "Exports are scoped to the requested tenant"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: Authorization Cheat Sheet",
+            "en": "OWASP: Authorization Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP: IDOR Prevention",
+            "en": "OWASP: IDOR Prevention"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "security",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "download",
+          "side": "new",
+          "start": 14,
+          "end": 17
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "ロールだけを見ており、ジョブが属するテナントと利用者の tenant_id を照合していない。他テナントの job_id を知る管理者なら取得できる",
+            "en": "It checks only the role and never compares the job tenant with the caller tenant_id; an admin who knows another tenant job_id can download it"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "RedirectResponse が URL を Referer に付与する",
+            "en": "RedirectResponse adds the URL to the Referer header"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "service.get が呼び出し元テナントで自動的に絞り込む",
+            "en": "service.get automatically filters by the caller tenant"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "job.tenant_id と user.tenant_id を照合し、必要なら requested_by も確認してから URL を返す",
+            "en": "Compare job.tenant_id with user.tenant_id, check requested_by if needed, and only then return the URL"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "job_id を推測不能な UUID にする",
+            "en": "Make job_id an unguessable UUID"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "ロールチェックを外して、job_id を知る人だけが取得できるようにする",
+            "en": "Remove the role check and rely on knowledge of job_id"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1"
+      ],
+      "explanation": {
+        "ja": "owner/admin であることだけを確認し、そのジョブがどのテナントのものかを見ていない。job_id がどこかで漏れると、別テナントの管理者が URL を取得できる。認可はロールだけでなくリソースの所有テナントとの照合まで行う。",
+        "en": "It confirms only that the caller is an owner or admin and never sees which tenant owns the job. If a job_id leaks, an admin from another tenant can obtain its URL. Authorization must compare the resource tenant, not just the role."
+      },
+      "correctedCode": "    job = service.get(job_id)\n    if job.tenant_id != user.tenant_id or job.requested_by != user.id:\n        raise HTTPException(status_code=403, detail=\"not allowed\")\n    return RedirectResponse(service.presigned_url(job))",
+      "title": {
+        "ja": "別テナントのジョブをダウンロードできる",
+        "en": "Jobs from other tenants can be downloaded"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: IDOR Prevention",
+            "en": "OWASP: IDOR Prevention"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP: Authorization Cheat Sheet",
+            "en": "OWASP: Authorization Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+        }
+      ]
+    },
+    {
+      "id": "f03",
+      "category": "security",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "storage",
+          "side": "new",
+          "start": 10,
+          "end": 10
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f03-1",
+          "text": {
+            "ja": "署名付き URL の有効期限が 7 日間あり、認証セッションより長く URL 単体で再利用できる",
+            "en": "The presigned URL expires after seven days, outliving the session and remaining reusable on its own"
+          }
+        },
+        {
+          "id": "r-f03-2",
+          "text": {
+            "ja": "generate_presigned_url は HTTPS を強制しない",
+            "en": "generate_presigned_url does not enforce HTTPS"
+          }
+        },
+        {
+          "id": "r-f03-3",
+          "text": {
+            "ja": "オブジェクトキーにジョブ ID が含まれている",
+            "en": "The object key contains the job ID"
+          }
+        }
+      ],
+      "correctReasonId": "r-f03-1",
+      "fixOptions": [
+        {
+          "id": "f-f03-1",
+          "text": {
+            "ja": "有効期限を 5 分程度にして、認証済みエンドポイント経由で発行し、URL をログに出さない",
+            "en": "Set the expiry to a few minutes, issue it through the authenticated endpoint, and keep the URL out of logs"
+          }
+        },
+        {
+          "id": "f-f03-2",
+          "text": {
+            "ja": "有効期限を 30 日にして、ダウンロードを高速化する",
+            "en": "Extend the expiry to 30 days to speed up downloads"
+          }
+        },
+        {
+          "id": "f-f03-3",
+          "text": {
+            "ja": "URL を HTML の hidden フィールドに保存して再利用する",
+            "en": "Store the URL in a hidden HTML field for reuse"
+          }
+        }
+      ],
+      "correctFixId": "f-f03-1",
+      "acceptedFixIds": [
+        "f-f03-1"
+      ],
+      "explanation": {
+        "ja": "署名付き URL はその URL を持つ誰でもダウンロードできる。7 日の有効期限は漏洩時の影響が大きく、要件の短時間有効に反する。短い ExpiresIn と、URL 自体をログ・履歴へ残さない運用にする。",
+        "en": "Anyone holding a presigned URL can download the object. A seven-day expiry makes a leak last too long and violates the short-lived requirement. Use a short ExpiresIn and keep the URL out of logs and history."
+      },
+      "correctedCode": "    def presigned_url(self, job) -> str:\n        return self.client.generate_presigned_url(\n            \"get_object\",\n            Params={\"Bucket\": self.bucket, \"Key\": job.object_key},\n            ExpiresIn=300,\n        )",
+      "title": {
+        "ja": "ダウンロード URL の有効期間が長い",
+        "en": "Download URLs stay valid for a week"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "AWS S3: Presigned URLs",
+            "en": "AWS S3: Presigned URLs"
+          },
+          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html"
+        },
+        {
+          "title": {
+            "ja": "OWASP: Authorization Cheat Sheet",
+            "en": "OWASP: Authorization Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+        }
+      ]
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

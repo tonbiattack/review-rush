@@ -1,0 +1,169 @@
+{
+  "issue": 48,
+  "date": "2026-12-15",
+  "scope": [
+    "python",
+    "java",
+    "sql"
+  ],
+  "languages": {
+    "java": {
+      "questions": 3,
+      "updated": 3
+    },
+    "python": {
+      "questions": 3,
+      "updated": 3
+    },
+    "sql": {
+      "questions": 6,
+      "updated": 6
+    }
+  },
+  "questions": [
+    {
+      "id": "jv-013",
+      "language": "java",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "acceptedFixIds",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "jv-014",
+      "language": "java",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "acceptedFixIds",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "jv-015",
+      "language": "java",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "acceptedFixIds",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "py-016",
+      "language": "python",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "acceptedFixIds",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "py-017",
+      "language": "python",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "acceptedFixIds",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "py-018",
+      "language": "python",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "acceptedFixIds",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "sql-008",
+      "language": "sql",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "acceptedFixIds",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "sql-009",
+      "language": "sql",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "acceptedFixIds",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "sql-010",
+      "language": "sql",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "acceptedFixIds",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "sql-011",
+      "language": "sql",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "normal-diff",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "sql-012",
+      "language": "sql",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "normal-diff",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    },
+    {
+      "id": "sql-013",
+      "language": "sql",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "manual-review",
+        "normal-diff",
+        "difficulty-rationale",
+        "bilingual"
+      ]
+    }
+  ]
+}
