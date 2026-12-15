@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "description": "Executable verification manifest. Each case copies the question's after files (and a minimal harness) into an isolated temporary directory, assembles the fixed version by applying patches, and runs the harness. For defects the after version must fail and the fixed version must pass; the mutation (fixed version broken on purpose) must fail. Normal cases must pass as-is.",
+  "manualNote": "実行ハーネス未整備（#46 で代表例から段階導入）",
+  "timing": {
+    "localSeconds": 9
+  },
+  "cases": [
+    {
+      "questionId": "err-002",
+      "language": "go",
+      "kind": "defect",
+      "description": "A wrapped ErrNotFound must be detected by Handle. The after code compares with == and misses the wrap; the fixed code uses errors.Is.",
+      "harnessDir": "verification/cases/go/err-002",
+      "patch": [
+        {
+          "file": "internal/users/users.go",
+          "find": "if err == ErrNotFound {",
+          "replace": "if errors.Is(err, ErrNotFound) {"
+        }
+      ],
+      "mutation": [
+        {
+          "file": "internal/users/users.go",
+          "find": "if errors.Is(err, ErrNotFound) {",
+          "replace": "if err == ErrNotFound {"
+        }
+      ]
+    },
+    {
+      "questionId": "norm-004",
+      "language": "go",
+      "kind": "normal",
+      "description": "Clamp keeps page >= 1 and bounds size to [1, 100], defaulting non-positive sizes to 20.",
+      "harnessDir": "verification/cases/go/norm-004"
+    },
+    {
+      "questionId": "sec-004",
+      "language": "typescript",
+      "kind": "defect",
+      "description": "The deep merge copies inherited keys and pollutes Object.prototype through __proto__. The fixed version iterates own keys and blocks prototype keys.",
+      "harnessDir": "verification/cases/typescript/sec-004",
+      "entry": "check.ts",
+      "patch": [
+        {
+          "file": "src/config/merge.ts",
+          "find": "for (const key in source) {",
+          "replace": "for (const key of Object.keys(source)) {"
+        },
+        {
+          "file": "src/config/merge.ts",
+          "find": "    if (typeof source[key] === 'object' && source[key] !== null) {",
+          "replace": "    if (key === \"__proto__\" || key === \"constructor\" || key === \"prototype\") continue;\n    if (typeof source[key] === 'object' && source[key] !== null) {"
+        }
+      ],
+      "mutation": [
+        {
+          "file": "src/config/merge.ts",
+          "find": "    if (key === \"__proto__\" || key === \"constructor\" || key === \"prototype\") continue;\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "questionId": "norm-006",
+      "language": "typescript",
+      "kind": "normal",
+      "description": "parsePage treats null, blank and non-positive values as the fallback and accepts positive integers.",
+      "harnessDir": "verification/cases/typescript/norm-006",
+      "entry": "check.ts"
+    },
+    {
+      "questionId": "py-007",
+      "language": "python",
+      "kind": "defect",
+      "description": "A mutable default argument is shared across calls. The fixed version uses None and copies the caller's list.",
+      "harnessDir": "verification/cases/python/py-007",
+      "entry": "check.py",
+      "patch": [
+        {
+          "file": "app/items.py",
+          "find": "def add_item(item: str, items: list[str] = []) -> list[str]:\n    items.append(item)\n    return items",
+          "replace": "def add_item(item: str, items: list[str] | None = None) -> list[str]:\n    values = list(items) if items is not None else []\n    values.append(item)\n    return values"
+        }
+      ],
+      "mutation": [
+        {
+          "file": "app/items.py",
+          "find": "    values = list(items) if items is not None else []\n",
+          "replace": "    values = items if items is not None else []\n"
+        }
+      ]
+    },
+    {
+      "questionId": "py-003",
+      "language": "python",
+      "kind": "normal",
+      "description": "A frozen dataclass validates attempts and delay_seconds in __post_init__.",
+      "harnessDir": "verification/cases/python/py-003",
+      "entry": "check.py"
+    },
+    {
+      "questionId": "jv-007",
+      "language": "java",
+      "kind": "defect",
+      "description": "String identity comparison fails for an equal but distinct String. The fixed version uses equals.",
+      "harnessDir": "verification/cases/java/jv-007",
+      "mainClass": "app.Check",
+      "patch": [
+        {
+          "file": "src/main/java/app/StatusCheck.java",
+          "find": "public static boolean isActive(String status) {\n    if (status == \"ACTIVE\") {\n        return true;\n    }\n    return false;\n}\n",
+          "replace": "public static boolean isActive(String status) {\n    return \"ACTIVE\".equals(status);\n}\n"
+        }
+      ],
+      "mutation": [
+        {
+          "file": "src/main/java/app/StatusCheck.java",
+          "find": "public static boolean isActive(String status) {\n    return \"ACTIVE\".equals(status);\n}\n",
+          "replace": "public static boolean isActive(String status) {\n    if (status == \"ACTIVE\") {\n        return true;\n    }\n    return false;\n}\n"
+        }
+      ]
+    },
+    {
+      "questionId": "jv-004",
+      "language": "java",
+      "kind": "normal",
+      "description": "A sealed Shape hierarchy is handled exhaustively by a pattern-matching switch.",
+      "harnessDir": "verification/cases/java/jv-004",
+      "mainClass": "app.Check"
+    },
+    {
+      "questionId": "sql-003",
+      "language": "sql",
+      "kind": "defect",
+      "description": "Wrapping created_at in date() prevents index use. The fixed range predicate uses the index and matches the same two rows.",
+      "harnessDir": "verification/cases/sql/sql-003",
+      "entry": "check.py",
+      "dialect": "sqlite",
+      "patch": [
+        {
+          "file": "queries/orders.sql",
+          "find": "WHERE date(created_at) = '2026-01-01'",
+          "replace": "WHERE created_at >= '2026-01-01' AND created_at < '2026-01-02'"
+        }
+      ],
+      "mutation": [
+        {
+          "file": "queries/orders.sql",
+          "find": "WHERE created_at >= '2026-01-01' AND created_at < '2026-01-02'",
+          "replace": "WHERE date(created_at) = '2026-01-01'"
+        }
+      ]
+    }
+  ]
+}

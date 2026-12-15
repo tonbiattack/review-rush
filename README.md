@@ -23,6 +23,8 @@ npm run test:e2e       # Playwright（初回は npx playwright install chromium�
 
 `npm run dev` のほか、`npm run build` の成果物を `npm run preview` で確認できます。
 
+教材のコードは代表例について `npm run content:exec` で実際にコンパイル・実行して検証しています。対象・方式・未検証の理由は [docs/EXECUTION-VERIFICATION.md](docs/EXECUTION-VERIFICATION.md) にまとめています（CI の verify ジョブでも実行）。
+
 ## 主なスクリプト
 
 | スクリプト | 内容 |
@@ -30,6 +32,9 @@ npm run test:e2e       # Playwright（初回は npx playwright install chromium�
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript（テスト含む） |
 | `npm run content:validate` | 問題 JSON・スキーマ・アンカー・正解整合性の検証 |
+| `npm run content:exec` | 代表的な問題のコードを隔離環境でコンパイル・実行（Go / TypeScript / Python / Java / SQL(SQLite)、Go・Python・JDK が必要） |
+| `npm run content:exec:report` | 実行検証のカバレッジ一覧 `docs/EXECUTION-VERIFICATION.md` を再生成 |
+| `npm run content:exec:check` | 上記の一覧が manifest・教材と一致するか検査（CI で実行） |
 | `npm run content:stats` | 問題数・分野・言語の集計 |
 | `npm run test:unit` | Vitest（unit・カバレッジは `test:coverage`） |
 | `npm run test:e2e` | Playwright（ポート 4879、IPv4 明示） |
