@@ -1,6 +1,6 @@
 {
   "id": "sql-007",
-  "version": 2,
+  "version": 3,
   "language": "sql",
   "difficulty": "intermediate",
   "tags": [
@@ -100,13 +100,6 @@
       "references": [
         {
           "title": {
-            "ja": "PostgreSQL: NOT IN",
-            "en": "PostgreSQL: NOT IN"
-          },
-          "url": "https://www.postgresql.org/docs/current/functions-comparisons.html#FUNCTIONS-COMPARISONS-NOTIN"
-        },
-        {
-          "title": {
             "ja": "PostgreSQL: FROM 句と JOIN",
             "en": "PostgreSQL: Joined Tables"
           },
@@ -119,6 +112,10 @@
           },
           "url": "https://www.postgresql.org/docs/current/"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
       ]
     }
   ],

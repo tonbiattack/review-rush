@@ -1,6 +1,6 @@
 {
   "id": "test-002",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -200,6 +200,10 @@
           },
           "url": "https://vitest.dev/guide/"
         }
+      ],
+      "acceptedReasonIds": [
+        "r-f02-1",
+        "r-f02-3"
       ]
     }
   ],

@@ -1,6 +1,6 @@
 {
   "id": "db-004",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "intermediate",
   "tags": [
@@ -98,13 +98,6 @@
         "en": "One post query per user"
       },
       "references": [
-        {
-          "title": {
-            "ja": "Go公式: データベースアクセス",
-            "en": "Go: Accessing databases"
-          },
-          "url": "https://go.dev/doc/database/"
-        },
         {
           "title": {
             "ja": "Prisma: リレーションの読み込み",

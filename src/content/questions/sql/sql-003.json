@@ -1,6 +1,6 @@
 {
   "id": "sql-003",
-  "version": 2,
+  "version": 3,
   "language": "sql",
   "difficulty": "beginner",
   "tags": [
@@ -112,6 +112,14 @@
           },
           "url": "https://use-the-index-luke.com/"
         }
+      ],
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     }
   ],

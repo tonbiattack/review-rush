@@ -121,3 +121,28 @@
 - `verification/execution.json` と `verification/cases/` の最小ハーネスで、Go / TypeScript / Python / Java / SQL（SQLite）の代表的な欠陥例・正常例 9 問（19 バリアント）をコンパイル・実行する `npm run content:exec` を追加した。
 - 欠陥例は「教材の `after` が失敗 → patch 適用後の修正版が成功 → mutation で意図的に壊した修正版が失敗」、正常例は「`after` が成功」を確認する。全 108 問の検証方式・カバレッジ・未検証理由は [EXECUTION-VERIFICATION.md](EXECUTION-VERIFICATION.md) に一覧化し、`npm run content:exec:check` で drift を検査する。
 - CI の verify ジョブに Go 1.22 / Python 3.12 / Temurin JDK 21 のセットアップと `content:exec`・`content:exec:check` を追加した。
+
+## Issue #47 での別解・模範指摘の網羅性監査（2026-12-15）
+
+対象: Go 40 問 / TypeScript 34 問 / Python 16 問 / SQL 7 問の計 97 問（Java 11 問は対象外）。全問の監査結果は `docs/content-audit-47.json` に問題 ID・言語・現在の版・変更種別（`updated` / `ok`）と注記を記録した。
+
+### 実施内容
+
+- 言語ごとの読み取り専用監査（Go は前半・後半に分割）を実施し、要件・コード・アンカー・重大度・根拠・修正例を突き合わせた。
+- 妥当な別の根拠・修正案・重大度を `acceptedReasonIds` / `acceptedFixIds` / `acceptedSeverities` に追加し、模範指摘とは別の妥当な指摘を `acceptedFindings` として登録した。
+- 主張を支持しない根拠リンクの差し替え・削除、アンカー範囲・解説・修正例の誤りの修正を行った。
+- 監査による変更は 54 問（Go 26 / TypeScript 14 / Python 7 / SQL 7）。変更した問題はすべて `version` を既存より上げ、旧版の答案は保存済みの版のまま扱う。
+
+### 主な追加・修正
+
+- Go: `go-001` の返金まわりの別指摘（BeginTx 失敗時の未返金・返金エラー無視）を `acceptedFindings` に追加し、修正例の SQL インジェクション対策を修正。`net-001` のバックオフ無し、`sec-008` の応答サイズ無制限を別指摘として追加。多数の指摘の重大度幅を追加し、`sec-006` / `sec-007` の別修正を許容した。`perf-008` のアンカー範囲を修正例に合わせて拡張した。
+- TypeScript: `ai-001` の修正例が未束縛の `err` を参照していた問題、`conc-004` の解説に混入した中国語、`db-004` / `inc-003` の根拠リンクの不一致を修正。`sec-001` の `exp` 未検証、`test-002` の `rest` 非推奨を別解に追加し、`db-006` / `inc-001` などの独立した別指摘を登録した。
+- Python: `py-004` の修正例が失敗の例外を捨てていた点を修正。`py-001` / `py-009` / `py-012` / `test-004` の別修正、`py-005` の SQL インジェクション指摘、`py-015` のアンカー範囲、`py-012` の誤った Go 公式 `time` 参照を修正した。
+- SQL: 7 問すべてに重大度幅・別解・別指摘の見直しを反映し、`sql-004` の選択肢文言・修正例・参照を修正した。
+
+### 検証範囲と制約
+
+- 自動: 教材検証（スキーマ・意味検証・採点 fixture）に加え、`tests/unit/content-audit.test.ts` で監査記録が 97 問を現在の版で覆うこと、許容した根拠・修正案・重大度がすべて満点になること、`acceptedFindings` が誤指摘にならず部分点になることを回帰検証する。
+- 手動: 言語別の監査で技術的正確性・アンカー・解説・修正例を確認した。監査記録の `notes` に変更種別を残した。
+- 未確認: TypeScript / Python / Go の一部参考 URL は本文取得（`web_fetch`）が未実施または取得途中で、主張を完全には検証できていない。実行検証は #46 の代表例のみで、今回の各別解の実行検証は行っていない。
+

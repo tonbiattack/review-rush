@@ -1,6 +1,6 @@
 {
   "id": "py-004",
-  "version": 2,
+  "version": 3,
   "language": "python",
   "difficulty": "intermediate",
   "tags": [
@@ -96,7 +96,7 @@
         "ja": "asyncio.gather は既定で最初の例外を即座に伝播し、残りのタスクをキャンセルします。1 件でも失敗すると、成功していた他の取得結果も捨てられ、再取得のコストが発生します。",
         "en": "By default asyncio.gather propagates the first exception immediately and cancels the remaining tasks. One failure discards the results that had already succeeded, forcing a costly re-fetch."
       },
-      "correctedCode": "async def refresh_all(client, ids: list[str]) -> list[dict]:\n    results = await asyncio.gather(\n        *(refresh(client, item) for item in ids),\n        return_exceptions=True,\n    )\n    return [r for r in results if not isinstance(r, BaseException)]",
+      "correctedCode": "async def refresh_all(client, ids: list[str]) -> list[dict]:\n    results = await asyncio.gather(\n        *(refresh(client, item) for item in ids),\n        return_exceptions=True,\n    )\n    successes = [r for r in results if not isinstance(r, BaseException)]\nerrors = [r for r in results if isinstance(r, BaseException)]\nif errors:\n    raise ExceptionGroup('some fetches failed', errors)\nreturn successes",
       "references": [
         {
           "title": {

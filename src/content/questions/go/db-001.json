@@ -1,6 +1,6 @@
 {
   "id": "db-001",
-  "version": 3,
+  "version": 5,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -120,6 +120,10 @@
           },
           "url": "https://pkg.go.dev/database/sql"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     },
     {
@@ -183,8 +187,8 @@
       ],
       "correctFixId": "f-f02-1",
       "explanation": {
-        "ja": "順序が未定義のまま LIMIT すると、ページ 2 以降で同じ行が再出現したり、行が飛んだりする。一意なキーで安定した順序を指定する。",
-        "en": "With an undefined order, later pages can repeat or skip rows. Specify a stable order on a unique key."
+        "ja": "順序が未定義のまま返すと、同じクエリでも行の並びが変わりうる。呼び出し元が OFFSET を足してページ送りする時点で、同じ行の重複や取りこぼしが起きる。一意なキーで安定した順序を指定する。",
+        "en": "With an undefined order the row order can change between runs; once a caller adds OFFSET for paging, rows repeat or get skipped. Specify a stable order on a unique key."
       },
       "correctedCode": "SELECT id, customer_id, total FROM orders ORDER BY id LIMIT ? OFFSET ?",
       "title": {
@@ -220,6 +224,10 @@
           },
           "url": "https://go.dev/doc/database/"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "low"
       ]
     }
   ],

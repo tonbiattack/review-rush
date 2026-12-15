@@ -1,6 +1,6 @@
 {
   "id": "sql-005",
-  "version": 2,
+  "version": 3,
   "language": "sql",
   "difficulty": "intermediate",
   "tags": [
@@ -119,11 +119,41 @@
           },
           "url": "https://use-the-index-luke.com/"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "並び順が一意でなくページ境界が不定",
+        "en": "Non-unique ordering makes page boundaries unstable"
+      },
+      "note": {
+        "ja": "ORDER BY published_at DESC だけでは同時刻の行の順序が保証されず、OFFSET でも keyset でもページ間で行の重複・欠落が起こりうる。id を tie-breaker に加えて (published_at DESC, id DESC) とする必要がある。",
+        "en": "ORDER BY published_at DESC alone does not order ties, so rows can repeat or vanish across page boundaries with either OFFSET or keyset. Add id as a tie-breaker: (published_at DESC, id DESC)."
+      },
+      "categories": [
+        "database"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "articles",
+          "side": "new",
+          "start": 4,
+          "end": 4
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }

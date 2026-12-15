@@ -1,6 +1,6 @@
 {
   "id": "inc-003",
-  "version": 2,
+  "version": 3,
   "language": "typescript",
   "difficulty": "advanced",
   "tags": [
@@ -113,20 +113,6 @@
             "en": "GitHub October 21, 2018 incident analysis"
           },
           "url": "https://github.blog/2018-10-30-oct21-post-incident-analysis/"
-        },
-        {
-          "title": {
-            "ja": "MDN: イベントループ",
-            "en": "MDN: Event loop"
-          },
-          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop"
-        },
-        {
-          "title": {
-            "ja": "MDN: Promise の使い方",
-            "en": "MDN: Using promises"
-          },
-          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises"
         }
       ]
     }

@@ -1,6 +1,6 @@
 {
   "id": "net-001",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -71,8 +71,8 @@
         {
           "id": "f-f01-3",
           "text": {
-            "ja": "待ち時間を 5 秒に伸ばす",
-            "en": "Increase the wait to five seconds"
+            "ja": "再試行の間に 5 秒の待機を入れる",
+            "en": "Insert a five-second wait between retries"
           }
         },
         {
@@ -95,7 +95,7 @@
         "ja": "5xx とタイムアウトで同じリクエストを再送しているが、サーバー側は最初の課金が成功したかを知らない。タイムアウト時に「成功したが応答が届かなかった」ケースで 2 回目の課金が成立する。リクエスト（orderID 単位）で固定した Idempotency-Key を付ける。",
         "en": "The same request is resent on 5xx or timeout, but the server cannot tell whether the first charge succeeded. If the first charge succeeded but the response was lost, the retry charges again. Attach an Idempotency-Key that is stable per logical request (per order)."
       },
-      "correctedCode": "req.Header.Set(\"Idempotency-Key\", idempotencyKey(orderID))",
+      "correctedCode": "req, err := http.NewRequest(http.MethodPost, c.baseURL+\"/charge\", body(orderID, cents))\nif err != nil {\n\treturn err\n}\nreq.Header.Set(\"Content-Type\", \"application/json\")\nreq.Header.Set(\"Idempotency-Key\", idempotencyKey(orderID))\nresp, err := c.http.Do(req)",
       "title": {
         "ja": "再試行が二重課金を起こす",
         "en": "Retries can double-charge"
@@ -287,11 +287,41 @@
           },
           "url": "https://pkg.go.dev/errors"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
       ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "reviewed"
+  "reviewStatus": "reviewed",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "再試行に待機がなく連続で叩き続ける",
+        "en": "Retries fire back-to-back with no wait"
+      },
+      "note": {
+        "ja": "再試行ループに待機やバックオフが無く、5xx が続くと同一クライアントが即座に 3 回リクエストを送る。下流が過負荷のときさらに負荷をかけ、一時障害を長期化させる。",
+        "en": "The retry loop has no wait or backoff, so three requests are sent immediately when 5xx persists. That adds load to an already struggling payment service and prolongs the outage."
+      },
+      "categories": [
+        "performance"
+      ],
+      "severity": "low",
+      "anchors": [
+        {
+          "file": "client",
+          "side": "new",
+          "start": 13,
+          "end": 18
+        }
+      ],
+      "weight": 0.3
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "go-001",
-  "version": 2,
+  "version": 4,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -111,6 +111,15 @@
           },
           "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
         }
+      ],
+      "acceptedSeverities": [
+        "critical"
+      ],
+      "acceptedReasonIds": [
+        "r-f01-1"
+      ],
+      "acceptedFixIds": [
+        "f-f01-1"
       ]
     },
     {
@@ -181,7 +190,7 @@
         "ja": "INSERT が失敗しても err を捨てて Commit するため、課金だけが残り注文行が存在しない状態が作れる。エラーは即座に返し、BeginTx 直後の defer でロールバックさせる。",
         "en": "The error is discarded and the transaction still commits, which leaves a charge without an order row. Return the error immediately and let a deferred Rollback undo the transaction."
       },
-      "correctedCode": "\tif _, err := tx.ExecContext(ctx,\n\t\t\"INSERT INTO orders (id, customer_id, total, charge_id) VALUES (?, ?, ?, NULL)\",\n\t\torder.ID, order.CustomerID, order.Total); err != nil {\n\t\treturn fmt.Errorf(\"insert order: %w\", err)\n\t}",
+      "correctedCode": "if _, err := tx.ExecContext(ctx,\n\t\"INSERT INTO orders (id, customer_id, total, charge_id) VALUES (?, ?, ?, ?)\",\n\torder.ID, order.CustomerID, order.Total, charge.ID); err != nil {\n\t_ = s.gateway.Refund(ctx, charge.ID)\n\treturn fmt.Errorf(\"insert order: %w\", err)\n}",
       "references": [
         {
           "title": {
@@ -197,6 +206,16 @@
           },
           "url": "https://pkg.go.dev/errors"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "critical"
+      ],
+      "acceptedReasonIds": [
+        "r-f02-1"
+      ],
+      "acceptedFixIds": [
+        "f-f02-1"
       ]
     },
     {
@@ -283,6 +302,16 @@
           },
           "url": "https://go.dev/doc/database/"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "critical"
+      ],
+      "acceptedReasonIds": [
+        "r-f03-1"
+      ],
+      "acceptedFixIds": [
+        "f-f03-1"
       ]
     },
     {
@@ -294,12 +323,12 @@
           "file": "svc",
           "side": "new",
           "start": 34,
-          "end": 36
+          "end": 38
         }
       ],
       "title": {
-        "ja": "早期 return でトランザクションが解放されない",
-        "en": "Early returns leave the transaction open"
+        "ja": "BeginTx 後に defer Rollback が無く、途中で抜けるとトランザクションが解放されない",
+        "en": "No deferred Rollback after BeginTx, so an intermediate return leaks the transaction"
       },
       "reasonOptions": [
         {
@@ -312,8 +341,8 @@
         {
           "id": "r-f04-1",
           "text": {
-            "ja": "BeginTx 後の早期 return に Rollback がなく、接続とロックが残る",
-            "en": "Early returns after BeginTx do not roll back, leaking the connection and locks"
+            "ja": "BeginTx 後の defer Rollback が無く、途中で抜けると接続とロックが残る",
+            "en": "There is no deferred Rollback after BeginTx, so an intermediate return leaks the connection and locks"
           }
         },
         {
@@ -350,8 +379,8 @@
       ],
       "correctFixId": "f-f04-1",
       "explanation": {
-        "ja": "BeginTx の後に return する分岐が複数あるが、Rollback が 1 つもない。エラーで抜けるたびにトランザクションと接続が解放されず、コネクションプールを枯渇させる。defer で 1 度だけ登録するのが定石。",
-        "en": "Several branches return after BeginTx but none roll back. Each error leaks a transaction and its connection until the pool is exhausted. Register one deferred Rollback instead."
+        "ja": "BeginTx の後に defer Rollback がありません。現在の分岐は Commit 失敗時の return だけですが、トランザクションは database/sql が閉じる前提に依存せず、途中の return や panic でも接続とロックが残らないよう defer で 1 度だけ登録するのが定石です。",
+        "en": "There is no deferred Rollback after BeginTx. Today the only return after the transaction starts is the Commit error path, but relying on database/sql to close the transaction is fragile; register one deferred Rollback so any intermediate return or panic releases the connection and locks."
       },
       "correctedCode": "\ttx, err := s.db.BeginTx(ctx, nil)\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer func() { _ = tx.Rollback() }() // Commit 後は ErrTxDone で無害",
       "references": [
@@ -369,11 +398,71 @@
           },
           "url": "https://pkg.go.dev/errors"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "low"
+      ],
+      "acceptedReasonIds": [
+        "r-f04-1"
+      ],
+      "acceptedFixIds": [
+        "f-f04-1"
       ]
     }
   ],
   "source": {
     "type": "original"
   },
-  "reviewStatus": "verified"
+  "reviewStatus": "verified",
+  "acceptedFindings": [
+    {
+      "id": "alt01",
+      "title": {
+        "ja": "BeginTx 失敗時に返金しない",
+        "en": "No refund when BeginTx fails"
+      },
+      "note": {
+        "ja": "課金成功後に BeginTx が失敗しても返金せずにエラーを返しており、請求だけが残る。要件の補償に反する。",
+        "en": "If BeginTx fails after the charge succeeds, the code returns the error without refunding, leaving the customer charged. It violates the compensation requirement."
+      },
+      "categories": [
+        "error-handling"
+      ],
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "svc",
+          "side": "new",
+          "start": 34,
+          "end": 37
+        }
+      ],
+      "weight": 0.5
+    },
+    {
+      "id": "alt02",
+      "title": {
+        "ja": "返金エラーを無視している",
+        "en": "Refund errors are ignored"
+      },
+      "note": {
+        "ja": "_, _ = s.gateway.Refund(...) としており、返金に失敗しても検知できない。返金エラーをログ・再試行・アラートで扱う必要がある。",
+        "en": "The refund error is discarded with _, _ = s.gateway.Refund(...), so a failed refund goes unnoticed. Refund failures need logging, retry, or alerting."
+      },
+      "categories": [
+        "error-handling"
+      ],
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "svc",
+          "side": "new",
+          "start": 50,
+          "end": 50
+        }
+      ],
+      "weight": 0.5
+    }
+  ]
 }

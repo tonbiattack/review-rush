@@ -1,6 +1,6 @@
 {
   "id": "perf-008",
-  "version": 3,
+  "version": 4,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -37,7 +37,7 @@
           "file": "counter",
           "side": "new",
           "start": 10,
-          "end": 13
+          "end": 18
         }
       ],
       "title": {

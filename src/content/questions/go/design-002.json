@@ -1,6 +1,6 @@
 {
   "id": "design-002",
-  "version": 2,
+  "version": 4,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -97,7 +97,7 @@
         "ja": "呼び出し側の Save(ctx, order, true) は何を意味するか読み取りにくく、検証を忘れた呼び出しと意図的なスキップを区別できません。検証付きと検証なしを別の関数（Save / SaveUnchecked）に分けると意図が名前で表せます。",
         "en": "Save(ctx, order, true) is hard to read and cannot distinguish a forgotten validation from a deliberate skip. Splitting into Save and SaveUnchecked expresses the intent in the name."
       },
-      "correctedCode": "func Save(ctx context.Context, order Order) error {\n\tif err := order.Validate(); err != nil {\n\t\treturn err\n\t}\n\treturn repo.Insert(ctx, order)\n}",
+      "correctedCode": "func Save(ctx context.Context, order Order) error {\n\tif err := order.Validate(); err != nil {\n\t\treturn err\n\t}\n\treturn repo.Insert(ctx, order)\n}\n\n// SaveUnchecked skips validation; name the intent instead of a bool.\nfunc SaveUnchecked(ctx context.Context, order Order) error {\n\treturn repo.Insert(ctx, order)\n}",
       "references": [
         {
           "title": {
@@ -106,6 +106,14 @@
           },
           "url": "https://go.dev/doc/effective_go"
         }
+      ],
+      "acceptedSeverities": [
+        "low",
+        "medium"
+      ],
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
       ]
     }
   ],

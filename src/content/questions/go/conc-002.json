@@ -1,6 +1,6 @@
 {
   "id": "conc-002",
-  "version": 3,
+  "version": 5,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
@@ -134,6 +134,10 @@
           },
           "url": "https://pkg.go.dev/sync"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
       ]
     },
     {
@@ -144,8 +148,8 @@
         {
           "file": "cache",
           "side": "new",
-          "start": 24,
-          "end": 24
+          "start": 23,
+          "end": 28
         }
       ],
       "reasonOptions": [
@@ -220,6 +224,10 @@
           },
           "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "low"
       ]
     }
   ],

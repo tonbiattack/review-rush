@@ -1,6 +1,6 @@
 {
   "id": "err-002",
-  "version": 2,
+  "version": 4,
   "language": "go",
   "difficulty": "beginner",
   "tags": [
@@ -113,6 +113,17 @@
           },
           "url": "https://go.dev/blog/error-handling-and-go"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "medium"
+      ],
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
+      ],
+      "acceptedReasonIds": [
+        "r-f01-1"
       ]
     }
   ],

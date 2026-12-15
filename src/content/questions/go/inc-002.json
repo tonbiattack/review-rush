@@ -1,6 +1,6 @@
 {
   "id": "inc-002",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "advanced",
   "tags": [
@@ -115,6 +115,10 @@
           },
           "url": "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"
         }
+      ],
+      "acceptedSeverities": [
+        "high",
+        "critical"
       ]
     }
   ],

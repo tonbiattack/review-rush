@@ -1,6 +1,6 @@
 {
   "id": "err-004",
-  "version": 3,
+  "version": 5,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -41,8 +41,8 @@
         }
       ],
       "title": {
-        "ja": "%w ではなく %v でラップしチェーンを切っている",
-        "en": "Wrapping with %v instead of %w breaks the chain"
+        "ja": "%w を使わず、元のエラーを捨てている",
+        "en": "The original error is discarded instead of wrapped with %w"
       },
       "reasonOptions": [
         {
@@ -62,8 +62,8 @@
         {
           "id": "r-f01-1",
           "text": {
-            "ja": "%w を使っておらずエラーチェーンが切れている",
-            "en": "It does not use %w, so the error chain is broken"
+            "ja": "fmt.Errorf に err を渡しておらず、元のエラーが失われている",
+            "en": "It never passes err to fmt.Errorf, so the original error is lost"
           }
         }
       ],
@@ -93,8 +93,8 @@
       ],
       "correctFixId": "f-f01-1",
       "explanation": {
-        "ja": "fmt.Errorf に %w を使わないと元のエラーは文字列に埋め込まれるだけで、ラップされません。呼び出し側の errors.Is(err, ErrNotFound) や errors.As は false になり、原因に応じた分岐ができません。",
-        "en": "Without %w the original error is only embedded as text and is not wrapped. Callers see errors.Is(err, ErrNotFound) and errors.As return false, so they cannot branch on the cause."
+        "ja": "fmt.Errorf(\"load failed\") は err を引数に取っていないため、元のエラーは文字列にもチェーンにも残りません。呼び出し側の errors.Is(err, ErrNotFound) や errors.As は false になり、ログにも原因が出ず分岐もできません。",
+        "en": "Because fmt.Errorf(\"load failed\") never receives err, the original error survives neither in the message nor in the chain. Callers see errors.Is(err, ErrNotFound) and errors.As return false, and the logs lose the cause as well."
       },
       "correctedCode": "if err != nil {\n\treturn \"\", fmt.Errorf(\"load failed: %w\", err)\n}",
       "references": [
@@ -112,6 +112,13 @@
           },
           "url": "https://go.dev/blog/error-handling-and-go"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
+      ],
+      "acceptedReasonIds": [
+        "r-f01-1"
       ]
     }
   ],

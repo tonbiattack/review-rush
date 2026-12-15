@@ -1,6 +1,6 @@
 {
   "id": "sec-007",
-  "version": 2,
+  "version": 3,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -112,6 +112,10 @@
           },
           "url": "https://owasp.org/www-project-top-ten/"
         }
+      ],
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
       ]
     }
   ],

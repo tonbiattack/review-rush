@@ -1,6 +1,6 @@
 {
   "id": "db-009",
-  "version": 4,
+  "version": 5,
   "language": "go",
   "difficulty": "intermediate",
   "tags": [
@@ -121,6 +121,10 @@
           },
           "url": "https://pkg.go.dev/errors"
         }
+      ],
+      "acceptedSeverities": [
+        "medium",
+        "high"
       ]
     }
   ],
