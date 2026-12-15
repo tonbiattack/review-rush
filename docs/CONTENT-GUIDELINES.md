@@ -39,6 +39,7 @@
 4. 出典確認を行い、`references` と（必要なら）`source` / `docs/ATTRIBUTION.md` を書く。
 5. `npm run content:validate` と `npm run test:unit` を通す。
 6. 既存問題を修正した場合は `version` を 1 上げる（新規は `1`）。
+7. 実行ハーネスを追加・更新した場合は `npm run content:exec` を実行し、`npm run content:exec:report` で [EXECUTION-VERIFICATION.md](EXECUTION-VERIFICATION.md) を更新する（手で編集しない）。
 
 ### 3.2 テンプレート（新規問題の骨子）
 
@@ -114,6 +115,7 @@
 - [ ] 日英の両方を自然な文で書いた（`untranslated-*` 警告を出さない）
 - [ ] 既存問題を修正したら `version` を上げた
 - [ ] `npm run content:validate` / `npm run test:unit` が通る
+- [ ] 実行ハーネスに対応させた場合は `npm run content:exec` が通る（対象は [EXECUTION-VERIFICATION.md](EXECUTION-VERIFICATION.md)）
 - [ ] `npm run share:images` で `public/og/<id>.jpg` を生成し、コミットした（ビルド時に問題共有ページ `/q/<id>/` と sitemap.xml が生成される）
 - [ ] 事故ベース（`source.type: "incident"`）は `source.url` / `source.license` / `source.attribution` を埋め、`docs/ATTRIBUTION.md` に追記した
 

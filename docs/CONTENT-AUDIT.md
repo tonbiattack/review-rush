@@ -48,12 +48,12 @@
 
 - **自動で担保**: スキーマ、ID 一意性、選択肢の構造と正解ヒント、アンカー範囲、翻訳欠落の警告、タイトル/選択肢文言の重複、分布（正常比率・言語・分類）、出典必須、採点 fixture の自己整合。
 - **手動で確認**: 各問の技術的正確性、アンカーの意味的な妥当性、解説の記述、正常コードが本当に欠陥を含まないか、修正案の正しさ。各問の `explanation` に根拠となる仕様・言語の挙動を記載している。
-- **自動化していない部分**: 言語別のコンパイル・実行による再現テストは CI に含めていない（現状は教材はサンプルコードであり、実行環境の依存を増やさない方針）。
+- **実行検証**: #46 で言語別のコンパイル・実行による再現テストを代表例に導入した（`npm run content:exec`、CI の verify ジョブで実行）。対象と未検証の理由は [EXECUTION-VERIFICATION.md](EXECUTION-VERIFICATION.md) を参照。それ以外の教材の意味的な妥当性は手動確認のみ。
 
 ## 既知の制約
 
 - SQL 教材 7 問に正常コードがない（正常コードの全体比率は 22/105 = 21% で要件を満たすが、言語別では SQL が 0%）。
-- 「再現コードのコンパイル実行」は未導入。意味の妥当性は監査記録と解説・単体の作法チェックで担保している。
+- 実行検証は #46 で代表例から段階導入した。全教材の意味の妥当性は、実行検証または監査記録・解説・単体の作法チェックで担保する（実行済みと手動確認のみは [EXECUTION-VERIFICATION.md](EXECUTION-VERIFICATION.md) で区別）。
 
 ## Issue #30 での教材更新（2026-12-15）
 
@@ -115,3 +115,9 @@
 
 - 自動: スキーマ・意味検証（根拠・許容重大度・acceptedFindings）、採点テスト 23 件、教材検証、単体 130 件、E2E テスト。
 - 手動/監査: 読み取り専用のサブエージェントによる Java 教材の網羅性監査。Go/TypeScript/Python/SQL の一部監査は実行結果が得られなかったため、未点検の言語がある。
+
+## Issue #46 での実行検証（2026-12-15）
+
+- `verification/execution.json` と `verification/cases/` の最小ハーネスで、Go / TypeScript / Python / Java / SQL（SQLite）の代表的な欠陥例・正常例 9 問（19 バリアント）をコンパイル・実行する `npm run content:exec` を追加した。
+- 欠陥例は「教材の `after` が失敗 → patch 適用後の修正版が成功 → mutation で意図的に壊した修正版が失敗」、正常例は「`after` が成功」を確認する。全 108 問の検証方式・カバレッジ・未検証理由は [EXECUTION-VERIFICATION.md](EXECUTION-VERIFICATION.md) に一覧化し、`npm run content:exec:check` で drift を検査する。
+- CI の verify ジョブに Go 1.22 / Python 3.12 / Temurin JDK 21 のセットアップと `content:exec`・`content:exec:check` を追加した。
