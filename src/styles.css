@@ -1198,6 +1198,31 @@ h5 {
   font-weight: 700;
 }
 
+.metric dd.metric__text {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.streak-note {
+  margin: 0.5rem 0 0;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.streak {
+  margin-top: 1.75rem;
+}
+
+.streak h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
 .metric-row {
   display: flex;
   gap: 1.5rem;

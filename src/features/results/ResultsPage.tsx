@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { routeHref } from '../../app/router';
 import { CategoryBadge, DifficultyBadge, SeverityBadge } from '../../components/Badges';
 import { CodeBlock } from '../../components/CodeBlock';
@@ -13,10 +13,11 @@ import type {
   Question,
 } from '../../domain/types';
 import { pickNextQuestionId } from '../../domain/nextQuestion';
+import { streakFeedback } from '../../domain/studyStreak';
 import { useI18n } from '../../i18n/I18nProvider';
 import { formatAnchorLabel, formatDateTime, formatPercent, formatScore } from '../../lib/format';
 import { attemptShareText } from '../../lib/share';
-import { loadAttempts } from '../../lib/storage';
+import { loadAttempts, loadSettings } from '../../lib/storage';
 import { optionText } from '../review/options';
 
 interface ResultsPageProps {
@@ -403,9 +404,12 @@ function AnswerReview({ questionId, result }: { questionId: string; result: Atte
 
 export function ResultsPage({ attemptId }: ResultsPageProps) {
   const { t, lang } = useI18n();
-  const attempt: Attempt | null = useMemo(
-    () => loadAttempts().find((candidate) => candidate.id === attemptId) ?? null,
-    [attemptId],
+  const [showStreak] = useState(() => loadSettings().showStreak);
+  const attempts = useMemo(() => loadAttempts(), []);
+  const attempt: Attempt | null = attempts.find((candidate) => candidate.id === attemptId) ?? null;
+  const feedback = useMemo(
+    () => (showStreak ? streakFeedback(attempts, attemptId) : null),
+    [attempts, attemptId, showStreak],
   );
 
   if (!attempt) {
@@ -432,7 +436,7 @@ export function ResultsPage({ attemptId }: ResultsPageProps) {
   const precision = totals.tp + totals.fp === 0 ? null : totals.tp / (totals.tp + totals.fp);
   const singleQuestionId = attempt.results.length === 1 ? attempt.results[0].questionId : null;
   const nextQuestionId = singleQuestionId
-    ? pickNextQuestionId(singleQuestionId, questions, loadAttempts())
+    ? pickNextQuestionId(singleQuestionId, questions, attempts)
     : null;
 
   function scrollTo(questionId: string) {
@@ -516,6 +520,14 @@ export function ResultsPage({ attemptId }: ResultsPageProps) {
       </dl>
 
       {renderActions('actions actions--top')}
+
+      {feedback ? (
+        <p className="streak-note" role="status">
+          {feedback.kind === 'new-best'
+            ? t('history.streakNewBest', { days: feedback.days })
+            : t('history.streakResultNote', { days: feedback.days })}
+        </p>
+      ) : null}
 
       <p className="muted small">
         <a href={routeHref({ name: 'scoring' })}>{t('results.scoringLink')}</a>

@@ -24,6 +24,8 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 
 export interface Settings {
   theme: ThemePreference;
+  /** 履歴に学習の継続（ストリーク）を表示するか。未設定の旧データは表示として読む。 */
+  showStreak: boolean;
 }
 
 const KEYS = {
@@ -32,7 +34,7 @@ const KEYS = {
   exam: 'rr:exam:v1',
 } as const;
 
-const DEFAULT_SETTINGS: Settings = { theme: 'system' };
+const DEFAULT_SETTINGS: Settings = { theme: 'system', showStreak: true };
 
 const memory = new Map<string, string>();
 const notices: string[] = [];
@@ -221,11 +223,14 @@ export function clearExamSession(): void {
 
 function isSettings(value: unknown): value is Settings {
   if (!isRecord(value)) return false;
-  return value.theme === 'light' || value.theme === 'dark' || value.theme === 'system';
+  if (value.theme !== 'light' && value.theme !== 'dark' && value.theme !== 'system') return false;
+  return value.showStreak === undefined || typeof value.showStreak === 'boolean';
 }
 
 export function loadSettings(): Settings {
-  return readJson<Settings>(KEYS.settings, DEFAULT_SETTINGS, isSettings);
+  const stored = readJson<Settings>(KEYS.settings, DEFAULT_SETTINGS, isSettings);
+  // 旧設定（テーマだけ）はこちらの既定値を補って返す。生データは書き換えない。
+  return { theme: stored.theme, showStreak: stored.showStreak ?? true };
 }
 
 export function saveSettings(settings: Settings): void {

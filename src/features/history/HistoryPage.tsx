@@ -3,6 +3,7 @@ import { routeHref } from '../../app/router';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { getQuestion } from '../../content';
 import { computeDiagnostics } from '../../domain/scoring';
+import { computeStudyStreak } from '../../domain/studyStreak';
 import type { Attempt, AttemptQuestionResult } from '../../domain/types';
 import { useI18n } from '../../i18n/I18nProvider';
 import { formatDateTime, formatPercent, formatScore } from '../../lib/format';
@@ -12,8 +13,10 @@ import {
   drainStorageNotices,
   ImportError,
   loadAttempts,
+  loadSettings,
   mergeAttempts,
   parseAttemptsFile,
+  saveSettings,
   serializeAttempts,
   StorageFullError,
   storeAttempts,
@@ -40,9 +43,18 @@ export function HistoryPage() {
   });
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showStreak, setShowStreak] = useState<boolean>(() => loadSettings().showStreak);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const diagnostics = useMemo(() => computeDiagnostics(attempts), [attempts]);
+  const streak = useMemo(() => computeStudyStreak(attempts), [attempts]);
+
+  function toggleStreak() {
+    const next = !showStreak;
+    setShowStreak(next);
+    // テーマなど他の設定を保ったまま、表示だけ切り替える。
+    saveSettings({ ...loadSettings(), showStreak: next });
+  }
 
   const reviewQueue = useMemo<ReviewItem[]>(() => {
     const latest = new Map<string, AttemptQuestionResult>();
@@ -136,6 +148,9 @@ export function HistoryPage() {
           <p className="lead">{t('history.discussion')}</p>
         </div>
         <div className="actions-inline">
+          <button type="button" className="button button--ghost button--sm" onClick={toggleStreak}>
+            {showStreak ? t('history.streakHide') : t('history.streakShow')}
+          </button>
           <button type="button" className="button button--ghost" onClick={handleExport} disabled={attempts.length === 0}>
             {t('history.export')}
           </button>
@@ -226,6 +241,33 @@ export function HistoryPage() {
               </tbody>
             </table>
           </section>
+
+          {showStreak ? (
+            <section className="streak" aria-labelledby="streak-heading">
+              <h2 id="streak-heading">{t('history.streak')}</h2>
+              <p className="muted small">{t('history.streakDescription')}</p>
+              <dl className="metric-grid">
+                <div className="metric">
+                  <dt>{t('history.streakDays')}</dt>
+                  <dd>{streak.studyDays}</dd>
+                </div>
+                <div className="metric">
+                  <dt>{t('history.streakCurrent')}</dt>
+                  <dd>{streak.currentStreak}</dd>
+                </div>
+                <div className="metric">
+                  <dt>{t('history.streakBest')}</dt>
+                  <dd>{streak.bestStreak}</dd>
+                </div>
+                <div className="metric">
+                  <dt>{t('history.streakToday')}</dt>
+                  <dd className="metric__text">
+                    {streak.studiedToday ? t('history.streakTodayDone') : t('history.streakTodayNotYet')}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          ) : null}
 
           <section className="review-queue" aria-labelledby="review-queue-heading">
             <h2 id="review-queue-heading">{t('history.reviewQueue')}</h2>

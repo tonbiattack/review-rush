@@ -70,7 +70,8 @@ export function App() {
   function cycleTheme() {
     const next = THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length];
     setTheme(next);
-    saveSettings({ theme: next });
+    // 履歴側で切り替えた表示設定を上書きしないよう、最新の設定を読んでテーマだけ変える。
+    saveSettings({ ...loadSettings(), theme: next });
   }
 
   const navItems = [
