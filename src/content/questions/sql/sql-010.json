@@ -1,0 +1,331 @@
+{
+  "id": "sql-010",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "advanced",
+  "tags": [
+    "database",
+    "aggregation",
+    "reporting",
+    "timezone"
+  ],
+  "title": {
+    "ja": "月ごとの純売上集計",
+    "en": "Monthly net sales report"
+  },
+  "context": {
+    "ja": "売上の月次レポート。今回の PR は見やすさのため、複数の集計 CTE を 1 本の JOIN にまとめた。注文は複数の割引と返金を持つことがあり、割引が無い注文もある。",
+    "en": "A monthly sales report. This pull request merges several aggregate CTEs into one join for readability. Orders can have multiple discounts and refunds, or no discount at all."
+  },
+  "requirements": {
+    "ja": "日本時間の月初で月を区切り、割引と返金を差し引いた純売上を返すこと。割引が無い注文も含め、同じ注文の明細や割引が複数あっても金額を水増ししないこと。",
+    "en": "Group into months by Japan time, and return net sales after discounts and refunds. Include orders with no discount, and do not inflate amounts when an order has multiple items or discounts."
+  },
+  "environment": {
+    "ja": "PostgreSQL 16 / orders.created_at は timestamptz / order_items.quantity と unit_price は整数の円 / セッションの TimeZone は接続ごとに異なる",
+    "en": "PostgreSQL 16 / orders.created_at is timestamptz / order_items quantity and unit_price are integer yen / the session TimeZone differs per connection"
+  },
+  "files": [
+    {
+      "id": "monthly",
+      "path": "queries/monthly_sales.sql",
+      "language": "sql",
+      "before": "WITH item_totals AS (\n    SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS gross\n    FROM order_items oi\n    GROUP BY oi.order_id\n),\ndiscount_totals AS (\n    SELECT od.order_id, SUM(d.amount) AS discount\n    FROM order_discounts od\n    JOIN discounts d ON d.id = od.discount_id\n    GROUP BY od.order_id\n),\nrefund_totals AS (\n    SELECT r.order_id, SUM(r.amount) AS refunded\n    FROM refunds r\n    GROUP BY r.order_id\n)\nSELECT\n    date_trunc('month', o.created_at AT TIME ZONE 'Asia/Tokyo') AS month,\n    SUM(it.gross - COALESCE(dt.discount, 0) - COALESCE(rt.refunded, 0)) AS net_sales\nFROM orders o\nJOIN item_totals it ON it.order_id = o.id\nLEFT JOIN discount_totals dt ON dt.order_id = o.id\nLEFT JOIN refund_totals rt ON rt.order_id = o.id\nWHERE o.status = 'paid'\nGROUP BY 1;\n",
+      "after": "SELECT\n    date_trunc('month', o.created_at) AS month,\n    SUM(oi.quantity * oi.unit_price - d.amount) AS net_sales\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN order_discounts od ON od.order_id = o.id\nJOIN discounts d ON d.id = od.discount_id\nWHERE o.status = 'paid'\nGROUP BY 1;\n"
+    },
+    {
+      "id": "order-totals",
+      "path": "queries/order_totals.sql",
+      "language": "sql",
+      "before": "SELECT o.id,\n       COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS gross\nFROM orders o\nLEFT JOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'paid'\nGROUP BY o.id;\n",
+      "after": "SELECT o.id,\n       COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS gross\nFROM orders o\nLEFT JOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'paid'\nGROUP BY o.id;\n"
+    },
+    {
+      "id": "refund-totals",
+      "path": "queries/refund_totals.sql",
+      "language": "sql",
+      "before": "SELECT r.order_id, SUM(r.amount) AS refunded\nFROM refunds r\nGROUP BY r.order_id;\n",
+      "after": "SELECT r.order_id, SUM(r.amount) AS refunded\nFROM refunds r\nGROUP BY r.order_id;\n"
+    },
+    {
+      "id": "indexes",
+      "path": "migrations/0083_sales_indexes.sql",
+      "language": "sql",
+      "before": "CREATE INDEX orders_paid_created_at_idx\n    ON orders (status, created_at)\n    WHERE status = 'paid';\n\nCREATE INDEX order_items_order_id_idx\n    ON order_items (order_id);\n",
+      "after": "CREATE INDEX orders_paid_created_at_idx\n    ON orders (status, created_at)\n    WHERE status = 'paid';\n\nCREATE INDEX order_items_order_id_idx\n    ON order_items (order_id);\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "database",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "monthly",
+          "side": "new",
+          "start": 3,
+          "end": 7
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "orders に order_items と order_discounts を直接 JOIN するため、割引が 2 件ある注文は明細行が 2 倍になり、SUM が gross も割引も二重に数える。INNER JOIN は割引の無い注文も落とす",
+            "en": "Orders joined directly to both order_items and order_discounts fan out: an order with two discounts doubles each item row, so SUM counts gross and discount twice. INNER JOIN also drops orders without a discount"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "d.amount が NULL の行だけ水増しされる",
+            "en": "Only rows with a NULL d.amount are inflated"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "GROUP BY 1 が月以外の列も含む",
+            "en": "GROUP BY 1 includes columns other than month"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "注文 ID ごとに明細・割引・返金を別々に集計してから結合する。割引と返金は LEFT JOIN にする",
+            "en": "Aggregate items, discounts, and refunds separately per order ID, then join; use LEFT JOIN for discounts and refunds"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "SELECT DISTINCT を追加する",
+            "en": "Add SELECT DISTINCT"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "JOIN の順序を discounts → order_discounts に入れ替える",
+            "en": "Swap the join order to discounts → order_discounts"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1"
+      ],
+      "explanation": {
+        "ja": "親注文に対して子テーブルを 2 つ以上 JOIN すると、子同士の直積ができる。注文に明細 3 行・割引 2 行があれば 6 行になり、sum(quantity * unit_price) は 3 行分の金額を 6 行分で足す。子ごとに GROUP BY order_id してから結合し、欠損しうる子は LEFT JOIN にする。",
+        "en": "Joining two child tables to the same parent creates a Cartesian product between the children. Three item rows times two discount rows yields six rows, so sum(quantity * unit_price) counts the three items twice. Aggregate each child by order_id first, then join, using LEFT JOIN for children that may be absent."
+      },
+      "correctedCode": "WITH item_totals AS (\n    SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS gross\n    FROM order_items oi\n    GROUP BY oi.order_id\n),\ndiscount_totals AS (\n    SELECT od.order_id, SUM(d.amount) AS discount\n    FROM order_discounts od\n    JOIN discounts d ON d.id = od.discount_id\n    GROUP BY od.order_id\n),\nrefund_totals AS (\n    SELECT r.order_id, SUM(r.amount) AS refunded\n    FROM refunds r\n    GROUP BY r.order_id\n)\nSELECT date_trunc('month', o.created_at AT TIME ZONE 'Asia/Tokyo') AS month,\n       SUM(it.gross - COALESCE(dt.discount, 0) - COALESCE(rt.refunded, 0)) AS net_sales\nFROM orders o\nJOIN item_totals it ON it.order_id = o.id\nLEFT JOIN discount_totals dt ON dt.order_id = o.id\nLEFT JOIN refund_totals rt ON rt.order_id = o.id\nWHERE o.status = 'paid'\nGROUP BY 1;",
+      "title": {
+        "ja": "複数の JOIN で明細金額が水増しされる",
+        "en": "Joining several child tables multiplies item amounts"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: SELECT",
+            "en": "PostgreSQL: SELECT"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-select.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: Aggregates",
+            "en": "PostgreSQL: Aggregate Functions"
+          },
+          "url": "https://www.postgresql.org/docs/current/functions-aggregate.html"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "database",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "monthly",
+          "side": "new",
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "timestamptz を AT TIME ZONE で変換せずに date_trunc すると、セッションの TimeZone 設定で月の境界が変わり、接続によって同じ注文が別の月に入る",
+            "en": "Truncating a timestamptz without AT TIME ZONE uses the session TimeZone, so month boundaries shift by connection and the same order lands in different months"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "date_trunc は timestamptz を受け付けない",
+            "en": "date_trunc does not accept timestamptz"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "日本時間は UTC と同じなので変換は不要",
+            "en": "Japan time equals UTC, so no conversion is needed"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "date_trunc('month', o.created_at AT TIME ZONE 'Asia/Tokyo') にし、必要なら timestamptz に戻す",
+            "en": "Use date_trunc('month', o.created_at AT TIME ZONE 'Asia/Tokyo') and convert back to timestamptz if needed"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "AT TIME ZONE を外し、UTC で固定する",
+            "en": "Remove AT TIME ZONE and fix the report in UTC"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "session TimeZone を Asia/Tokyo に設定するだけにする",
+            "en": "Only set the session TimeZone to Asia/Tokyo"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1"
+      ],
+      "explanation": {
+        "ja": "timestamptz は UTC の瞬間を保存し、表示に使うタイムゾーンはセッション設定で決まる。date_trunc をそのまま当てると接続ごとの時差で月初の時刻が変わる。レポートの正本は日本時間と決めているので、AT TIME ZONE で明示的に変換する。",
+        "en": "A timestamptz stores a UTC instant and the session setting chooses the display zone. Applying date_trunc directly shifts the start of the month by that zone. The report defines Japan time as canonical, so convert explicitly with AT TIME ZONE."
+      },
+      "correctedCode": "SELECT\n    date_trunc('month', o.created_at AT TIME ZONE 'Asia/Tokyo') AS month,\n    SUM(oi.quantity * oi.unit_price - d.amount) AS net_sales",
+      "title": {
+        "ja": "月の境界が接続のタイムゾーンで変わる",
+        "en": "Month boundaries depend on the session timezone"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: Date/Time Functions",
+            "en": "PostgreSQL: Date/Time Functions"
+          },
+          "url": "https://www.postgresql.org/docs/current/functions-datetime.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: AT TIME ZONE",
+            "en": "PostgreSQL: AT TIME ZONE"
+          },
+          "url": "https://www.postgresql.org/docs/current/datatype-datetime.html#DATATYPE-TIMEZONES"
+        }
+      ]
+    },
+    {
+      "id": "f03",
+      "category": "business-logic",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "monthly",
+          "side": "new",
+          "start": 1,
+          "end": 9
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f03-1",
+          "text": {
+            "ja": "返金の集計を JOIN しておらず、返金済みの注文も割引後の金額が純売上として計上される",
+            "en": "Refunds are not joined at all, so refunded orders still count their post-discount amount as net sales"
+          }
+        },
+        {
+          "id": "r-f03-2",
+          "text": {
+            "ja": "返金は orders.status が paid ではなくなるので対象外になる",
+            "en": "Refunded orders leave the paid status, so they are excluded"
+          }
+        },
+        {
+          "id": "r-f03-3",
+          "text": {
+            "ja": "SUM は NULL を無視するため返金も自動的に差し引かれる",
+            "en": "SUM ignores NULLs, so refunds are automatically subtracted"
+          }
+        }
+      ],
+      "correctReasonId": "r-f03-1",
+      "fixOptions": [
+        {
+          "id": "f-f03-1",
+          "text": {
+            "ja": "返金を order_id ごとに集計し、割引と同じように LEFT JOIN して差し引く",
+            "en": "Aggregate refunds by order_id and subtract them via LEFT JOIN like discounts"
+          }
+        },
+        {
+          "id": "f-f03-2",
+          "text": {
+            "ja": "返金された注文を WHERE で除外する",
+            "en": "Exclude refunded orders with a WHERE clause"
+          }
+        },
+        {
+          "id": "f-f03-3",
+          "text": {
+            "ja": "net_sales を gross に戻し、画面側で返金を表示する",
+            "en": "Show gross as net_sales and display refunds separately in the UI"
+          }
+        }
+      ],
+      "correctFixId": "f-f03-1",
+      "acceptedFixIds": [
+        "f-f03-1"
+      ],
+      "explanation": {
+        "ja": "要件の純売上は「売上 − 割引 − 返金」である。返金テーブルを結合していないので、返金が発生した注文も売上のまま残る。返金を order_id ごとに SUM し、注文に 1 行だけ結合して差し引く。",
+        "en": "The required net sales are gross minus discounts and refunds. With no refund join, partially or fully refunded orders remain in sales. Sum refunds by order_id, join one row per order, and subtract."
+      },
+      "correctedCode": "WITH item_totals AS (\n    SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS gross\n    FROM order_items oi\n    GROUP BY oi.order_id\n),\ndiscount_totals AS (\n    SELECT od.order_id, SUM(d.amount) AS discount\n    FROM order_discounts od\n    JOIN discounts d ON d.id = od.discount_id\n    GROUP BY od.order_id\n),\nrefund_totals AS (\n    SELECT r.order_id, SUM(r.amount) AS refunded\n    FROM refunds r\n    GROUP BY r.order_id\n)\nSELECT date_trunc('month', o.created_at AT TIME ZONE 'Asia/Tokyo') AS month,\n       SUM(it.gross - COALESCE(dt.discount, 0) - COALESCE(rt.refunded, 0)) AS net_sales\nFROM orders o\nJOIN item_totals it ON it.order_id = o.id\nLEFT JOIN discount_totals dt ON dt.order_id = o.id\nLEFT JOIN refund_totals rt ON rt.order_id = o.id\nWHERE o.status = 'paid'\nGROUP BY 1;",
+      "title": {
+        "ja": "返金を差し引いていない",
+        "en": "Refunds are never subtracted"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: SELECT",
+            "en": "PostgreSQL: SELECT"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-select.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: Aggregate Functions",
+            "en": "PostgreSQL: Aggregate Functions"
+          },
+          "url": "https://www.postgresql.org/docs/current/functions-aggregate.html"
+        }
+      ]
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

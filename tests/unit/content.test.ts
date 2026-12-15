@@ -22,11 +22,11 @@ describe('教材データ', () => {
     expect(report.errorCount).toBe(0);
   });
 
-  it('108 問・117 指摘で、正常コードが 20% 以上ある', () => {
+  it('120 問・139 指摘で、正常コードが 20% 以上ある', () => {
     const findings = questions.reduce((sum, q) => sum + q.findings.length, 0);
     const normal = questions.filter((q) => q.findings.length === 0).length;
-    expect(questions.length).toBe(108);
-    expect(findings).toBe(117);
+    expect(questions.length).toBe(120);
+    expect(findings).toBe(139);
     expect(normal / questions.length).toBeGreaterThanOrEqual(0.2);
   });
 

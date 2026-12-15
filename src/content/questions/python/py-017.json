@@ -1,0 +1,248 @@
+{
+  "id": "py-017",
+  "version": 1,
+  "language": "python",
+  "difficulty": "advanced",
+  "tags": [
+    "python",
+    "cache",
+    "concurrency",
+    "distributed-systems"
+  ],
+  "title": {
+    "ja": "プロフィール更新とキャッシュ",
+    "en": "Profile updates and caching"
+  },
+  "context": {
+    "ja": "8 つの API ワーカープロセスから共有の Redis を使うプロフィール取得 API。今回の PR は読み取り時のキャッシュと更新時の無効化を追加した。",
+    "en": "A profile API with eight worker processes sharing Redis. This pull request adds read caching and invalidation on update."
+  },
+  "requirements": {
+    "ja": "更新が成功した後は古いプロフィールを返さないこと。キャッシュミスが同時に起きてもデータベースへ過剰な負荷をかけないこと。",
+    "en": "A successful update must not be followed by a stale profile. Simultaneous cache misses must not overload the database."
+  },
+  "environment": {
+    "ja": "Python 3.12 / asyncio / Redis / PostgreSQL / API プロセスは 8 つ、それぞれ別マシン",
+    "en": "Python 3.12 / asyncio / Redis / PostgreSQL / eight API processes on separate machines"
+  },
+  "files": [
+    {
+      "id": "cache",
+      "path": "app/cache.py",
+      "language": "python",
+      "before": "from __future__ import annotations\n\nimport asyncio\nimport json\nfrom collections.abc import Awaitable, Callable\nfrom typing import Any\n\nimport redis.asyncio as redis\n\n\nclass ProfileCache:\n    def __init__(self, client: redis.Redis, ttl_seconds: int = 300) -> None:\n        self.client = client\n        self.ttl_seconds = ttl_seconds\n        self._locks: dict[str, asyncio.Lock] = {}\n\n    async def get_or_load(\n        self, user_id: str, loader: Callable[[str], Awaitable[dict[str, Any]]]\n    ) -> dict[str, Any]:\n        key = f\"profile:{user_id}\"\n        cached = await self.client.get(key)\n        if cached is not None:\n            return json.loads(cached)\n        value = await loader(user_id)\n        await self.client.set(key, json.dumps(value), ex=self.ttl_seconds)\n        return value\n\n    async def invalidate(self, user_id: str) -> None:\n        await self.client.delete(f\"profile:{user_id}\")\n",
+      "after": "from __future__ import annotations\n\nimport asyncio\nimport json\nfrom collections.abc import Awaitable, Callable\nfrom typing import Any\n\nimport redis.asyncio as redis\n\n\nclass ProfileCache:\n    def __init__(self, client: redis.Redis, ttl_seconds: int = 300) -> None:\n        self.client = client\n        self.ttl_seconds = ttl_seconds\n        self._locks: dict[str, asyncio.Lock] = {}\n\n    async def get_or_load(\n        self, user_id: str, loader: Callable[[str], Awaitable[dict[str, Any]]]\n    ) -> dict[str, Any]:\n        key = f\"profile:{user_id}\"\n        cached = await self.client.get(key)\n        if cached is not None:\n            return json.loads(cached)\n        lock = self._locks.setdefault(user_id, asyncio.Lock())\n        async with lock:\n            value = await loader(user_id)\n            await self.client.set(key, json.dumps(value), ex=self.ttl_seconds)\n            return value\n\n    async def invalidate(self, user_id: str) -> None:\n        await self.client.delete(f\"profile:{user_id}\")\n"
+    },
+    {
+      "id": "service",
+      "path": "app/profile_service.py",
+      "language": "python",
+      "before": "from typing import Any\n\nfrom app.cache import ProfileCache\nfrom app.repository import ProfileRepository\n\n\nclass ProfileService:\n    def __init__(self, repo: ProfileRepository, cache: ProfileCache) -> None:\n        self.repo = repo\n        self.cache = cache\n\n    async def get(self, user_id: str) -> dict[str, Any]:\n        return await self.cache.get_or_load(user_id, self.repo.load)\n\n    async def update_name(self, user_id: str, name: str) -> None:\n        await self.repo.update_name(user_id, name)\n",
+      "after": "from typing import Any\n\nfrom app.cache import ProfileCache\nfrom app.repository import ProfileRepository\n\n\nclass ProfileService:\n    def __init__(self, repo: ProfileRepository, cache: ProfileCache) -> None:\n        self.repo = repo\n        self.cache = cache\n\n    async def get(self, user_id: str) -> dict[str, Any]:\n        return await self.cache.get_or_load(user_id, self.repo.load)\n\n    async def update_name(self, user_id: str, name: str) -> None:\n        await self.repo.update_name(user_id, name)\n        await self.cache.invalidate(user_id)\n"
+    },
+    {
+      "id": "repository",
+      "path": "app/repository.py",
+      "language": "python",
+      "before": "import asyncpg\n\n\nclass ProfileRepository:\n    def __init__(self, pool: asyncpg.Pool) -> None:\n        self.pool = pool\n\n    async def load(self, user_id: str) -> dict:\n        row = await self.pool.fetchrow(f\"SELECT id, name, updated_at FROM profiles WHERE id = '{user_id}'\")\n        return dict(row)\n\n    async def update_name(self, user_id: str, name: str) -> None:\n        await self.pool.execute(\n            f\"UPDATE profiles SET name = '{name}', updated_at = now() WHERE id = '{user_id}'\"\n        )\n",
+      "after": "import asyncpg\n\n\nclass ProfileRepository:\n    def __init__(self, pool: asyncpg.Pool) -> None:\n        self.pool = pool\n\n    async def load(self, user_id: str) -> dict:\n        row = await self.pool.fetchrow(\n            \"SELECT id, name, updated_at FROM profiles WHERE id = $1\",\n            user_id,\n        )\n        return dict(row)\n\n    async def update_name(self, user_id: str, name: str) -> None:\n        await self.pool.execute(\n            \"UPDATE profiles SET name = $2, updated_at = now() WHERE id = $1\",\n            user_id,\n            name,\n        )\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 26,
+          "end": 27
+        },
+        {
+          "file": "service",
+          "side": "new",
+          "start": 12,
+          "end": 17
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "読み取りが DB の古い値を取得してから set する間に更新と invalidate が完了すると、古い値を TTL 付きで再登録してしまう",
+            "en": "An update and invalidation can finish between the read loading an old value and the set, reinserting that stale value with a TTL"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "update_name が DB を更新する前にキャッシュを削除している",
+            "en": "update_name deletes the cache before updating the database"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "Redis の TTL が 300 秒なので削除の順序は影響しない",
+            "en": "The 300-second TTL makes the order of operations irrelevant"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "バージョン付きのキャッシュキーを使い、DB の updated_at/version が変わったら古い値を返さないようにする",
+            "en": "Use a versioned cache key and return a value only when the DB updated_at/version matches"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "読み取りと更新をユーザー単位の分散ロックで囲み、ロック内ではキャッシュの値を確認してから更新・無効化する",
+            "en": "Guard read and update with a per-user distributed lock, checking the cache value inside the lock before updating and invalidating"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "invalidate を update の前に呼ぶ順序へ変える",
+            "en": "Call invalidate before update"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
+      ],
+      "explanation": {
+        "ja": "read がキャッシュミスして DB から古い値を読み、その後で update がコミットして invalidate が走り、最後に read が古い値を set すると、更新後の値が TTL 300 秒まで隠れる。単順序の変更では防げないので、バージョン付きキーか分散ロックで read-fill と書き込みを直列化する。",
+        "en": "A read that misses the cache and loads an old value can finish its set after the update commits and invalidates, hiding the new value for the 300-second TTL. Reordering the calls alone does not fix it; use a versioned key or serialize read-fill with the update using a distributed lock."
+      },
+      "correctedCode": "# versioned cache: profile:{user_id}:{updated_at}\n    async def get(self, user_id: str) -> dict:\n        row = await self.repo.load(user_id)\n        return row\n\n    async def update_name(self, user_id: str, name: str) -> None:\n        await self.repo.update_name(user_id, name)\n        await self.cache.invalidate(user_id)",
+      "title": {
+        "ja": "更新直後に古いプロフィールが残る",
+        "en": "A stale profile survives an update"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Redis: Caching patterns",
+            "en": "Redis: Caching patterns"
+          },
+          "url": "https://redis.io/docs/latest/develop/clients/patterns/caching/"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: Transaction Isolation",
+            "en": "PostgreSQL: Transaction Isolation"
+          },
+          "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "performance",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 15,
+          "end": 15
+        },
+        {
+          "file": "cache",
+          "side": "new",
+          "start": 24,
+          "end": 25
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "asyncio.Lock は 1 プロセス内のコルーチンしか直列化せず、8 つのワーカープロセスや別マシンでは同時に DB を読む",
+            "en": "asyncio.Lock serializes only coroutines in one process; eight worker processes on separate machines still load from the database simultaneously"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "dict の setdefault がロックを生成するたびに Redis のキーを削除している",
+            "en": "dict.setdefault deletes the Redis key each time it creates a lock"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "asyncio.Lock は async with の中でしか使えない",
+            "en": "asyncio.Lock can only be used inside async with"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "Redis の SET NX PX でキー単位の分散ロックを取得し、ロックを持たないワーカーは待機または古い値を短時間返す",
+            "en": "Acquire a per-key distributed lock with Redis SET NX PX; workers without the lock wait or serve a short-lived old value"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "プロセス内のロックを threading.Lock に変える",
+            "en": "Replace the in-process lock with threading.Lock"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "キャッシュの TTL を 0 にして毎回 DB を読む",
+            "en": "Set the cache TTL to 0 and read the database every time"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1"
+      ],
+      "explanation": {
+        "ja": "キャッシュミス時のロードを守っているのはプロセス内の asyncio.Lock だけなので、各プロセスが同じタイミングで DB にアクセスする。さらに _locks はユーザーごとに増え続ける。Redis など共有ストアのキー単位ロック（TTL 付き）と、必要なら古い値の返却で負荷を抑える。",
+        "en": "The load on a miss is guarded only by an in-process asyncio.Lock, so every process hits the database at the same time. The _locks dictionary also grows per user. Use a per-key lock with a TTL in a shared store such as Redis, and optionally serve a short-lived old value."
+      },
+      "correctedCode": "        lock_key = f\"lock:profile:{user_id}\"\n        acquired = await self.client.set(lock_key, \"1\", nx=True, px=5000)\n        if not acquired:\n            await asyncio.sleep(0.05)\n            return await self.get_or_load(user_id, loader)\n        try:\n            value = await loader(user_id)\n            await self.client.set(key, json.dumps(value), ex=self.ttl_seconds)\n            return value\n        finally:\n            await self.client.delete(lock_key)",
+      "title": {
+        "ja": "キャッシュミスが全プロセスで同時に起きる",
+        "en": "All processes miss the cache at once"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Redis: Distributed locks",
+            "en": "Redis: Distributed locks"
+          },
+          "url": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/"
+        },
+        {
+          "title": {
+            "ja": "Python公式: asyncio 同期プリミティブ",
+            "en": "Python: asyncio synchronization primitives"
+          },
+          "url": "https://docs.python.org/3/library/asyncio-sync.html"
+        }
+      ]
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

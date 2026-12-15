@@ -1,0 +1,236 @@
+{
+  "id": "py-016",
+  "version": 1,
+  "language": "python",
+  "difficulty": "advanced",
+  "tags": [
+    "python",
+    "concurrency",
+    "transactions",
+    "messaging"
+  ],
+  "title": {
+    "ja": "決済イベントのチケット発行",
+    "en": "Issuing tickets from payment events"
+  },
+  "context": {
+    "ja": "決済完了イベントを受けてチケットを発行し、購入者へメールを送るワーカー。イベントは少なくとも 1 回配信され、複数のワーカープロセスが同じキューを消費する。今回の PR は重複イベントへの対応とメール送信処理を追加した。",
+    "en": "A worker that issues tickets from payment-completed events and emails the buyer. Events are delivered at least once, and several worker processes consume the same queue. This pull request adds duplicate-event handling and the email sender."
+  },
+  "requirements": {
+    "ja": "同じ注文に対してチケットは 1 枚だけ発行すること。発行に成功した注文には、一時的なメール障害があっても最終的にチケットメールが届くこと。失敗したイベントは再配信されること。",
+    "en": "Exactly one ticket must be issued per order. A successfully issued ticket must eventually be emailed to the buyer even if the first email attempt fails. Failed events must be redelivered."
+  },
+  "environment": {
+    "ja": "Python 3.12 / PostgreSQL / RabbitMQ 風ブローカは ack の無いメッセージを再配信する",
+    "en": "Python 3.12 / PostgreSQL / a RabbitMQ-style broker redelivers messages that were not acked"
+  },
+  "files": [
+    {
+      "id": "worker",
+      "path": "app/tasks/ticket_worker.py",
+      "language": "python",
+      "before": "from app.queue import Message\nfrom app.tickets import TicketService\n\n\nclass TicketWorker:\n    def __init__(self, service: TicketService) -> None:\n        self.service = service\n\n    def handle(self, message: Message) -> None:\n        order_id = message.body[\"order_id\"]\n        self.service.issue(order_id)\n        message.ack()\n",
+      "after": "from app.queue import Message\nfrom app.tickets import TicketService\n\n\nclass TicketWorker:\n    def __init__(self, service: TicketService) -> None:\n        self.service = service\n\n    def handle(self, message: Message) -> None:\n        order_id = message.body[\"order_id\"]\n        try:\n            self.service.issue(order_id)\n        except Exception:\n            message.nack(requeue=True)\n            raise\n        message.ack()\n"
+    },
+    {
+      "id": "tickets",
+      "path": "app/tickets.py",
+      "language": "python",
+      "before": "from app.mail import TicketMailer\nfrom app.repository import TicketRepository\n\n\nclass TicketService:\n    def __init__(self, repo: TicketRepository, mailer: TicketMailer) -> None:\n        self.repo = repo\n        self.mailer = mailer\n\n    def issue(self, order_id: str) -> None:\n        ticket = self.repo.create(order_id)\n        self.mailer.send_ticket(ticket, order_id)\n",
+      "after": "from app.mail import TicketMailer\nfrom app.repository import TicketRepository\n\n\nclass TicketService:\n    def __init__(self, repo: TicketRepository, mailer: TicketMailer) -> None:\n        self.repo = repo\n        self.mailer = mailer\n\n    def issue(self, order_id: str) -> None:\n        existing = self.repo.find_by_order(order_id)\n        if existing is not None:\n            return\n        ticket = self.repo.create(order_id)\n        self.mailer.send_ticket(ticket, order_id)\n"
+    },
+    {
+      "id": "mail",
+      "path": "app/mail.py",
+      "language": "python",
+      "before": "import smtplib\nfrom email.message import EmailMessage\n\n\nclass TicketMailer:\n    def __init__(self, host: str, port: int, recipient: str) -> None:\n        self.host = host\n        self.port = port\n        self.recipient = recipient\n\n    def send_ticket(self, ticket_id: str, order_id: str) -> None:\n        message = EmailMessage()\n        message[\"Subject\"] = f\"Ticket {ticket_id}\"\n        message[\"To\"] = self.recipient\n        with smtplib.SMTP(self.host, self.port) as smtp:\n            smtp.send_message(message)\n",
+      "after": "import smtplib\nfrom email.message import EmailMessage\n\n\nclass TicketMailer:\n    def __init__(self, host: str, port: int, recipient: str) -> None:\n        self.host = host\n        self.port = port\n        self.recipient = recipient\n\n    def send_ticket(self, ticket_id: str, order_id: str) -> None:\n        message = EmailMessage()\n        message[\"Subject\"] = f\"Ticket {ticket_id}\"\n        message[\"To\"] = self.recipient\n        with smtplib.SMTP(self.host, self.port, timeout=10) as smtp:\n            smtp.send_message(message)\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "tickets",
+          "side": "new",
+          "start": 11,
+          "end": 14
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "find_by_order で確認してから create するまでの間に別ワーカーが作成でき、注文ごとの一意制約も無い",
+            "en": "Another worker can create the ticket between find_by_order and create, and there is no per-order uniqueness constraint"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "create がコミットする前に find_by_order を呼んでいる",
+            "en": "find_by_order is called before create commits"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "worker が失敗時に nack して再配信させている",
+            "en": "The worker nacks and redelivers a failed message"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "tickets.order_id に一意制約を付け、INSERT ... ON CONFLICT DO NOTHING RETURNING で原子的に作成する",
+            "en": "Add a unique constraint on tickets.order_id and create atomically with INSERT ... ON CONFLICT DO NOTHING RETURNING"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "注文 ID ごとのロックを取得して確認と作成を直列化する（一意制約は保険として残す）",
+            "en": "Serialize the check and create under a per-order lock, keeping the unique constraint as a backstop"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "find_by_order の確認を削除して毎回 create する",
+            "en": "Remove find_by_order and call create every time"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1",
+        "f-f01-2"
+      ],
+      "explanation": {
+        "ja": "find_by_order の結果を信じてから create するため、同じ注文のイベントが 2 つのワーカーで同時に処理されると両方が「未作成」と判断して 2 枚作る。データベースの一意制約と INSERT ... ON CONFLICT で勝者を 1 つに決める。別解のロックも競合を防ぐが、一意制約は必要である。",
+        "en": "Both workers act on the result of find_by_order, so simultaneous delivery for the same order lets both observe \"not found\" and create two tickets. Let a database unique constraint and INSERT ... ON CONFLICT elect one winner. The lock alternative also prevents the race, but the unique constraint should remain."
+      },
+      "correctedCode": "        ticket, created = self.repo.find_or_create(order_id)\n        if not created:\n            return\n        self.mailer.send_ticket(ticket, order_id)",
+      "title": {
+        "ja": "同時配信でチケットが重複する",
+        "en": "Concurrent deliveries create duplicate tickets"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: INSERT ... ON CONFLICT",
+            "en": "PostgreSQL: INSERT ... ON CONFLICT"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-insert.html"
+        },
+        {
+          "title": {
+            "ja": "RabbitMQ: Consumer Acknowledgements",
+            "en": "RabbitMQ: Consumer Acknowledgements"
+          },
+          "url": "https://www.rabbitmq.com/docs/confirms"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "error-handling",
+      "severity": "medium",
+      "anchors": [
+        {
+          "file": "tickets",
+          "side": "new",
+          "start": 12,
+          "end": 15
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "チケット保存後にメール送信が失敗して再配信されても、existing が存在するため早期 return し、未送信のメールを再試行しない",
+            "en": "After the ticket is stored, a failed email causes a redelivery, but the existing check returns early and never retries the unsent email"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "メール送信はリポジトリのトランザクション内で実行されている",
+            "en": "The email is sent inside the repository transaction"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "TicketMailer が SMTP のタイムアウトを設定している",
+            "en": "TicketMailer sets an SMTP timeout"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "同じトランザクションで outbox 行を記録し、メール配信ワーカーが outbox を再試行する（送信済みの追跡も行う）",
+            "en": "Record an outbox row in the same transaction and let a mail worker retry it, tracking delivery"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "メール送信を create より前に移す",
+            "en": "Move the email send before create"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "メール送信の前に必ず sleep を入れる",
+            "en": "Always sleep before sending the email"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1"
+      ],
+      "explanation": {
+        "ja": "チケットを DB に保存した後に SMTP が失敗すると、例外でメッセージは再配信される。しかし再配信時は existing が返って即 return するため、チケットはあるのにメールだけ永久に届かない。送信状態（outbox）を DB に残して、チケット作成とは独立に再試行できるようにする。",
+        "en": "If SMTP fails after the ticket is stored, the exception causes redelivery. On redelivery the existing check returns immediately, so the ticket exists while the email is lost forever. Persist a notification outbox row and retry delivery independently of ticket creation."
+      },
+      "correctedCode": "        ticket, created = self.repo.find_or_create(order_id)\n        if created:\n            self.repo.enqueue_ticket_email(ticket.id, order_id)\n        # 別のメール配信ワーカーが outbox を読み、未送信の行を再試行する。",
+      "title": {
+        "ja": "失敗したメールが再送されない",
+        "en": "Failed ticket emails are never retried"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "microservices.io: Transactional Outbox",
+            "en": "microservices.io: Transactional Outbox"
+          },
+          "url": "https://microservices.io/patterns/data/transactional-outbox.html"
+        },
+        {
+          "title": {
+            "ja": "Python公式: エラーと例外",
+            "en": "Python: Errors and Exceptions"
+          },
+          "url": "https://docs.python.org/3/tutorial/errors.html"
+        }
+      ]
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

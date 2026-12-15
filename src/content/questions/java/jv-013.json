@@ -1,0 +1,235 @@
+{
+  "id": "jv-013",
+  "version": 1,
+  "language": "java",
+  "difficulty": "advanced",
+  "tags": [
+    "java",
+    "transactions",
+    "distributed-systems",
+    "retry"
+  ],
+  "title": {
+    "ja": "受注フローの状態遷移",
+    "en": "Order placement state transitions"
+  },
+  "context": {
+    "ja": "注文サービスが在庫サービスと決済サービスを呼び出して注文を確定する。呼び出しはタイムアウトや 5xx で再試行される。今回の PR は注文状態の更新と在庫クライアントの再試行を追加した。",
+    "en": "The order service calls inventory and payments to confirm an order. Calls are retried on timeouts and 5xx. This pull request adds order state updates and retries to the inventory client."
+  },
+  "requirements": {
+    "ja": "決済と在庫確保の両方が成功した注文だけを PAID にすること。途中で失敗した注文を補償し、再試行しても在庫や請求が二重にならないこと。キャンセル済みの注文を確定状態へ戻さないこと。",
+    "en": "Only orders whose payment and inventory reservation both succeeded may become PAID. Partially failed orders must be compensated, and retries must not duplicate inventory or charges. A cancelled order must not return to a confirmed state."
+  },
+  "environment": {
+    "ja": "Java 21 / Spring Boot 風の構成 / 注文・在庫・決済は別サービスで、調和的な分散トランザクションは使えない",
+    "en": "Java 21 / Spring Boot-style setup / orders, inventory, and payments are separate services without a shared distributed transaction"
+  },
+  "files": [
+    {
+      "id": "orderservice",
+      "path": "src/main/java/app/order/OrderService.java",
+      "language": "java",
+      "before": "package app.order;\n\nimport app.inventory.InventoryClient;\nimport app.payment.PaymentClient;\n\npublic class OrderService {\n    private final OrderRepository orders;\n    private final InventoryClient inventory;\n    private final PaymentClient payments;\n\n    public OrderService(OrderRepository orders, InventoryClient inventory, PaymentClient payments) {\n        this.orders = orders;\n        this.inventory = inventory;\n        this.payments = payments;\n    }\n\n    public void place(String orderId, String sku, int quantity, long amountCents) {\n        inventory.reserve(orderId, sku, quantity);\n        payments.capture(orderId, amountCents);\n        orders.markPaid(orderId);\n    }\n}\n",
+      "after": "package app.order;\n\nimport app.inventory.InventoryClient;\nimport app.payment.PaymentClient;\n\npublic class OrderService {\n    private final OrderRepository orders;\n    private final InventoryClient inventory;\n    private final PaymentClient payments;\n\n    public OrderService(OrderRepository orders, InventoryClient inventory, PaymentClient payments) {\n        this.orders = orders;\n        this.inventory = inventory;\n        this.payments = payments;\n    }\n\n    public void place(String orderId, String sku, int quantity, long amountCents) {\n        if (!orders.markPaid(orderId)) {\n            throw new IllegalStateException(\"order is not pending\");\n        }\n        inventory.reserve(orderId, sku, quantity);\n        payments.capture(orderId, amountCents);\n    }\n}\n"
+    },
+    {
+      "id": "inventory",
+      "path": "src/main/java/app/inventory/InventoryClient.java",
+      "language": "java",
+      "before": "package app.inventory;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.time.Duration;\n\npublic class InventoryClient {\n    private final HttpClient http = HttpClient.newBuilder()\n        .connectTimeout(Duration.ofSeconds(1))\n        .build();\n\n    public void reserve(String orderId, String sku, int quantity) {\n        try {\n            var request = HttpRequest.newBuilder(\n                URI.create(\"https://inventory.example.com/reservations?sku=\" + sku + \"&quantity=\" + quantity))\n                .timeout(Duration.ofSeconds(2))\n                .POST(HttpRequest.BodyPublishers.noBody())\n                .build();\n            var response = http.send(request, HttpResponse.BodyHandlers.discarding());\n            if (response.statusCode() >= 400) {\n                throw new IllegalStateException(\"inventory reservation failed: \" + response.statusCode());\n            }\n        } catch (Exception e) {\n            throw new IllegalStateException(\"inventory reservation failed\", e);\n        }\n    }\n}\n",
+      "after": "package app.inventory;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.time.Duration;\n\npublic class InventoryClient {\n    private final HttpClient http = HttpClient.newBuilder()\n        .connectTimeout(Duration.ofSeconds(1))\n        .build();\n\n    public void reserve(String orderId, String sku, int quantity) {\n        for (int attempt = 1; attempt <= 3; attempt++) {\n            try {\n                var request = HttpRequest.newBuilder(\n                    URI.create(\"https://inventory.example.com/reservations?sku=\" + sku + \"&quantity=\" + quantity))\n                    .timeout(Duration.ofSeconds(2))\n                    .POST(HttpRequest.BodyPublishers.noBody())\n                    .build();\n                var response = http.send(request, HttpResponse.BodyHandlers.discarding());\n                if (response.statusCode() < 400) {\n                    return;\n                }\n            } catch (Exception e) {\n                // retry below\n            }\n        }\n        throw new IllegalStateException(\"inventory reservation failed\");\n    }\n}\n"
+    },
+    {
+      "id": "repository",
+      "path": "src/main/java/app/order/OrderRepository.java",
+      "language": "java",
+      "before": "package app.order;\n\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.SQLException;\n\npublic class OrderRepository {\n    private final Connection connection;\n\n    public OrderRepository(Connection connection) {\n        this.connection = connection;\n    }\n\n    public boolean markPaid(String orderId) {\n        try (PreparedStatement stmt = connection.prepareStatement(\n                \"UPDATE orders SET status = 'PAID' WHERE id = ?\")) {\n            stmt.setString(1, orderId);\n            return stmt.executeUpdate() == 1;\n        } catch (SQLException e) {\n            throw new IllegalStateException(\"markPaid failed\", e);\n        }\n    }\n}\n",
+      "after": "package app.order;\n\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.SQLException;\n\npublic class OrderRepository {\n    private final Connection connection;\n\n    public OrderRepository(Connection connection) {\n        this.connection = connection;\n    }\n\n    public boolean markPaid(String orderId) {\n        try (PreparedStatement stmt = connection.prepareStatement(\n                \"UPDATE orders SET status = 'PAID' WHERE id = ? AND status = 'PENDING'\")) {\n            stmt.setString(1, orderId);\n            return stmt.executeUpdate() == 1;\n        } catch (SQLException e) {\n            throw new IllegalStateException(\"markPaid failed\", e);\n        }\n    }\n}\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "business-logic",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "orderservice",
+          "side": "new",
+          "start": 18,
+          "end": 22
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "注文を PAID にしてから在庫確保と決済を行うため、後続が失敗すると未払い・在庫なしの PAID 注文が残る",
+            "en": "The order is marked PAID before reserving stock and capturing payment, so a later failure leaves a PAID order with no stock or payment"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "在庫と決済は同じデータベースのトランザクションで実行されるため、途中で失敗してもロールバックされる",
+            "en": "Inventory and payment run in one database transaction, so a partial failure is rolled back"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "決済の capture が在庫より後に呼ばれている",
+            "en": "Payment capture is called after inventory reservation"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "PENDING → RESERVED → PAID の状態遷移にし、各外部 call の成功を記録して失敗時は補償（在庫解放・返金）と再試行を outbox で行う",
+            "en": "Use PENDING → RESERVED → PAID transitions, record each remote success, and compensate or retry failed steps through an outbox"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "markPaid を最後に呼ぶだけで、失敗時の補償は追加しない",
+            "en": "Only move markPaid to the end and add no compensation for failures"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "すべての呼び出しを synchronized で囲む",
+            "en": "Wrap all calls in synchronized"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1"
+      ],
+      "explanation": {
+        "ja": "分散環境では注文の状態更新・在庫確保・決済を 1 トランザクションにできない。PAID を先に書くと、在庫切れや決済拒否の後に「支払い済みなのに在庫がない」注文が残る。各段階の結果を永続化し、成功した段階を補償できる saga にする。",
+        "en": "In a distributed system the order update, inventory reservation, and payment cannot share one transaction. Writing PAID first leaves a paid order with no stock or a charge that never happened after a later failure. Persist each step result and build a saga that can compensate completed steps."
+      },
+      "correctedCode": "    public void place(String orderId, String sku, int quantity, long amountCents) {\n        if (!orders.transition(orderId, \"PENDING\", \"RESERVING\")) {\n            throw new IllegalStateException(\"order is not pending\");\n        }\n        try {\n            inventory.reserve(orderId, sku, quantity);\n            orders.recordReservation(orderId);\n            payments.capture(orderId, amountCents);\n            orders.markPaid(orderId);\n        } catch (RuntimeException e) {\n            orders.recordFailure(orderId, e.getMessage());\n            compensation.enqueue(orderId);\n            throw e;\n        }\n    }",
+      "title": {
+        "ja": "在庫と決済の結果より先に注文を確定する",
+        "en": "Orders are confirmed before stock and payment succeed"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "microservices.io: Saga",
+            "en": "microservices.io: Saga"
+          },
+          "url": "https://microservices.io/patterns/data/saga.html"
+        },
+        {
+          "title": {
+            "ja": "microservices.io: Transactional Outbox",
+            "en": "microservices.io: Transactional Outbox"
+          },
+          "url": "https://microservices.io/patterns/data/transactional-outbox.html"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "inventory",
+          "side": "new",
+          "start": 16,
+          "end": 25
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "orderId を受け取っているのにリクエストへ冪等キーとして渡さず、タイムアウトや 5xx で同じ POST を再送するため、サーバー側で予約が二重に成立しうる",
+            "en": "The method receives orderId but sends no idempotency key, and retries the same POST on timeouts or 5xx, so the server can reserve stock twice"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "HttpClient の connectTimeout が 1 秒では短い",
+            "en": "The 1-second HttpClient connect timeout is too short"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "5xx を成功として扱っている",
+            "en": "A 5xx is treated as success"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "orderId を Idempotency-Key ヘッダとして送り、同じキーの再送を在庫側で 1 回にまとめる。4xx は再試行しない",
+            "en": "Send orderId as an Idempotency-Key and make the inventory service deduplicate retries. Do not retry 4xx"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "自動再試行をやめ、呼び出し元が同じ注文を再提示したときだけ再実行する",
+            "en": "Do not retry automatically; rerun only when the caller retries the same order"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "再試行を 10 回に増やし、タイムアウトを 10 秒にする",
+            "en": "Increase retries to 10 and set the timeout to 10 seconds"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1"
+      ],
+      "explanation": {
+        "ja": "POST による在庫確保は非冪等である。タイムアウトはサーバーで処理済みの可能性があり、そのまま 3 回再送すると予約が重複する。リクエストに注文 ID を冪等キーとして付けてサーバー側で重複排除する。再試行をやめるだけでは、既に予約済みかを呼び出し元が判断できないため不十分である。",
+        "en": "A POST reservation is not idempotent. A timeout may hide a completed reservation, so blindly retrying three times can reserve stock multiple times. Send the order ID as an idempotency key and deduplicate on the server. Merely stopping retries leaves the caller unable to tell whether the reservation already happened."
+      },
+      "correctedCode": "                var request = HttpRequest.newBuilder(\n                    URI.create(\"https://inventory.example.com/reservations?sku=\" + sku + \"&quantity=\" + quantity))\n                    .timeout(Duration.ofSeconds(2))\n                    .header(\"Idempotency-Key\", orderId)\n                    .POST(HttpRequest.BodyPublishers.noBody())\n                    .build();\n                var response = http.send(request, HttpResponse.BodyHandlers.discarding());\n                if (response.statusCode() < 400) return;\n                if (response.statusCode() < 500) {\n                    throw new IllegalStateException(\"reservation rejected: \" + response.statusCode());\n                }",
+      "title": {
+        "ja": "在庫確保の再試行で二重予約になる",
+        "en": "Inventory retries double-reserve stock"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Stripe: Idempotent requests",
+            "en": "Stripe: Idempotent requests"
+          },
+          "url": "https://docs.stripe.com/api/idempotent_requests"
+        },
+        {
+          "title": {
+            "ja": "Oracle: Java HttpClient",
+            "en": "Oracle: Java HttpClient"
+          },
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpClient.html"
+        }
+      ]
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

@@ -1,0 +1,342 @@
+{
+  "id": "sql-008",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "advanced",
+  "tags": [
+    "database",
+    "transactions",
+    "concurrency",
+    "idempotency"
+  ],
+  "title": {
+    "ja": "口座振替の再送",
+    "en": "Retrying a bank transfer"
+  },
+  "context": {
+    "ja": "クライアントのタイムアウトで再送される口座振替 API。今回の PR は同じリクエストキーでの重複実行を防ぐ処理を追加した。PostgreSQL を使っている。",
+    "en": "A transfer API whose clients retry after timeouts. This pull request adds protection against running the same request key twice. The database is PostgreSQL."
+  },
+  "requirements": {
+    "ja": "同じリクエストキーの振替は 1 回だけ実行し、再送には同じ結果を返すこと。同時に再送されても残高が二重に動かないこと。振替は両口座を同じトランザクションで更新し、金額は正の整数であること。",
+    "en": "Run the same request key once and return the same result on retries. Concurrent retries must not move the balance twice. Update both accounts in one transaction, and require a positive integer amount."
+  },
+  "environment": {
+    "ja": "PostgreSQL 16 / READ COMMITTED / アプリはタイムアウト時に同じ p_key で最大 3 回再試行する / 振替は外部決済を伴わないブック転送",
+    "en": "PostgreSQL 16 / READ COMMITTED / the app retries up to three times with the same p_key on timeout / transfers are book transfers with no external payment"
+  },
+  "files": [
+    {
+      "id": "migration",
+      "path": "migrations/0081_ledger.sql",
+      "language": "sql",
+      "before": "",
+      "after": "CREATE TABLE transfers (\n    id              bigserial PRIMARY KEY,\n    idempotency_key text NOT NULL,\n    from_id         text NOT NULL,\n    to_id           text NOT NULL,\n    amount          bigint NOT NULL,\n    created_at      timestamptz NOT NULL DEFAULT now()\n);\n"
+    },
+    {
+      "id": "transfer",
+      "path": "queries/perform_transfer.sql",
+      "language": "sql",
+      "before": "CREATE OR REPLACE FUNCTION perform_transfer(\n    p_key text,\n    p_from text,\n    p_to text,\n    p_amount bigint\n) RETURNS text\nLANGUAGE plpgsql AS $$\nBEGIN\n    UPDATE accounts SET balance = balance - p_amount\n    WHERE id = p_from AND balance >= p_amount;\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'insufficient funds';\n    END IF;\n\n    UPDATE accounts SET balance = balance + p_amount WHERE id = p_to;\n\n    RETURN 'ok';\nEND;\n$$;\n",
+      "after": "CREATE OR REPLACE FUNCTION perform_transfer(\n    p_key text,\n    p_from text,\n    p_to text,\n    p_amount bigint\n) RETURNS text\nLANGUAGE plpgsql AS $$\nDECLARE\n    v_existing bigint;\nBEGIN\n    SELECT id INTO v_existing\n    FROM transfers\n    WHERE idempotency_key = p_key;\n    IF v_existing IS NOT NULL THEN\n        RETURN 'duplicate';\n    END IF;\n\n    UPDATE accounts SET balance = balance - p_amount\n    WHERE id = p_from AND balance >= p_amount;\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'insufficient funds';\n    END IF;\n\n    UPDATE accounts SET balance = balance + p_amount WHERE id = p_to;\n\n    INSERT INTO transfers (idempotency_key, from_id, to_id, amount)\n    VALUES (p_key, p_from, p_to, p_amount);\n    RETURN 'ok';\nEND;\n$$;\n"
+    },
+    {
+      "id": "reconcile",
+      "path": "queries/reconcile_balances.sql",
+      "language": "sql",
+      "before": "SELECT a.id, a.balance,\n       COALESCE(SUM(CASE WHEN t.to_id = a.id THEN t.amount ELSE 0 END), 0)\n       - COALESCE(SUM(CASE WHEN t.from_id = a.id THEN t.amount ELSE 0 END), 0) AS ledger_net\nFROM accounts a\nLEFT JOIN transfers t ON a.id IN (t.from_id, t.to_id)\nGROUP BY a.id, a.balance;\n",
+      "after": "SELECT a.id, a.balance,\n       COALESCE(SUM(CASE WHEN t.to_id = a.id THEN t.amount ELSE 0 END), 0)\n       - COALESCE(SUM(CASE WHEN t.from_id = a.id THEN t.amount ELSE 0 END), 0) AS ledger_net\nFROM accounts a\nLEFT JOIN transfers t ON a.id IN (t.from_id, t.to_id)\nGROUP BY a.id, a.balance;\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "concurrency",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "transfer",
+          "side": "new",
+          "start": 11,
+          "end": 13
+        },
+        {
+          "file": "migration",
+          "side": "new",
+          "start": 3,
+          "end": 3
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "idempotency_key に一意制約がなく、既存行の SELECT もロックしないため、同時に来た 2 つの再送がどちらも行なしと判断して残高を更新し、2 行を挿入する",
+            "en": "idempotency_key has no unique constraint and the SELECT does not lock, so two concurrent retries both see no row, update balances, and insert two rows"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "SELECT は READ COMMITTED で古いスナップショットを見るため、必ず既存行が見つかる",
+            "en": "Under READ COMMITTED the SELECT sees a stale snapshot that always finds the existing row"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "transfers テーブルが大きすぎて INSERT に時間がかかる",
+            "en": "The transfers table is too large, so INSERT is slow"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "idempotency_key に UNIQUE 制約を付け、残高更新より先に INSERT ... ON CONFLICT DO NOTHING で予約するか、トランザクションアドバイザリロックで同じキーを直列化する",
+            "en": "Add a UNIQUE constraint on idempotency_key and reserve it first with INSERT ... ON CONFLICT DO NOTHING before changing balances, or serialize the same key with a transaction advisory lock"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "関数を SECURITY DEFINER にして検索パスを固定する",
+            "en": "Make the function SECURITY DEFINER with a fixed search_path"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "再送時は UPDATE ではなく DELETE で古い行を消す",
+            "en": "Delete the old row on retry instead of updating"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1"
+      ],
+      "explanation": {
+        "ja": "2 つのセッションが同時に SELECT すると、どちらもまだ行が無いと判断する。SELECT ... FOR UPDATE も「行が存在しない」場合をロックできない。ユニーク制約と INSERT ... ON CONFLICT の原子操作、あるいは同じキーに対する advisory lock で、最初の 1 件だけが残高を変更するようにする。",
+        "en": "Two sessions that SELECT at the same time both conclude the row does not exist yet. SELECT ... FOR UPDATE cannot lock a row that does not exist. A unique constraint plus atomic INSERT ... ON CONFLICT, or an advisory lock on the key, ensures only one request changes balances."
+      },
+      "correctedCode": "ALTER TABLE transfers\n  ADD CONSTRAINT transfers_idempotency_key_key UNIQUE (idempotency_key);\n\nCREATE OR REPLACE FUNCTION perform_transfer(\n    p_key text, p_from text, p_to text, p_amount bigint\n) RETURNS text LANGUAGE plpgsql AS $$\nDECLARE\n    v_new boolean;\nBEGIN\n    IF p_amount <= 0 THEN\n        RAISE EXCEPTION 'amount must be positive';\n    END IF;\n\n    INSERT INTO transfers (idempotency_key, from_id, to_id, amount)\n    VALUES (p_key, p_from, p_to, p_amount)\n    ON CONFLICT (idempotency_key) DO NOTHING\n    RETURNING true INTO v_new;\n\n    IF v_new IS NOT TRUE THEN\n        RETURN 'duplicate';\n    END IF;\n\n    UPDATE accounts SET balance = balance - p_amount\n    WHERE id = p_from AND balance >= p_amount;\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'insufficient funds';\n    END IF;\n    UPDATE accounts SET balance = balance + p_amount WHERE id = p_to;\n    RETURN 'ok';\nEND;\n$$;",
+      "title": {
+        "ja": "同時再送で重複振替が起きる",
+        "en": "Concurrent retries transfer twice"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: INSERT",
+            "en": "PostgreSQL: INSERT"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-insert.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: Explicit Locking",
+            "en": "PostgreSQL: Explicit Locking"
+          },
+          "url": "https://www.postgresql.org/docs/current/explicit-locking.html"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "concurrency",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "transfer",
+          "side": "new",
+          "start": 18,
+          "end": 19
+        },
+        {
+          "file": "transfer",
+          "side": "new",
+          "start": 24,
+          "end": 24
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "from_id → to_id の順で口座行をロックするため、A→B と B→A が同時に走ると互いのロックを待ち合ってデッドロックする",
+            "en": "It locks account rows in from_id → to_id order, so simultaneous A→B and B→A wait on each other and deadlock"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "accounts に主キーが無いので行ロックができない",
+            "en": "accounts has no primary key, so rows cannot be locked"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "同一トランザクション内の UPDATE はロックを取らない",
+            "en": "Updates in the same transaction take no locks"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "両口座を id の昇順で SELECT ... FOR UPDATE してから更新する",
+            "en": "Lock both accounts with SELECT ... FOR UPDATE in ascending id order before updating"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "振替を READ UNCOMMITTED で実行する",
+            "en": "Run transfers under READ UNCOMMITTED"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "デッドロック時に必ず再試行するクライアントを追加する",
+            "en": "Add a client that always retries on deadlock"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1"
+      ],
+      "explanation": {
+        "ja": "各 UPDATE は該当行に排他ロックを取る。A→B は A を、B→A は B を先にロックすると、双方が相手のロック解放を待つ。両口座を同じ順序で先にロックすれば、ロック取得順が揃ってデッドロックを避けられる。",
+        "en": "Each UPDATE takes an exclusive lock on its row. If A→B locks A and B→A locks B, each waits for the other. Locking both accounts up front in the same order gives a consistent lock order and avoids deadlock."
+      },
+      "correctedCode": "    PERFORM id FROM accounts\n    WHERE id IN (p_from, p_to)\n    ORDER BY id\n    FOR UPDATE;\n\n    UPDATE accounts SET balance = balance - p_amount\n    WHERE id = p_from AND balance >= p_amount;\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'insufficient funds';\n    END IF;\n\n    UPDATE accounts SET balance = balance + p_amount WHERE id = p_to;",
+      "title": {
+        "ja": "反対方向の振替でデッドロックする",
+        "en": "Opposite transfers deadlock"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: Explicit Locking",
+            "en": "PostgreSQL: Explicit Locking"
+          },
+          "url": "https://www.postgresql.org/docs/current/explicit-locking.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: SELECT",
+            "en": "PostgreSQL: SELECT"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-select.html"
+        }
+      ]
+    },
+    {
+      "id": "f03",
+      "category": "business-logic",
+      "severity": "high",
+      "anchors": [
+        {
+          "file": "transfer",
+          "side": "new",
+          "start": 5,
+          "end": 5
+        },
+        {
+          "file": "migration",
+          "side": "new",
+          "start": 6,
+          "end": 6
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f03-1",
+          "text": {
+            "ja": "p_amount の符号を検証していない。負の値を渡すと残高の確認条件を満たし、from が増えて to が減る",
+            "en": "p_amount is not checked for sign. A negative value passes the balance check and increases from while decreasing to"
+          }
+        },
+        {
+          "id": "r-f03-2",
+          "text": {
+            "ja": "bigint は負の値を格納できない",
+            "en": "bigint cannot store negative values"
+          }
+        },
+        {
+          "id": "r-f03-3",
+          "text": {
+            "ja": "CHECK 制約が無いと PostgreSQL は INSERT を拒否する",
+            "en": "Without a CHECK constraint PostgreSQL rejects the INSERT"
+          }
+        }
+      ],
+      "correctReasonId": "r-f03-1",
+      "fixOptions": [
+        {
+          "id": "f-f03-1",
+          "text": {
+            "ja": "関数の先頭で p_amount <= 0 を拒否し、transfers.amount に CHECK (amount > 0) を付ける",
+            "en": "Reject p_amount <= 0 at the start of the function and add CHECK (amount > 0) to transfers.amount"
+          }
+        },
+        {
+          "id": "f-f03-2",
+          "text": {
+            "ja": "p_amount を abs() で絶対値にしてから更新する",
+            "en": "Apply abs() to p_amount before updating"
+          }
+        },
+        {
+          "id": "f-f03-3",
+          "text": {
+            "ja": "UI 側の入力検証だけに任せる",
+            "en": "Rely only on UI-side validation"
+          }
+        }
+      ],
+      "correctFixId": "f-f03-1",
+      "acceptedFixIds": [
+        "f-f03-1"
+      ],
+      "explanation": {
+        "ja": "amount が負だと balance >= p_amount は常に真に近く、更新は「from から引く」つもりが from に足す結果になる。API や別サービスから呼ばれうる関数・テーブルでは、入口と DB 制約の両方で正の金額を保証する。",
+        "en": "With a negative amount, balance >= p_amount is almost always true and the intended debit adds to from instead. In a function and table that other callers can reach, enforce a positive amount both at the entry point and with a database constraint."
+      },
+      "correctedCode": "    IF p_amount <= 0 THEN\n        RAISE EXCEPTION 'amount must be positive';\n    END IF;",
+      "title": {
+        "ja": "負の金額で振替方向が逆になる",
+        "en": "A negative amount reverses the transfer"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "PostgreSQL: Constraints",
+            "en": "PostgreSQL: Constraints"
+          },
+          "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+        },
+        {
+          "title": {
+            "ja": "PostgreSQL: CREATE FUNCTION",
+            "en": "PostgreSQL: CREATE FUNCTION"
+          },
+          "url": "https://www.postgresql.org/docs/current/sql-createfunction.html"
+        }
+      ]
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

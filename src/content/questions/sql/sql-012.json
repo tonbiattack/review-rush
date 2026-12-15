@@ -1,0 +1,55 @@
+{
+  "id": "sql-012",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "advanced",
+  "tags": [
+    "database",
+    "reporting",
+    "sql"
+  ],
+  "title": {
+    "ja": "顧客ごとの最新請求書",
+    "en": "Latest invoice per customer"
+  },
+  "context": {
+    "ja": "顧客一覧に最新の請求書を 1 件ずつ表示する。論理削除された請求書は表示しない。今回の PR は取得クエリを追加した。",
+    "en": "Show one latest invoice per customer in the customer list. Soft-deleted invoices must not appear. This pull request adds the queries."
+  },
+  "requirements": {
+    "ja": "顧客ごとに issued_at が最も新しい請求書を 1 件だけ返すこと。同じ日時の請求書があっても結果が一意に決まること。未払い金額は論理削除を除いて集計すること。",
+    "en": "Return exactly one invoice per customer with the newest issued_at, with a deterministic result on ties. Sum outstanding amounts excluding soft-deleted invoices."
+  },
+  "environment": {
+    "ja": "PostgreSQL 16 / invoices.deleted_at は NULL なら有効 / 顧客 ID は uuid / 同時刻の invoice が存在する",
+    "en": "PostgreSQL 16 / invoices.deleted_at NULL means active / customer IDs are uuid / invoices can share the same issued_at"
+  },
+  "files": [
+    {
+      "id": "index",
+      "path": "migrations/0085_invoice_indexes.sql",
+      "language": "sql",
+      "before": "CREATE INDEX invoices_customer_issued_idx\n    ON invoices (customer_id, issued_at DESC);\n\n",
+      "after": "CREATE INDEX invoices_customer_issued_idx\n    ON invoices (customer_id, issued_at DESC, id DESC)\n    WHERE deleted_at IS NULL;\n\n"
+    },
+    {
+      "id": "latest",
+      "path": "queries/latest_invoices.sql",
+      "language": "sql",
+      "before": "SELECT i.customer_id,\n       i.id,\n       i.total_cents,\n       i.issued_at\nFROM (\n    SELECT inv.*,\n           row_number() OVER (\n               PARTITION BY inv.customer_id\n               ORDER BY inv.issued_at DESC, inv.id DESC\n           ) AS rn\n    FROM invoices inv\n    WHERE inv.deleted_at IS NULL\n) i\nWHERE i.rn = 1;\n",
+      "after": "SELECT DISTINCT ON (i.customer_id)\n       i.customer_id,\n       i.id,\n       i.total_cents,\n       i.issued_at\nFROM invoices i\nWHERE i.deleted_at IS NULL\nORDER BY i.customer_id, i.issued_at DESC, i.id DESC;\n"
+    },
+    {
+      "id": "outstanding",
+      "path": "queries/outstanding_totals.sql",
+      "language": "sql",
+      "before": "SELECT i.customer_id,\n       SUM(i.total_cents) AS outstanding_cents\nFROM invoices i\nWHERE i.status = 'open'\n  AND i.deleted_at IS NULL\nGROUP BY i.customer_id;\n",
+      "after": "SELECT i.customer_id,\n       COALESCE(SUM(i.total_cents), 0) AS outstanding_cents\nFROM invoices i\nWHERE i.status = 'open'\n  AND i.deleted_at IS NULL\nGROUP BY i.customer_id;\n"
+    }
+  ],
+  "findings": [],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

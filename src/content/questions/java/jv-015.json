@@ -1,0 +1,241 @@
+{
+  "id": "jv-015",
+  "version": 1,
+  "language": "java",
+  "difficulty": "advanced",
+  "tags": [
+    "java",
+    "security",
+    "api",
+    "authorization"
+  ],
+  "title": {
+    "ja": "文書の閲覧と共有リンク",
+    "en": "Document access and sharing links"
+  },
+  "context": {
+    "ja": "社内文書を閲覧する API と、編集者が文書を外部共有するためのリンク発行機能。認証はログイン必須だが、文書ごとの ACL は別サービスで管理している。今回の PR はコントローラーの認可と共有リンク作成を追加した。",
+    "en": "An API for reading internal documents and a feature that lets editors create external sharing links. Login is required, while per-document ACLs live in a separate service. This pull request adds controller authorization and share-link creation."
+  },
+  "requirements": {
+    "ja": "閲覧権限のある利用者だけが文書を取得できること。共有リンクを作れるのはその文書を閲覧・共有できる利用者だけであること。",
+    "en": "Only users with read permission may fetch a document. Only users who can read and share the document may create a share link."
+  },
+  "environment": {
+    "ja": "Java 21 / Spring Boot / Spring Security 6 の @PreAuthorize を使う / ACL サービスは別 Bean",
+    "en": "Java 21 / Spring Boot / Spring Security 6 with @PreAuthorize / the ACL service is a separate bean"
+  },
+  "files": [
+    {
+      "id": "controller",
+      "path": "src/main/java/app/docs/DocumentController.java",
+      "language": "java",
+      "before": "package app.docs;\n\nimport org.springframework.security.access.prepost.PreAuthorize;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.RestController;\n\n@RestController\nclass DocumentController {\n    private final DocumentService service;\n\n    DocumentController(DocumentService service) {\n        this.service = service;\n    }\n\n    @GetMapping(\"/documents/{id}\")\n    public DocumentView get(@PathVariable String id) {\n        return DocumentView.from(service.load(id));\n    }\n}\n",
+      "after": "package app.docs;\n\nimport org.springframework.security.access.prepost.PreAuthorize;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.RestController;\n\n@RestController\nclass DocumentController {\n    private final DocumentService service;\n\n    DocumentController(DocumentService service) {\n        this.service = service;\n    }\n\n    @GetMapping(\"/documents/{id}\")\n    public DocumentView get(@PathVariable String id) {\n        return loadAuthorized(id);\n    }\n\n    @PreAuthorize(\"@acl.canRead(#id)\")\n    private DocumentView loadAuthorized(String id) {\n        return DocumentView.from(service.load(id));\n    }\n}\n"
+    },
+    {
+      "id": "documentservice",
+      "path": "src/main/java/app/docs/DocumentService.java",
+      "language": "java",
+      "before": "package app.docs;\n\npublic class DocumentService {\n    private final DocumentRepository repository;\n\n    public DocumentService(DocumentRepository repository) {\n        this.repository = repository;\n    }\n\n    public Document load(String id) {\n        return repository.findById(id)\n            .orElseThrow(() -> new IllegalStateException(\"document not found\"));\n    }\n}\n",
+      "after": "package app.docs;\n\npublic class DocumentService {\n    private final DocumentRepository repository;\n\n    public DocumentService(DocumentRepository repository) {\n        this.repository = repository;\n    }\n\n    public Document load(String id) {\n        return repository.findById(id)\n            .orElseThrow(() -> new IllegalStateException(\"document not found\"));\n    }\n}\n"
+    },
+    {
+      "id": "sharelinkservice",
+      "path": "src/main/java/app/docs/ShareLinkService.java",
+      "language": "java",
+      "before": "package app.docs;\n\npublic class ShareLinkService {\n    private final DocumentRepository repository;\n    private final ShareLinkStore links;\n\n    public ShareLinkService(DocumentRepository repository, ShareLinkStore links) {\n        this.repository = repository;\n        this.links = links;\n    }\n\n    public String create(String documentId) {\n        repository.findById(documentId)\n            .orElseThrow(() -> new IllegalStateException(\"document not found\"));\n        return links.create(documentId);\n    }\n}\n",
+      "after": "package app.docs;\n\npublic class ShareLinkService {\n    private final DocumentRepository repository;\n    private final ShareLinkStore links;\n\n    public ShareLinkService(DocumentRepository repository, ShareLinkStore links) {\n        this.repository = repository;\n        this.links = links;\n    }\n\n    public String create(String documentId, String callerId) {\n        repository.findById(documentId)\n            .orElseThrow(() -> new IllegalStateException(\"document not found\"));\n        return links.create(documentId, callerId);\n    }\n}\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f01",
+      "category": "security",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "controller",
+          "side": "new",
+          "start": 17,
+          "end": 18
+        },
+        {
+          "file": "controller",
+          "side": "new",
+          "start": 21,
+          "end": 23
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f01-1",
+          "text": {
+            "ja": "@PreAuthorize が付いた private メソッドを this 経由で呼んでおり、Spring のプロキシを経由しないため認可が実行されない",
+            "en": "The private @PreAuthorize method is invoked through this, bypassing the Spring proxy, so authorization never runs"
+          }
+        },
+        {
+          "id": "r-f01-2",
+          "text": {
+            "ja": "DocumentService.load が @PreAuthorize を無視している",
+            "en": "DocumentService.load ignores @PreAuthorize"
+          }
+        },
+        {
+          "id": "r-f01-3",
+          "text": {
+            "ja": "private メソッドは戻り値を返せない",
+            "en": "A private method cannot return a value"
+          }
+        }
+      ],
+      "correctReasonId": "r-f01-1",
+      "fixOptions": [
+        {
+          "id": "f-f01-1",
+          "text": {
+            "ja": "@PreAuthorize を public なエンドポイントや、プロキシ経由で呼ぶ別 Bean の public メソッドに置き、テストで拒否を確認する",
+            "en": "Put @PreAuthorize on the public endpoint or a public method of another bean called through the proxy, and test denial"
+          }
+        },
+        {
+          "id": "f-f01-2",
+          "text": {
+            "ja": "メソッドを package-private に変えるだけ",
+            "en": "Only change the method to package-private"
+          }
+        },
+        {
+          "id": "f-f01-3",
+          "text": {
+            "ja": "private を protected に変え、呼び出しは this のままにする",
+            "en": "Change private to protected and keep calling through this"
+          }
+        }
+      ],
+      "correctFixId": "f-f01-1",
+      "acceptedFixIds": [
+        "f-f01-1"
+      ],
+      "explanation": {
+        "ja": "Spring Security のメソッド認可は AOP プロキシで実装される。同じオブジェクト内の this 呼び出しはプロキシを通らず、private メソッドはそもそもプロキシされないため、@PreAuthorize が無視される。保護は public なエントリポイントか、注入された別 Bean の public メソッドに付ける。",
+        "en": "Spring Security method authorization is implemented by an AOP proxy. A this-call inside the same object does not pass through the proxy, and private methods are not proxied, so @PreAuthorize is ignored. Place protection on a public entry point or a public method of an injected bean."
+      },
+      "correctedCode": "    @GetMapping(\"/documents/{id}\")\n    @PreAuthorize(\"@acl.canRead(#id)\")\n    public DocumentView get(@PathVariable String id) {\n        return DocumentView.from(service.load(id));\n    }",
+      "title": {
+        "ja": "文書取得の権限確認が働かない",
+        "en": "Document read authorization does not run"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "Spring Security: Method Security",
+            "en": "Spring Security: Method Security"
+          },
+          "url": "https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html"
+        },
+        {
+          "title": {
+            "ja": "Spring Framework: Proxying mechanisms",
+            "en": "Spring Framework: Proxying mechanisms"
+          },
+          "url": "https://docs.spring.io/spring-framework/reference/core/aop/proxying.html"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "security",
+      "severity": "critical",
+      "anchors": [
+        {
+          "file": "sharelinkservice",
+          "side": "new",
+          "start": 12,
+          "end": 16
+        }
+      ],
+      "reasonOptions": [
+        {
+          "id": "r-f02-1",
+          "text": {
+            "ja": "文書の存在だけを確認し、callerId がその文書を閲覧・共有する権限を持つか ACL へ問い合わせていない",
+            "en": "It only checks that the document exists and never asks the ACL whether callerId may read and share it"
+          }
+        },
+        {
+          "id": "r-f02-2",
+          "text": {
+            "ja": "links.create が UUID を生成しない",
+            "en": "links.create does not generate a UUID"
+          }
+        },
+        {
+          "id": "r-f02-3",
+          "text": {
+            "ja": "callerId を URL に含めていない",
+            "en": "callerId is not included in the URL"
+          }
+        }
+      ],
+      "correctReasonId": "r-f02-1",
+      "fixOptions": [
+        {
+          "id": "f-f02-1",
+          "text": {
+            "ja": "ACL ポリシーで callerId の共有権限を確認し、拒否時は例外にする。認可済みの文書 ID だけをリンクストアへ渡す",
+            "en": "Check the ACL policy for callerId share permission and throw on denial; pass only an already-authorized document ID to the link store"
+          }
+        },
+        {
+          "id": "f-f02-2",
+          "text": {
+            "ja": "文書 ID を推測不能なハッシュに変換してからリンクを作る",
+            "en": "Hash the document ID into an unguessable value before creating the link"
+          }
+        },
+        {
+          "id": "f-f02-3",
+          "text": {
+            "ja": "callerId を監査ログへ書くだけで、認可はコントローラーに任せる",
+            "en": "Only log callerId for audit and leave authorization to the controller"
+          }
+        }
+      ],
+      "correctFixId": "f-f02-1",
+      "acceptedFixIds": [
+        "f-f02-1"
+      ],
+      "explanation": {
+        "ja": "documentId が存在するかのみを確認しているので、ログイン済みなら他部署の文書 ID を知るだけで共有リンクを作れる。共有は閲覧より強い権限なので、サービス層で ACL を評価して拒否する。監査ログは認可の代わりにならない。",
+        "en": "Since it only checks that the document ID exists, any logged-in user who learns another department document ID can create a share link. Sharing is a stronger permission than reading, so evaluate the ACL in the service and reject unauthorized callers. Audit logging is not authorization."
+      },
+      "correctedCode": "    public String create(String documentId, String callerId) {\n        Document document = repository.findById(documentId)\n            .orElseThrow(() -> new IllegalStateException(\"document not found\"));\n        if (!acl.canShare(callerId, document)) {\n            throw new AccessDeniedException(\"share permission required\");\n        }\n        return links.create(documentId, callerId);\n    }",
+      "title": {
+        "ja": "共有リンクを誰でも作成できる",
+        "en": "Any caller can create a sharing link"
+      },
+      "references": [
+        {
+          "title": {
+            "ja": "OWASP: Authorization Cheat Sheet",
+            "en": "OWASP: Authorization Cheat Sheet"
+          },
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+        },
+        {
+          "title": {
+            "ja": "Spring Security: Method Security",
+            "en": "Spring Security: Method Security"
+          },
+          "url": "https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html"
+        }
+      ]
+    }
+  ],
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}
