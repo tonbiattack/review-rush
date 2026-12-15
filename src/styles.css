@@ -1198,6 +1198,22 @@ h5 {
   font-weight: 700;
 }
 
+.metric dd.metric__text {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.streak-note {
+  margin: 0.5rem 0 0;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
 .metric-row {
   display: flex;
   gap: 1.5rem;
@@ -1665,15 +1681,20 @@ details summary {
 
 .diagnostics,
 .review-queue,
-.attempts {
+.attempts,
+.streak {
   margin-top: 1.75rem;
 }
 
 .diagnostics h2,
 .review-queue h2,
-.attempts h2 {
+.attempts h2,
+.streak h2 {
   margin: 0 0 0.5rem;
   font-size: 1.05rem;
+}
+.streak .metric-grid {
+  margin: 0.75rem 0 0;
 }
 
 .category-table,
@@ -1682,6 +1703,24 @@ details summary {
   margin-top: 0.75rem;
   border-collapse: collapse;
   font-size: 0.88rem;
+}
+
+/* 狭い画面では履歴表の列が縮みきらず横に溢れるため、表だけを横スクロール可能にする。
+   position: relative は、表内の .sr-only（position: absolute）がスクロール領域の外へ
+   抜けてページ全体を横に広げるのを防ぐ。 */
+.table-scroll {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll .attempts-table {
+  min-width: 34rem;
+}
+
+.table-scroll .category-table {
+  min-width: 30rem;
 }
 
 .category-table th,

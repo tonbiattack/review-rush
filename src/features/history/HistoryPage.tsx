@@ -3,6 +3,7 @@ import { routeHref } from '../../app/router';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { getQuestion } from '../../content';
 import { computeDiagnostics } from '../../domain/scoring';
+import { computeStudyStreak } from '../../domain/studyStreak';
 import type { Attempt, AttemptQuestionResult } from '../../domain/types';
 import { useI18n } from '../../i18n/I18nProvider';
 import { formatDateTime, formatPercent, formatScore } from '../../lib/format';
@@ -12,8 +13,10 @@ import {
   drainStorageNotices,
   ImportError,
   loadAttempts,
+  loadSettings,
   mergeAttempts,
   parseAttemptsFile,
+  saveSettings,
   serializeAttempts,
   StorageFullError,
   storeAttempts,
@@ -40,9 +43,18 @@ export function HistoryPage() {
   });
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showStreak, setShowStreak] = useState<boolean>(() => loadSettings().showStreak);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const diagnostics = useMemo(() => computeDiagnostics(attempts), [attempts]);
+  const streak = useMemo(() => computeStudyStreak(attempts), [attempts]);
+
+  function toggleStreak() {
+    const next = !showStreak;
+    setShowStreak(next);
+    // テーマなど他の設定を保ったまま、表示だけ切り替える。
+    saveSettings({ ...loadSettings(), showStreak: next });
+  }
 
   const reviewQueue = useMemo<ReviewItem[]>(() => {
     const latest = new Map<string, AttemptQuestionResult>();
@@ -136,6 +148,9 @@ export function HistoryPage() {
           <p className="lead">{t('history.discussion')}</p>
         </div>
         <div className="actions-inline">
+          <button type="button" className="button button--ghost button--sm" onClick={toggleStreak}>
+            {showStreak ? t('history.streakHide') : t('history.streakShow')}
+          </button>
           <button type="button" className="button button--ghost" onClick={handleExport} disabled={attempts.length === 0}>
             {t('history.export')}
           </button>
@@ -197,35 +212,64 @@ export function HistoryPage() {
               </div>
             </dl>
 
-            <table className="category-table">
-              <caption className="sr-only">{t('history.categories')}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('history.categories')}</th>
-                  <th scope="col">{t('history.categoryRate')}</th>
-                  <th scope="col">{t('history.categoryFp')}</th>
-                  <th scope="col">{t('history.categoryMissed')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {diagnostics.categories.map((stat) => (
-                  <tr key={stat.category}>
-                    <th scope="row">{t(`category.${stat.category}`)}</th>
-                    <td>
-                      <span className="rate">
-                        <span className="rate__bar" aria-hidden="true">
-                          <span className="rate__fill" style={{ width: rateBarWidth(stat.rate) }} />
-                        </span>
-                        <span className="rate__value">{formatPercent(stat.rate) ?? t('results.notApplicable')}</span>
-                      </span>
-                    </td>
-                    <td>{stat.fpCount}</td>
-                    <td>{stat.missed}</td>
+            <div className="table-scroll">
+              <table className="category-table">
+                <caption className="sr-only">{t('history.categories')}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('history.categories')}</th>
+                    <th scope="col">{t('history.categoryRate')}</th>
+                    <th scope="col">{t('history.categoryFp')}</th>
+                    <th scope="col">{t('history.categoryMissed')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {diagnostics.categories.map((stat) => (
+                    <tr key={stat.category}>
+                      <th scope="row">{t(`category.${stat.category}`)}</th>
+                      <td>
+                        <span className="rate">
+                          <span className="rate__bar" aria-hidden="true">
+                            <span className="rate__fill" style={{ width: rateBarWidth(stat.rate) }} />
+                          </span>
+                          <span className="rate__value">{formatPercent(stat.rate) ?? t('results.notApplicable')}</span>
+                        </span>
+                      </td>
+                      <td>{stat.fpCount}</td>
+                      <td>{stat.missed}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
+
+          {showStreak ? (
+            <section className="streak" aria-labelledby="streak-heading">
+              <h2 id="streak-heading">{t('history.streak')}</h2>
+              <p className="muted small">{t('history.streakDescription')}</p>
+              <dl className="metric-grid">
+                <div className="metric">
+                  <dt>{t('history.streakDays')}</dt>
+                  <dd>{streak.studyDays}</dd>
+                </div>
+                <div className="metric">
+                  <dt>{t('history.streakCurrent')}</dt>
+                  <dd>{streak.currentStreak}</dd>
+                </div>
+                <div className="metric">
+                  <dt>{t('history.streakBest')}</dt>
+                  <dd>{streak.bestStreak}</dd>
+                </div>
+                <div className="metric">
+                  <dt>{t('history.streakToday')}</dt>
+                  <dd className="metric__text">
+                    {streak.studiedToday ? t('history.streakTodayDone') : t('history.streakTodayNotYet')}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          ) : null}
 
           <section className="review-queue" aria-labelledby="review-queue-heading">
             <h2 id="review-queue-heading">{t('history.reviewQueue')}</h2>
@@ -258,7 +302,8 @@ export function HistoryPage() {
 
           <section className="attempts" aria-labelledby="attempts-heading">
             <h2 id="attempts-heading">{t('history.attempts')}</h2>
-            <table className="attempts-table">
+            <div className="table-scroll">
+              <table className="attempts-table">
               <thead>
                 <tr>
                   <th scope="col">{t('history.date')}</th>
@@ -296,7 +341,8 @@ export function HistoryPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
             <button type="button" className="button button--danger" onClick={() => setConfirmClear(true)}>
               {t('history.clear')}
             </button>

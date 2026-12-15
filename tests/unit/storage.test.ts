@@ -100,20 +100,40 @@ describe('mergeAttempts', () => {
 });
 
 describe('設定', () => {
-  it('保存がなければ既定は system', () => {
-    expect(loadSettings()).toEqual({ theme: 'system' });
+  it('保存がなければ既定は system / 連続記録は表示', () => {
+    expect(loadSettings()).toEqual({ theme: 'system', showStreak: true });
   });
 
   it('テーマ設定を往復できる', () => {
-    saveSettings({ theme: 'dark' });
+    saveSettings({ theme: 'dark', showStreak: true });
     expect(loadSettings().theme).toBe('dark');
-    saveSettings({ theme: 'light' });
+    saveSettings({ theme: 'light', showStreak: true });
     expect(loadSettings().theme).toBe('light');
+  });
+
+  it('旧設定（テーマだけ）は連続記録の既定値を補って読む', () => {
+    localStorage.setItem('rr:settings:v1', JSON.stringify({ theme: 'dark' }));
+    expect(loadSettings()).toEqual({ theme: 'dark', showStreak: true });
+    // 読み込みで生データは書き換えない。
+    expect(JSON.parse(localStorage.getItem('rr:settings:v1') ?? '{}').showStreak).toBeUndefined();
+  });
+
+  it('連続記録の表示設定を往復できる', () => {
+    saveSettings({ theme: 'system', showStreak: false });
+    expect(loadSettings().showStreak).toBe(false);
+    saveSettings({ theme: 'dark', showStreak: true });
+    expect(loadSettings()).toEqual({ theme: 'dark', showStreak: true });
   });
 
   it('不正な設定は既定値に戻し、退避する', () => {
     localStorage.setItem('rr:settings:v1', JSON.stringify({ theme: 'neon' }));
-    expect(loadSettings()).toEqual({ theme: 'system' });
+    expect(loadSettings()).toEqual({ theme: 'system', showStreak: true });
+    expect(drainStorageNotices()).toContain('rr:settings:v1');
+  });
+
+  it('連続記録の設定が真偽値でなければ不正な設定として退避する', () => {
+    localStorage.setItem('rr:settings:v1', JSON.stringify({ theme: 'dark', showStreak: 'yes' }));
+    expect(loadSettings()).toEqual({ theme: 'system', showStreak: true });
     expect(drainStorageNotices()).toContain('rr:settings:v1');
   });
 });

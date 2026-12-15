@@ -41,4 +41,11 @@ test.describe('アクセシビリティ（axe）', () => {
     await expect(page.getByRole('heading', { level: 1, name: '履歴・能力診断' })).toBeVisible();
     await expectNoCriticalViolations(page);
   });
+
+  test('履歴・診断（学習の継続を表示）', async ({ page }) => {
+    await solveGoQuestion(page);
+    await page.goto('/#/history');
+    await expect(page.locator('.streak')).toBeVisible();
+    await expectNoCriticalViolations(page);
+  });
 });
