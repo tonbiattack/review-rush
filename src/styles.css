@@ -1214,15 +1214,6 @@ h5 {
   font-size: 0.9rem;
 }
 
-.streak {
-  margin-top: 1.75rem;
-}
-
-.streak h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.05rem;
-}
-
 .metric-row {
   display: flex;
   gap: 1.5rem;
@@ -1690,15 +1681,20 @@ details summary {
 
 .diagnostics,
 .review-queue,
-.attempts {
+.attempts,
+.streak {
   margin-top: 1.75rem;
 }
 
 .diagnostics h2,
 .review-queue h2,
-.attempts h2 {
+.attempts h2,
+.streak h2 {
   margin: 0 0 0.5rem;
   font-size: 1.05rem;
+}
+.streak .metric-grid {
+  margin: 0.75rem 0 0;
 }
 
 .category-table,
@@ -1707,6 +1703,17 @@ details summary {
   margin-top: 0.75rem;
   border-collapse: collapse;
   font-size: 0.88rem;
+}
+
+/* 狭い画面では履歴表の列が縮みきらず横に溢れるため、表だけを横スクロール可能にする。 */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll .attempts-table {
+  min-width: 34rem;
 }
 
 .category-table th,

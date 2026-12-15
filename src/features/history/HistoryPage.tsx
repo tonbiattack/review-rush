@@ -300,7 +300,8 @@ export function HistoryPage() {
 
           <section className="attempts" aria-labelledby="attempts-heading">
             <h2 id="attempts-heading">{t('history.attempts')}</h2>
-            <table className="attempts-table">
+            <div className="table-scroll">
+              <table className="attempts-table">
               <thead>
                 <tr>
                   <th scope="col">{t('history.date')}</th>
@@ -338,7 +339,8 @@ export function HistoryPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
             <button type="button" className="button button--danger" onClick={() => setConfirmClear(true)}>
               {t('history.clear')}
             </button>
