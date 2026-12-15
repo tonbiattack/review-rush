@@ -89,6 +89,9 @@ function copyHarness(harnessDir: string, targetDir: string, javaCode?: string): 
   for (const file of walkFiles(source)) {
     const relative = path.relative(source, file);
     let content = fs.readFileSync(file, 'utf8');
+    // Windows のチェックアウトでは CRLF になるため、マニフェストの LF 前提のパッチと
+    // 食い違わないようハーネスを LF に正規化する。
+    content = content.replace(/\r\n/g, '\n');
     if (javaCode !== undefined && content.includes('{{CODE}}')) {
       content = content.replace('{{CODE}}', javaCode);
     }

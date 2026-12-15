@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import record from '../../docs/content-audit-47.json';
 import record48 from '../../docs/content-audit-48.json';
+import record49 from '../../docs/content-audit-49.json';
 import { scoreQuestion } from '../../src/domain/scoring';
 import type { Answer, AnswerFinding, Question, Severity } from '../../src/domain/types';
 
@@ -10,7 +11,7 @@ const modules = import.meta.glob('../../src/content/questions/**/*.json', {
 }) as Record<string, Question>;
 const questions = Object.values(modules);
 const byId = new Map(questions.map((q) => [q.id, q]));
-const auditEntries = [...record.questions, ...record48.questions];
+const auditEntries = [...record.questions, ...record48.questions, ...record49.questions];
 
 function answer(question: Question, findings: AnswerFinding[]): Answer {
   return {
@@ -48,13 +49,13 @@ function perfectAnswer(question: Question, overrides: { index: number; answer: P
 }
 
 describe('教材監査', () => {
-  it('監査記録が対象 106 問を漏れなく、現在の版で覆っている', () => {
+  it('監査記録が対象 109 問を漏れなく、現在の版で覆っている', () => {
     const scope = new Set(['go', 'typescript', 'python', 'sql']);
     const target = questions.filter((q) => scope.has(q.language));
-    expect(target.length).toBe(106);
+    expect(target.length).toBe(109);
     const recorded = new Map(auditEntries.map((entry) => [`${entry.language}/${entry.id}`, entry]));
     const covered = target.filter((q) => recorded.has(`${q.language}/${q.id}`));
-    expect(covered.length).toBe(106);
+    expect(covered.length).toBe(109);
     for (const question of target) {
       const entry = recorded.get(`${question.language}/${question.id}`);
       expect(entry, `${question.language}/${question.id} の監査記録が無い`).toBeDefined();
@@ -70,6 +71,19 @@ describe('教材監査', () => {
       expect(question, `${entry.id} が存在しない`).toBeDefined();
       expect(entry.version, `${entry.id} の監査時の版が現在と異なる`).toBe(question?.version);
       expect(['ok', 'updated']).toContain(entry.result);
+    }
+  });
+
+  it('Issue #49 の SQL 正常例 3 問が監査記録に含まれ、根拠と解説を持つ', () => {
+    expect(record49.questions.map((entry) => entry.id)).toEqual(['sql-014', 'sql-015', 'sql-016']);
+    for (const entry of record49.questions) {
+      const question = byId.get(entry.id);
+      expect(question, `${entry.id} が存在しない`).toBeDefined();
+      expect(entry.version, `${entry.id} の監査時の版が現在と異なる`).toBe(question?.version);
+      expect(question?.findings).toEqual([]);
+      expect(question?.cleanReview?.explanation.ja.trim()).not.toBe('');
+      expect(question?.cleanReview?.explanation.en.trim()).not.toBe('');
+      expect(question?.cleanReview?.references.length).toBeGreaterThanOrEqual(1);
     }
   });
 

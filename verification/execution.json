@@ -151,6 +151,33 @@
           "replace": "WHERE date(created_at) = '2026-01-01'"
         }
       ]
+    },
+    {
+      "questionId": "sql-014",
+      "language": "sql",
+      "kind": "normal",
+      "description": "IS NOT is null-safe and keeps unassigned open tasks, whereas <> would drop NULL owner_id rows.",
+      "harnessDir": "verification/cases/sql/sql-014",
+      "entry": "check.py",
+      "dialect": "sqlite"
+    },
+    {
+      "questionId": "sql-015",
+      "language": "sql",
+      "kind": "normal",
+      "description": "Filtering the right table in ON keeps empty departments, and COUNT(e.id) yields 0 for them.",
+      "harnessDir": "verification/cases/sql/sql-015",
+      "entry": "check.py",
+      "dialect": "sqlite"
+    },
+    {
+      "questionId": "sql-016",
+      "language": "sql",
+      "kind": "normal",
+      "description": "A single UPDATE with on_hand >= :quantity decrements safely and updates no rows when stock is insufficient.",
+      "harnessDir": "verification/cases/sql/sql-016",
+      "entry": "check.py",
+      "dialect": "sqlite"
     }
   ]
 }

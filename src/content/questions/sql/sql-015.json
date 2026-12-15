@@ -1,0 +1,63 @@
+{
+  "id": "sql-015",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "intermediate",
+  "tags": [
+    "sql",
+    "database",
+    "aggregation"
+  ],
+  "title": {
+    "ja": "部署ごとの在籍社員数",
+    "en": "Active employee count by department"
+  },
+  "context": {
+    "ja": "部署一覧に在籍中の社員数を表示するクエリ。今回の PR は集計クエリを追加した。",
+    "en": "A query showing the number of active employees for each department. This pull request adds the aggregate query."
+  },
+  "requirements": {
+    "ja": "社員が 1 人もいない部署も含めてすべての部署を返し、在籍中（active = 1）の社員だけを数えること。",
+    "en": "Return every department, including departments with no employees, and count only active (active = 1) employees."
+  },
+  "environment": {
+    "ja": "SQLite / employees.active は 0 または 1 / employees.id は一意",
+    "en": "SQLite / employees.active is 0 or 1 / employees.id is unique"
+  },
+  "files": [
+    {
+      "id": "departments",
+      "path": "queries/department_headcount.sql",
+      "language": "sql",
+      "before": "",
+      "after": "SELECT d.id, d.name, COUNT(e.id) AS active_employee_count\nFROM departments d\nLEFT JOIN employees e\n  ON e.department_id = d.id\n AND e.active = 1\nGROUP BY d.id, d.name\nORDER BY d.id;\n"
+    }
+  ],
+  "findings": [],
+  "cleanReview": {
+    "explanation": {
+      "ja": "`LEFT JOIN` の条件のうち、右表（employees）で絞る `e.active = 1` を `ON` 句に置いているため、在籍中の社員がいない部署も行として残ります。もしこれを `WHERE` 句に書くと、`e.active` が NULL になる部署が WHERE で除外されてしまいます。さらに `COUNT(e.id)` は右表の実際の行だけを数えるため、該当社員が 0 人の部署は 0 になります。",
+      "en": "The right-table predicate `e.active = 1` is in the `ON` clause, so departments without active employees still produce a row. Moving it to `WHERE` would filter out those departments because `e.active` is NULL for them. Also, `COUNT(e.id)` counts only actual right-hand rows, so a department with no matching employee yields 0 rather than 1."
+    },
+    "references": [
+      {
+        "title": {
+          "ja": "PostgreSQL: テーブル結合",
+          "en": "PostgreSQL: Joins Between Tables"
+        },
+        "url": "https://www.postgresql.org/docs/current/tutorial-join.html"
+      },
+      {
+        "title": {
+          "ja": "SQLite: 集約関数 (COUNT)",
+          "en": "SQLite: Aggregate Functions (COUNT)"
+        },
+        "url": "https://www.sqlite.org/lang_aggfunc.html"
+      }
+    ]
+  },
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

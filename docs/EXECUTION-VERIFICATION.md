@@ -35,6 +35,9 @@ npm run content:exec:check
 | jv-007 | Java | 欠陥 | String identity comparison fails for an equal but distinct String. The fixed version uses equals. | 失敗 | 成功 | 失敗 |
 | jv-004 | Java | 正常 | A sealed Shape hierarchy is handled exhaustively by a pattern-matching switch. | 成功 | — | — |
 | sql-003 | SQL | 欠陥 | Wrapping created_at in date() prevents index use. The fixed range predicate uses the index and matches the same two rows. | 失敗 | 成功 | 失敗 |
+| sql-014 | SQL | 正常 | IS NOT is null-safe and keeps unassigned open tasks, whereas <> would drop NULL owner_id rows. | 成功 | — | — |
+| sql-015 | SQL | 正常 | Filtering the right table in ON keeps empty departments, and COUNT(e.id) yields 0 for them. | 成功 | — | — |
+| sql-016 | SQL | 正常 | A single UPDATE with on_hand >= :quantity decrements safely and updates no rows when stock is insufficient. | 成功 | — | — |
 
 ## 全教材カバレッジ
 
@@ -43,7 +46,7 @@ npm run content:exec:check
 | Go | 2 | 38 | 40 | 5% |
 | Java | 2 | 12 | 14 | 14% |
 | Python | 2 | 17 | 19 | 11% |
-| SQL | 1 | 12 | 13 | 8% |
+| SQL | 4 | 12 | 16 | 25% |
 | TypeScript | 2 | 32 | 34 | 6% |
 
 | 問題ID | 言語 | 難易度 | 種別 | 指摘数 | 検証方式 | 備考 |
@@ -158,6 +161,9 @@ npm run content:exec:check
 | sql-011 | SQL | 上級 | 正常 | 0 | 手動確認のみ | 実行ハーネス未整備（#46 で代表例から段階導入） |
 | sql-012 | SQL | 上級 | 正常 | 0 | 手動確認のみ | 実行ハーネス未整備（#46 で代表例から段階導入） |
 | sql-013 | SQL | 上級 | 正常 | 0 | 手動確認のみ | 実行ハーネス未整備（#46 で代表例から段階導入） |
+| sql-014 | SQL | 中級 | 正常 | 0 | 実行検証（CI） | IS NOT is null-safe and keeps unassigned open tasks, whereas <> would drop NULL owner_id rows. |
+| sql-015 | SQL | 中級 | 正常 | 0 | 実行検証（CI） | Filtering the right table in ON keeps empty departments, and COUNT(e.id) yields 0 for them. |
+| sql-016 | SQL | 中級 | 正常 | 0 | 実行検証（CI） | A single UPDATE with on_hand >= :quantity decrements safely and updates no rows when stock is insufficient. |
 | test-001 | TypeScript | 中級 | 欠陥 | 2 | 手動確認のみ | 実行ハーネス未整備（#46 で代表例から段階導入） |
 | test-002 | TypeScript | 中級 | 欠陥 | 2 | 手動確認のみ | 実行ハーネス未整備（#46 で代表例から段階導入） |
 | test-003 | TypeScript | 初級 | 欠陥 | 1 | 手動確認のみ | 実行ハーネス未整備（#46 で代表例から段階導入） |
@@ -172,7 +178,7 @@ npm run content:exec:check
 ## 未検証の理由と限界
 
 - #46 は段階導入であり、実行ハーネスを持つ代表例だけが CI の実行検証を通る。それ以外の教材は「手動確認のみ」であり、この一覧で「検証済み」と誤読されないよう区別している。
-- SQL の正常例は現時点で 0 問のため、SQL は修正例（`patch` 適用後）に対する実行検証のみである。正常な SQL の追加は #49 で扱う。
+- SQL の正常例（sql-014〜sql-016）も CI で実行検証する。SQLite の標準ライブラリだけで動くようハーネスを書いており、PostgreSQL / MySQL の方言固有の挙動はスキーマ・前提で明示した教材側の情報に依る。
 - 実行検証は教材の `after`（レビュー対象コード）と修正例のテスト可能性を確認するもので、解説文・重大度・根拠 URL の妥当性は確認しない。それらは #47 の監査で扱う。
 
 ## CI での実行

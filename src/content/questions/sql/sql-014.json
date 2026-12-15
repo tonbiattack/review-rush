@@ -1,0 +1,63 @@
+{
+  "id": "sql-014",
+  "version": 1,
+  "language": "sql",
+  "difficulty": "intermediate",
+  "tags": [
+    "sql",
+    "database",
+    "optional"
+  ],
+  "title": {
+    "ja": "担当外の未完了タスク",
+    "en": "Open tasks not assigned to a user"
+  },
+  "context": {
+    "ja": "作業者が担当していない未完了タスクを取得するクエリ。今回の PR は取得クエリを追加した。",
+    "en": "A query fetching open tasks that a worker is not assigned to. This pull request adds the query."
+  },
+  "requirements": {
+    "ja": "指定した担当者以外に割り当てられている未完了タスクと、まだ担当者が付いていない未完了タスクを返すこと。",
+    "en": "Return open tasks assigned to someone other than the given owner, plus open tasks that do not have an owner yet."
+  },
+  "environment": {
+    "ja": "SQLite / tasks.owner_id は NULL 可（未割当を表す）/ :owner_id に担当者 ID を渡す",
+    "en": "SQLite / tasks.owner_id is nullable (NULL means unassigned) / :owner_id is the assignee id"
+  },
+  "files": [
+    {
+      "id": "tasks",
+      "path": "queries/open_tasks.sql",
+      "language": "sql",
+      "before": "",
+      "after": "SELECT id, title, owner_id\nFROM tasks\nWHERE status = 'open'\n  AND owner_id IS NOT :owner_id\nORDER BY id;\n"
+    }
+  ],
+  "findings": [],
+  "cleanReview": {
+    "explanation": {
+      "ja": "`owner_id IS NOT :owner_id` は NULL 安全な比較です。`<>` や `!=` では、owner_id が NULL の行に対して NULL と比較した結果が UNKNOWN になり条件が成立しませんが、`IS NOT` は NULL も通常の値として比較し、NULL は担当者 ID と異なるため未割当の行も残ります。",
+      "en": "`owner_id IS NOT :owner_id` is a null-safe comparison. With `<>` or `!=`, comparing a NULL owner_id to the assignee yields UNKNOWN and the row is filtered out. `IS NOT` treats NULL as a value, so NULL differs from the assignee id and unassigned rows are kept."
+    },
+    "references": [
+      {
+        "title": {
+          "ja": "SQLite: Expressions (IS / IS NOT)",
+          "en": "SQLite: Expressions (IS / IS NOT)"
+        },
+        "url": "https://www.sqlite.org/lang_expr.html"
+      },
+      {
+        "title": {
+          "ja": "PostgreSQL: 比較演算子",
+          "en": "PostgreSQL: Comparison Operators"
+        },
+        "url": "https://www.postgresql.org/docs/current/functions-comparison.html"
+      }
+    ]
+  },
+  "source": {
+    "type": "original"
+  },
+  "reviewStatus": "reviewed"
+}

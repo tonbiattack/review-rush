@@ -53,6 +53,21 @@ test.describe('練習（レビュー→採点）', () => {
     await expect(page.getByText('この問題は正常なコードです。指摘 0 件が正解です。')).toBeVisible();
   });
 
+  test('SQL の正常コードは指摘が無い理由と根拠を表示する', async ({ page }) => {
+    await page.goto('/#/q/sql-014');
+    await expect(page.getByTestId('diff-row').first()).toBeVisible();
+
+    await page.getByRole('button', { name: '指摘なしで承認' }).click();
+    await expect(page).toHaveURL(/#\/result\//);
+    await expect(page.locator('.score-hero__value')).toHaveText('100');
+    const cleanReview = page.locator('.clean-review');
+    await expect(cleanReview).toBeVisible();
+    await expect(cleanReview.getByRole('heading', { level: 3, name: 'なぜ指摘が無いか' })).toBeVisible();
+    await expect(cleanReview).toContainText('owner_id IS NOT');
+    await expect(cleanReview.getByRole('link')).toHaveCount(2);
+    await expect(cleanReview.getByRole('link').first()).toHaveAttribute('href', /^https:\/\//);
+  });
+
   test('選択なしで提出しようとすると確認が出る', async ({ page }) => {
     await openGoQuestion(page);
     await page.getByRole('button', { name: '提出して採点する' }).click();

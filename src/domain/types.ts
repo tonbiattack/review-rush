@@ -109,6 +109,12 @@ export interface QuestionFile {
   after: string;
 }
 
+/** 正常コード問題で、なぜ指摘が無いかを解説する。任意（正常問題のみ）。 */
+export interface CleanReview {
+  explanation: LocalizedText;
+  references: FindingReference[];
+}
+
 export interface QuestionSource {
   type: 'original' | 'oss' | 'incident';
   url?: string;
@@ -134,6 +140,8 @@ export interface Question {
   findings: CorrectFinding[];
   /** 誤指摘にしない妥当な別解。正常コードの問題では指定できない。 */
   acceptedFindings?: AcceptedFinding[];
+  /** 正常コードの問題で、指摘が無い理由の解説と根拠。指摘あり問題では指定できない。 */
+  cleanReview?: CleanReview;
   source: QuestionSource;
   reviewStatus: ReviewStatus;
 }

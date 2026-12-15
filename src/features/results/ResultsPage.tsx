@@ -199,6 +199,14 @@ function AnswerReview({ questionId, result }: { questionId: string; result: Atte
 
       {question && score.clean ? <p className="callout callout--ok">{t('results.cleanQuestion')}</p> : null}
 
+      {question && score.clean && question.cleanReview ? (
+        <section className="result-section clean-review">
+          <h3>{t('results.cleanReviewHeading')}</h3>
+          <p>{question.cleanReview.explanation[lang]}</p>
+          <References references={question.cleanReview.references} />
+        </section>
+      ) : null}
+
       {score.matches.length > 0 ? (
         <section className="result-section">
           <h3>{t('results.matched')}</h3>

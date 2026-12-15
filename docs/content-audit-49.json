@@ -1,0 +1,54 @@
+{
+  "issue": 49,
+  "date": "2026-12-15",
+  "scope": [
+    "sql"
+  ],
+  "languages": {
+    "sql": {
+      "questions": 3,
+      "updated": 3
+    }
+  },
+  "questions": [
+    {
+      "id": "sql-014",
+      "language": "sql",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "clean-example",
+        "null-safe-comparison",
+        "bilingual",
+        "cleanReview",
+        "sqlite-execution"
+      ]
+    },
+    {
+      "id": "sql-015",
+      "language": "sql",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "clean-example",
+        "left-join-filter",
+        "bilingual",
+        "cleanReview",
+        "sqlite-execution"
+      ]
+    },
+    {
+      "id": "sql-016",
+      "language": "sql",
+      "version": 1,
+      "result": "updated",
+      "notes": [
+        "clean-example",
+        "conditional-update",
+        "bilingual",
+        "cleanReview",
+        "sqlite-execution"
+      ]
+    }
+  ]
+}

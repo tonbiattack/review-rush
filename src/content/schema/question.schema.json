@@ -61,6 +61,7 @@
       "maxItems": 6,
       "items": { "$ref": "#/$defs/acceptedFinding" }
     },
+    "cleanReview": { "$ref": "#/$defs/cleanReview" },
     "source": {
       "type": "object",
       "additionalProperties": false,
@@ -167,6 +168,20 @@
           "items": { "$ref": "#/$defs/anchor" }
         },
         "weight": { "type": "number", "minimum": 0.1, "maximum": 1 }
+      }
+    },
+    "cleanReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["explanation", "references"],
+      "properties": {
+        "explanation": { "$ref": "#/$defs/localized" },
+        "references": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/reference" }
+        }
       }
     },
     "finding": {
