@@ -1716,6 +1716,10 @@ details summary {
   min-width: 34rem;
 }
 
+.table-scroll .category-table {
+  min-width: 30rem;
+}
+
 .category-table th,
 .category-table td,
 .attempts-table th,

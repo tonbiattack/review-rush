@@ -212,34 +212,36 @@ export function HistoryPage() {
               </div>
             </dl>
 
-            <table className="category-table">
-              <caption className="sr-only">{t('history.categories')}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('history.categories')}</th>
-                  <th scope="col">{t('history.categoryRate')}</th>
-                  <th scope="col">{t('history.categoryFp')}</th>
-                  <th scope="col">{t('history.categoryMissed')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {diagnostics.categories.map((stat) => (
-                  <tr key={stat.category}>
-                    <th scope="row">{t(`category.${stat.category}`)}</th>
-                    <td>
-                      <span className="rate">
-                        <span className="rate__bar" aria-hidden="true">
-                          <span className="rate__fill" style={{ width: rateBarWidth(stat.rate) }} />
-                        </span>
-                        <span className="rate__value">{formatPercent(stat.rate) ?? t('results.notApplicable')}</span>
-                      </span>
-                    </td>
-                    <td>{stat.fpCount}</td>
-                    <td>{stat.missed}</td>
+            <div className="table-scroll">
+              <table className="category-table">
+                <caption className="sr-only">{t('history.categories')}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('history.categories')}</th>
+                    <th scope="col">{t('history.categoryRate')}</th>
+                    <th scope="col">{t('history.categoryFp')}</th>
+                    <th scope="col">{t('history.categoryMissed')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {diagnostics.categories.map((stat) => (
+                    <tr key={stat.category}>
+                      <th scope="row">{t(`category.${stat.category}`)}</th>
+                      <td>
+                        <span className="rate">
+                          <span className="rate__bar" aria-hidden="true">
+                            <span className="rate__fill" style={{ width: rateBarWidth(stat.rate) }} />
+                          </span>
+                          <span className="rate__value">{formatPercent(stat.rate) ?? t('results.notApplicable')}</span>
+                        </span>
+                      </td>
+                      <td>{stat.fpCount}</td>
+                      <td>{stat.missed}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           {showStreak ? (
